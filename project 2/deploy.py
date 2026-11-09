@@ -34,9 +34,11 @@ def deploy():
         "marketplace.js",
         "listing-create.js",
         "hub.js",
+        "booking-system.js",
         "supabase.js",
         "supabase-config.js",
         "netlify.toml",
+        "_headers",
         "_redirects"
     ]
 
