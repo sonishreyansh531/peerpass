@@ -1,2 +1,0 @@
-# Cloudflare Pages & Workers Static Assets SPA Routing
-# Native SPA routing is managed by not_found_handling = "single-page-application" in wrangler.toml
