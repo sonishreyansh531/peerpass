@@ -1,0 +1,720 @@
+/**
+ * ====================================================================
+ * PEERPASS CAMPUS MARKETPLACE - ACTIVITY HUB, SETTINGS & DRAWER
+ * ====================================================================
+ * 
+ * Campus: Maulana Azad National Institute of Technology (MANIT), Bhopal
+ * Parent Platform: Team ZEFICATES
+ * 
+ * RESPONSIBILITY:
+ * 1. Global Toast Notification System (window.toast).
+ * 2. Campus Activity Hub modal & slide-out navigation drawer.
+ * 3. Settings Modal ("settind" menu requested in user tasks).
+ * 4. Parent company Team ZEFICATES Showcase dialog.
+ * 5. "How it Works" 4-step borrowing walkthrough modal.
+ * 
+ * EXPORTS:
+ * window.PeerPassHub = { openHubModal, openSettingsModal, openHowItWorksModal, openZeficatesModal }
+ * ====================================================================
+ */
+
+(function() {
+  'use strict';
+
+  // -------------------------------------------------------------
+  // 1. GLOBAL TOAST NOTIFICATION ENGINE & ESCAPING HELPER
+  // -------------------------------------------------------------
+  /**
+   * HTML escape helper to prevent XSS in dynamic rendering.
+   */
+  function esc(str) {
+    if (str === null || str === undefined) return '';
+    return String(str)
+      .replace(/&/g, '&amp;')
+      .replace(/</g, '&lt;')
+      .replace(/>/g, '&gt;')
+      .replace(/"/g, '&quot;')
+      .replace(/'/g, '&#39;');
+  }
+
+  /**
+   * Displays temporary toast notification on the bottom center of the viewport.
+   * Matches .pp-toast-container defined in auth.css.
+   * 
+   * @param {string} message - Message text or simple HTML.
+   * @param {string} type - 'info' | 'success' | 'error'
+   */
+  function toast(message, type = 'info') {
+    let container = document.querySelector('.pp-toast-container');
+    if (!container) {
+      container = document.createElement('div');
+      container.className = 'pp-toast-container';
+      document.body.appendChild(container);
+    }
+
+    const existing = container.querySelector('.pp-toast');
+    if (existing) existing.remove();
+
+    const el = document.createElement('div');
+    el.className = `pp-toast ${type}`;
+    el.setAttribute('role', 'alert');
+    el.innerHTML = message;
+    container.appendChild(el);
+
+    requestAnimationFrame(() => el.classList.add('visible'));
+
+    setTimeout(() => {
+      el.classList.remove('visible');
+      setTimeout(() => el.remove(), 250);
+    }, 3200);
+  }
+  window.toast = toast;
+
+  // -------------------------------------------------------------
+  // 2. SETTINGS MODAL ("settind")
+  // -------------------------------------------------------------
+  /**
+   * Opens the Settings modal (menu item: "settind")
+   * Prepared for campus configuration, preferences, and account controls.
+   */
+  function openSettingsModal() {
+    const dialog = document.getElementById('appDialog');
+    const content = document.getElementById('dialogContent');
+    if (!dialog || !content) return;
+
+    const user = window.peerPassGetCurrentUser ? window.peerPassGetCurrentUser() : null;
+    const profile = window.peerPassGetCurrentProfile ? window.peerPassGetCurrentProfile() : null;
+    const isDark = window.PeerPassTheme ? window.PeerPassTheme.isDarkMode() : true;
+
+    content.innerHTML = `
+      <div style="padding: 22px 20px; max-height: 88vh; overflow-y: auto; position: relative;">
+        <button type="button" id="settingsCloseBtn" class="dialog-card-close-x" aria-label="Close Settings">✕</button>
+
+        <div style="text-align: center; margin-bottom: 20px; padding-top: 4px;">
+          <div style="width: 48px; height: 48px; margin: 0 auto 10px; background: rgba(245, 243, 239, 0.08); border: 1px solid rgba(245, 243, 239, 0.25); border-radius: 50%; display: flex; align-items: center; justify-content: center; font-size: 22px;">
+            ⚙️
+          </div>
+          <h2 style="font-size: 21px; font-weight: 800; color: var(--ink); margin: 0 0 4px;">Settings</h2>
+          <p style="font-size: 12.5px; color: var(--muted); margin: 0;">Campus preferences, notifications, and security</p>
+        </div>
+
+        <!-- Campus Configuration -->
+        <div style="background: rgba(0, 0, 0, 0.22); border: 1px solid rgba(255, 255, 255, 0.08); border-radius: 12px; padding: 14px; margin-bottom: 14px;">
+          <div style="font-size: 12px; font-weight: 800; color: #F5F3EF; text-transform: uppercase; letter-spacing: 0.5px; margin-bottom: 8px;">
+            Active Campus
+          </div>
+          <div style="display: flex; justify-content: space-between; align-items: center;">
+            <div>
+              <div style="font-size: 14px; font-weight: 700; color: var(--ink);">MANIT Bhopal</div>
+              <div style="font-size: 11.5px; color: var(--muted);">Maulana Azad National Institute of Technology</div>
+            </div>
+            <span style="font-size: 11px; padding: 3px 8px; background: rgba(34, 197, 94, 0.12); border: 1px solid rgba(34, 197, 94, 0.3); border-radius: 6px; color: #22c55e; font-weight: 700;">
+              Active Hub
+            </span>
+          </div>
+        </div>
+
+        <!-- Appearance -->
+        <div style="background: rgba(0, 0, 0, 0.22); border: 1px solid rgba(255, 255, 255, 0.08); border-radius: 12px; padding: 14px; margin-bottom: 14px;">
+          <div style="font-size: 12px; font-weight: 800; color: #F5F3EF; text-transform: uppercase; letter-spacing: 0.5px; margin-bottom: 8px;">
+            Appearance & Animations
+          </div>
+          <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 10px;">
+            <div>
+              <div style="font-size: 13.5px; font-weight: 700; color: var(--ink);">Dark Theme</div>
+              <div style="font-size: 11.5px; color: var(--muted);">Midnight campus mode</div>
+            </div>
+            <button type="button" id="btnToggleSettingsTheme" style="padding: 6px 14px; background: rgba(245, 243, 239, 0.08); border: 1px solid rgba(245, 243, 239, 0.25); border-radius: 8px; color: #F5F3EF; font-weight: 800; font-size: 12px; cursor: pointer;">
+              ${isDark ? 'Switch to Light' : 'Switch to Dark'}
+            </button>
+          </div>
+          <div style="display: flex; justify-content: space-between; align-items: center;">
+            <div>
+              <div style="font-size: 13.5px; font-weight: 700; color: var(--ink);">3D Plate Tilt Physics</div>
+              <div style="font-size: 11.5px; color: var(--muted);">Tactile card animations on hover</div>
+            </div>
+            <span style="font-size: 11.5px; color: #22c55e; font-weight: 700;">Enabled</span>
+          </div>
+        </div>
+
+        <!-- Notifications -->
+        <div style="background: rgba(0, 0, 0, 0.22); border: 1px solid rgba(255, 255, 255, 0.08); border-radius: 12px; padding: 14px; margin-bottom: 14px;">
+          <div style="font-size: 12px; font-weight: 800; color: #F5F3EF; text-transform: uppercase; letter-spacing: 0.5px; margin-bottom: 8px;">
+            Notification Alerts
+          </div>
+          <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 8px;">
+            <span style="font-size: 13px; color: var(--ink);">WhatsApp Handover Ping</span>
+            <input type="checkbox" checked style="accent-color: #F5F3EF; transform: scale(1.15);">
+          </div>
+          <div style="display: flex; justify-content: space-between; align-items: center;">
+            <span style="font-size: 13px; color: var(--ink);">Return Due Date Reminders</span>
+            <input type="checkbox" checked style="accent-color: #F5F3EF; transform: scale(1.15);">
+          </div>
+        </div>
+
+        <!-- Platform Info -->
+        <div style="text-align: center; margin-top: 18px; font-size: 11.5px; color: var(--muted);">
+          PeerPass 2.0 • Crafted for MANIT Bhopal<br>
+          Parent Platform: <strong>Team ZEFICATES</strong>
+        </div>
+      </div>
+    `;
+
+    dialog.classList.remove('is-auth-mode');
+    if (!dialog.open) dialog.showModal();
+
+    document.getElementById('settingsCloseBtn')?.addEventListener('click', () => dialog.close());
+
+    document.getElementById('btnToggleSettingsTheme')?.addEventListener('click', () => {
+      if (window.PeerPassTheme) {
+        window.PeerPassTheme.toggleTheme();
+        openSettingsModal(); // Refresh view
+      }
+    });
+  }
+
+  // -------------------------------------------------------------
+  // 3. CAMPUS ACTIVITY HUB MODAL
+  // -------------------------------------------------------------
+  /**
+   * Opens the Campus Activity Hub showing borrower status and active requests.
+   */
+  function openHubModal() {
+    const dialog = document.getElementById('appDialog');
+    const content = document.getElementById('dialogContent');
+    if (!dialog || !content) return;
+
+    const user = window.peerPassGetCurrentUser ? window.peerPassGetCurrentUser() : null;
+    const profile = window.peerPassGetCurrentProfile ? window.peerPassGetCurrentProfile() : null;
+
+    if (!user) {
+      if (window.peerPassRequireAuth) {
+        window.peerPassRequireAuth(openHubModal);
+      }
+      return;
+    }
+
+    // Read real dynamic listings for current student
+    let myListings = [];
+    try {
+      const raw = localStorage.getItem('peerpass_custom_listings');
+      if (raw) myListings = JSON.parse(raw);
+    } catch (e) {}
+
+    if (window.PeerPassMarketplace && typeof window.PeerPassMarketplace.getListings === 'function') {
+      try {
+        const allListings = window.PeerPassMarketplace.getListings();
+        if (Array.isArray(allListings)) {
+          const userListings = allListings.filter(l => l.user_id === user.id || (profile?.full_name && l.owner_name === profile.full_name));
+          userListings.forEach(ul => {
+            if (!myListings.some(ml => ml.id === ul.id)) {
+              myListings.push(ul);
+            }
+          });
+        }
+      } catch (e) {}
+    }
+
+    // Read real dynamic bookings for current student
+    let myBookings = [];
+    try {
+      const rawB = localStorage.getItem('peerpass_custom_bookings');
+      if (rawB) myBookings = JSON.parse(rawB);
+    } catch (e) {}
+
+    const itemsLentCount = myListings.length;
+    const activeBorrowsCount = myBookings.length;
+
+    content.innerHTML = `
+      <div style="padding: 22px 20px; max-height: 88vh; overflow-y: auto; position: relative;">
+        <button type="button" id="hubCloseBtn" class="dialog-card-close-x" aria-label="Close Campus Hub">✕</button>
+
+        <div style="display: flex; align-items: center; justify-content: space-between; margin-bottom: 16px; padding-top: 4px;">
+          <div>
+            <h2 style="font-size: 21px; font-weight: 800; color: var(--ink); margin: 0 0 2px;">Campus Activity Hub</h2>
+            <p style="font-size: 12px; color: var(--muted); margin: 0;">Track your borrowings, returns, and listed items</p>
+          </div>
+          <button type="button" id="btnHubListNew" style="padding: 8px 14px; background: #F5F3EF; border: 1px solid #F5F3EF; border-radius: 8px; color: #08090B; font-size: 12px; font-weight: 800; cursor: pointer;">
+            ＋ List Item
+          </button>
+        </div>
+
+        <!-- Activity Stats -->
+        <div style="display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 8px; margin-bottom: 18px;">
+          <div style="padding: 12px 8px; text-align: center; background: rgba(0, 0, 0, 0.22); border-radius: 10px; border: 1px solid rgba(255, 255, 255, 0.06);">
+            <div style="font-size: 18px; font-weight: 800; color: #F5F3EF;">${activeBorrowsCount}</div>
+            <div style="font-size: 10.5px; color: var(--muted); margin-top: 2px;">Active Borrows</div>
+          </div>
+          <div style="padding: 12px 8px; text-align: center; background: rgba(0, 0, 0, 0.22); border-radius: 10px; border: 1px solid rgba(255, 255, 255, 0.06);">
+            <div style="font-size: 18px; font-weight: 800; color: #22c55e;">${itemsLentCount}</div>
+            <div style="font-size: 10.5px; color: var(--muted); margin-top: 2px;">Items Lent</div>
+          </div>
+          <div style="padding: 12px 8px; text-align: center; background: rgba(0, 0, 0, 0.22); border-radius: 10px; border: 1px solid rgba(255, 255, 255, 0.06);">
+            <div style="font-size: 18px; font-weight: 800; color: #38bdf8;">100%</div>
+            <div style="font-size: 10.5px; color: var(--muted); margin-top: 2px;">Trust Score</div>
+          </div>
+        </div>
+
+        <!-- Active Borrowings or Empty State -->
+        ${activeBorrowsCount > 0 ? `
+          <div style="margin-bottom: 18px;">
+            <div style="font-size: 12px; font-weight: 800; color: #F5F3EF; text-transform: uppercase; letter-spacing: 0.5px; margin-bottom: 8px;">Active Borrowings (${activeBorrowsCount})</div>
+            <div style="display: flex; flex-direction: column; gap: 8px;">
+              ${myBookings.map(b => `
+                <div style="display: flex; align-items: center; justify-content: space-between; padding: 10px 12px; background: rgba(0, 0, 0, 0.22); border: 1px solid rgba(255, 255, 255, 0.08); border-radius: 10px;">
+                  <div>
+                    <strong style="display: block; font-size: 13px; color: var(--ink);">${esc(b.title)}</strong>
+                    <span style="font-size: 11px; color: #F5F3EF; font-weight: 700;">₹${esc(b.price)} • ${esc(b.category || 'Gear')}</span>
+                  </div>
+                  <span style="padding: 2px 7px; background: rgba(56, 189, 248, 0.12); border: 1px solid rgba(56, 189, 248, 0.3); border-radius: 6px; font-size: 10px; font-weight: 700; color: #38bdf8;">
+                    ${esc(b.status || 'Active')}
+                  </span>
+                </div>
+              `).join('')}
+            </div>
+          </div>
+        ` : `
+          <div style="text-align: center; padding: 36px 16px; background: rgba(0, 0, 0, 0.15); border: 1px dashed rgba(255, 255, 255, 0.12); border-radius: 12px;">
+            <div style="font-size: 32px; margin-bottom: 8px;">🤝</div>
+            <h4 style="font-size: 14px; font-weight: 700; color: var(--ink); margin: 0 0 4px;">No active borrowings right now</h4>
+            <p style="font-size: 12px; color: var(--muted); margin: 0 0 14px;">Browse campus listings to borrow drafters, cycles, books, and lab gear from peers.</p>
+            <button type="button" id="btnHubBrowse" style="padding: 9px 16px; background: rgba(245, 243, 239, 0.08); border: 1px solid rgba(245, 243, 239, 0.25); border-radius: 8px; color: #F5F3EF; font-weight: 800; font-size: 12px; cursor: pointer;">
+              Explore Campus Marketplace
+            </button>
+          </div>
+        `}
+      </div>
+    `;
+
+    dialog.classList.remove('is-auth-mode');
+    if (!dialog.open) dialog.showModal();
+
+    document.getElementById('hubCloseBtn')?.addEventListener('click', () => dialog.close());
+
+    document.getElementById('btnHubListNew')?.addEventListener('click', () => {
+      dialog.close();
+      if (window.PeerPassListingCreate) {
+        window.PeerPassListingCreate.openListItemModal();
+      }
+    });
+
+    document.getElementById('btnHubBrowse')?.addEventListener('click', () => {
+      dialog.close();
+    });
+  }
+
+  // -------------------------------------------------------------
+  // 4. "HOW IT WORKS" WALKTHROUGH MODAL
+  // -------------------------------------------------------------
+  function openHowItWorksModal() {
+    const dialog = document.getElementById('appDialog');
+    const content = document.getElementById('dialogContent');
+    if (!dialog || !content) return;
+
+    content.innerHTML = `
+      <div style="padding: 22px 20px; max-height: 88vh; overflow-y: auto; position: relative;">
+        <button type="button" id="howItWorksCloseBtn" class="dialog-card-close-x" aria-label="Close How It Works">✕</button>
+
+        <div style="text-align: center; margin-bottom: 20px; padding-top: 4px;">
+          <div style="display: inline-flex; align-items: center; gap: 6px; padding: 4px 12px; background: rgba(245, 243, 239, 0.08); border: 1px solid rgba(245, 243, 239, 0.2); border-radius: 999px; font-size: 11px; font-weight: 700; color: #F5F3EF; margin-bottom: 8px;">
+            <span>● 4 EASY STEPS</span>
+          </div>
+          <h2 style="font-size: 21px; font-weight: 800; color: var(--ink); margin: 0 0 4px;">How PeerPass Works</h2>
+          <p style="font-size: 12.5px; color: var(--muted); margin: 0;">Borrowing and lending gear safely within MANIT Bhopal</p>
+        </div>
+
+        <div style="display: flex; flex-direction: column; gap: 14px; margin-bottom: 20px;">
+          <div style="display: flex; gap: 12px; align-items: flex-start; padding: 12px; background: rgba(0, 0, 0, 0.22); border-radius: 12px; border: 1px solid rgba(255, 255, 255, 0.06);">
+            <div style="width: 28px; height: 28px; border-radius: 50%; background: #F5F3EF; color: #08090B; font-weight: 800; font-size: 13px; display: flex; align-items: center; justify-content: center; flex-shrink: 0;">1</div>
+            <div>
+              <div style="font-size: 13.5px; font-weight: 700; color: var(--ink);">Find What You Need</div>
+              <div style="font-size: 12px; color: var(--muted); margin-top: 2px;">Search for calculators, cycles, kettles, or ethnic wear listed by verified MANIT hostellers.</div>
+            </div>
+          </div>
+
+          <div style="display: flex; gap: 12px; align-items: flex-start; padding: 12px; background: rgba(0, 0, 0, 0.22); border-radius: 12px; border: 1px solid rgba(255, 255, 255, 0.06);">
+            <div style="width: 28px; height: 28px; border-radius: 50%; background: #F5F3EF; color: #08090B; font-weight: 800; font-size: 13px; display: flex; align-items: center; justify-content: center; flex-shrink: 0;">2</div>
+            <div>
+              <div style="font-size: 13.5px; font-weight: 700; color: var(--ink);">Connect with Owner</div>
+              <div style="font-size: 12px; color: var(--muted); margin-top: 2px;">Send an instant request. Coordinate quick campus handover at SAC, hostel porch, or library.</div>
+            </div>
+          </div>
+
+          <div style="display: flex; gap: 12px; align-items: flex-start; padding: 12px; background: rgba(0, 0, 0, 0.22); border-radius: 12px; border: 1px solid rgba(255, 255, 255, 0.06);">
+            <div style="width: 28px; height: 28px; border-radius: 50%; background: #F5F3EF; color: #08090B; font-weight: 800; font-size: 13px; display: flex; align-items: center; justify-content: center; flex-shrink: 0;">3</div>
+            <div>
+              <div style="font-size: 13.5px; font-weight: 700; color: var(--ink);">Use During Your Exam or Event</div>
+              <div style="font-size: 12px; color: var(--muted); margin-top: 2px;">Enjoy verified equipment at 90% less than store cost without having to purchase bulky gear.</div>
+            </div>
+          </div>
+
+          <div style="display: flex; gap: 12px; align-items: flex-start; padding: 12px; background: rgba(0, 0, 0, 0.22); border-radius: 12px; border: 1px solid rgba(255, 255, 255, 0.06);">
+            <div style="width: 28px; height: 28px; border-radius: 50%; background: #F5F3EF; color: #08090B; font-weight: 800; font-size: 13px; display: flex; align-items: center; justify-content: center; flex-shrink: 0;">4</div>
+            <div>
+              <div style="font-size: 13.5px; font-weight: 700; color: var(--ink);">Return & Instant Deposit Refund</div>
+              <div style="font-size: 12px; color: var(--muted); margin-top: 2px;">Hand back the item, get your security deposit refunded, and leave a friendly peer rating!</div>
+            </div>
+          </div>
+        </div>
+
+        <button type="button" id="btnCloseHowItWorks" style="width: 100%; padding: 12px; background: #F5F3EF; border: 1px solid #F5F3EF; border-radius: 10px; color: #08090B; font-weight: 800; font-size: 13.5px; cursor: pointer; box-shadow: 0 4px 16px rgba(245, 243, 239, 0.25);">
+          Got It, Thanks!
+        </button>
+      </div>
+    `;
+
+    dialog.classList.remove('is-auth-mode');
+    if (!dialog.open) dialog.showModal();
+
+    document.getElementById('howItWorksCloseBtn')?.addEventListener('click', () => dialog.close());
+    document.getElementById('btnCloseHowItWorks')?.addEventListener('click', () => {
+      dialog.close();
+    });
+  }
+
+  // -------------------------------------------------------------
+  // 5. ABOUT TEAM ZEFICATES MODAL
+  // -------------------------------------------------------------
+  function openZeficatesModal() {
+    const dialog = document.getElementById('appDialog');
+    const content = document.getElementById('dialogContent');
+    if (!dialog || !content) return;
+
+    content.innerHTML = `
+      <div style="text-align: center; padding: 24px 16px; position: relative;">
+        <button type="button" id="zefCloseBtn" class="dialog-card-close-x" aria-label="Close Team Zeficates">✕</button>
+
+        <div style="width: 72px; height: 72px; margin: 4px auto 12px; border-radius: 50%; overflow: hidden; background: #fff; display: flex; align-items: center; justify-content: center; border: 2px solid #F5F3EF;">
+          <img src="assets/zeficates-logo.jpg" alt="Zeficates Eagle" style="width: 100%; height: 100%; object-fit: contain;">
+        </div>
+        <div style="color: #FFC900; font-weight: 800; font-size: 10.5px; letter-spacing: 1.5px; margin-bottom: 4px;">PARENT COMPANY PLATFORM</div>
+        <h2 style="font-size: 22px; font-weight: 800; letter-spacing: 2px; margin: 0 0 10px; color: var(--ink);">Z E F I C A T E S</h2>
+        <p style="font-size: 13px; color: var(--muted); line-height: 1.6; margin: 0 0 18px;">
+          Building student-first micro-economies and peer networks across premier Indian engineering universities.
+        </p>
+        <button type="button" id="btnCloseZefModal" style="padding: 10px 24px; background: #F5F3EF; border: 1px solid #F5F3EF; border-radius: 8px; color: #08090B; font-weight: 800; font-size: 13px; cursor: pointer;">
+          Close
+        </button>
+      </div>
+    `;
+
+    dialog.classList.remove('is-auth-mode');
+    if (!dialog.open) dialog.showModal();
+
+    document.getElementById('zefCloseBtn')?.addEventListener('click', () => dialog.close());
+    document.getElementById('btnCloseZefModal')?.addEventListener('click', () => {
+      dialog.close();
+    });
+  }
+
+  // -------------------------------------------------------------
+  // 5B. CAMPUS SELECTOR MODAL ("Campus")
+  // -------------------------------------------------------------
+  /**
+   * Opens the Campus Selection modal for students to choose their university.
+   * Currently active: MANIT Bhopal.
+   */
+  function openCampusSelectModal() {
+    const dialog = document.getElementById('appDialog');
+    const content = document.getElementById('dialogContent');
+    if (!dialog || !content) return;
+
+    content.innerHTML = `
+      <div style="padding: 22px 20px; max-height: 88vh; overflow-y: auto; position: relative;">
+        <button type="button" id="campusModalCloseBtn" class="dialog-card-close-x" aria-label="Close">✕</button>
+
+        <div style="text-align: center; margin-bottom: 20px; padding-top: 6px;">
+          <div style="width: 48px; height: 48px; margin: 0 auto 10px; background: rgba(245, 243, 239, 0.08); border: 1px solid rgba(245, 243, 239, 0.25); border-radius: 50%; display: flex; align-items: center; justify-content: center; font-size: 22px;">
+            🏛️
+          </div>
+          <h2 style="font-size: 21px; font-weight: 800; color: var(--ink); margin: 0 0 4px;">Select Campus</h2>
+          <p style="font-size: 12.5px; color: var(--muted); margin: 0;">PeerPass connects verified student peer networks</p>
+        </div>
+
+        <div style="display: flex; flex-direction: column; gap: 10px; margin-bottom: 20px;">
+          <!-- Active Campus: MANIT Bhopal -->
+          <div class="campus-option-card active" style="display: flex; align-items: center; justify-content: space-between; padding: 14px 16px; border-radius: 14px; background: rgba(245, 243, 239, 0.08); border: 2px solid #F5F3EF; cursor: pointer; transition: all 0.2s;">
+            <div style="display: flex; align-items: center; gap: 12px;">
+              <span style="font-size: 24px;">🎓</span>
+              <div>
+                <div style="font-size: 14px; font-weight: 800; color: var(--ink); display: flex; align-items: center; gap: 6px;">
+                  <span>MANIT Bhopal</span>
+                  <span style="font-size: 9.5px; padding: 2px 7px; border-radius: 999px; background: rgba(34, 197, 94, 0.15); color: #22c55e; border: 1px solid rgba(34, 197, 94, 0.3); font-weight: 800;">● ACTIVE</span>
+                </div>
+                <div style="font-size: 11.5px; color: var(--muted); margin-top: 2px;">Maulana Azad National Institute of Technology</div>
+              </div>
+            </div>
+            <div style="width: 24px; height: 24px; border-radius: 50%; background: #F5F3EF; color: #08090B; display: flex; align-items: center; justify-content: center; font-size: 12px; font-weight: 800;">
+              ✓
+            </div>
+          </div>
+
+          <!-- Upcoming Campuses -->
+          <div style="opacity: 0.55; display: flex; align-items: center; justify-content: space-between; padding: 13px 16px; border-radius: 14px; background: rgba(0, 0, 0, 0.15); border: 1px solid rgba(255, 255, 255, 0.08); cursor: not-allowed;">
+            <div style="display: flex; align-items: center; gap: 12px;">
+              <span style="font-size: 22px;">🏛️</span>
+              <div>
+                <div style="font-size: 13.5px; font-weight: 700; color: var(--ink);">IIT Bombay</div>
+                <div style="font-size: 11px; color: var(--muted);">Powai, Mumbai</div>
+              </div>
+            </div>
+            <span style="font-size: 10px; font-weight: 700; color: #FFC900; background: rgba(255, 201, 0, 0.1); border: 1px solid rgba(255, 201, 0, 0.25); padding: 3px 8px; border-radius: 6px;">Coming Soon</span>
+          </div>
+
+          <div style="opacity: 0.55; display: flex; align-items: center; justify-content: space-between; padding: 13px 16px; border-radius: 14px; background: rgba(0, 0, 0, 0.15); border: 1px solid rgba(255, 255, 255, 0.08); cursor: not-allowed;">
+            <div style="display: flex; align-items: center; gap: 12px;">
+              <span style="font-size: 22px;">🏫</span>
+              <div>
+                <div style="font-size: 13.5px; font-weight: 700; color: var(--ink);">BITS Pilani</div>
+                <div style="font-size: 11px; color: var(--muted);">Pilani Campus, Rajasthan</div>
+              </div>
+            </div>
+            <span style="font-size: 10px; font-weight: 700; color: #FFC900; background: rgba(255, 201, 0, 0.1); border: 1px solid rgba(255, 201, 0, 0.25); padding: 3px 8px; border-radius: 6px;">Coming Soon</span>
+          </div>
+
+          <div style="opacity: 0.55; display: flex; align-items: center; justify-content: space-between; padding: 13px 16px; border-radius: 14px; background: rgba(0, 0, 0, 0.15); border: 1px solid rgba(255, 255, 255, 0.08); cursor: not-allowed;">
+            <div style="display: flex; align-items: center; gap: 12px;">
+              <span style="font-size: 22px;">🏢</span>
+              <div>
+                <div style="font-size: 13.5px; font-weight: 700; color: var(--ink);">NIT Trichy</div>
+                <div style="font-size: 11px; color: var(--muted);">National Institute of Technology, Trichy</div>
+              </div>
+            </div>
+            <span style="font-size: 10px; font-weight: 700; color: #FFC900; background: rgba(255, 201, 0, 0.1); border: 1px solid rgba(255, 201, 0, 0.25); padding: 3px 8px; border-radius: 6px;">Coming Soon</span>
+          </div>
+        </div>
+
+        <button type="button" id="btnConfirmCampus" style="width: 100%; padding: 12px; background: #F5F3EF; border: 1px solid #F5F3EF; border-radius: 10px; color: #08090B; font-size: 13.5px; font-weight: 800; cursor: pointer; box-shadow: 0 4px 16px rgba(245, 243, 239, 0.25);">
+          Continue with MANIT Bhopal
+        </button>
+      </div>
+    `;
+
+    dialog.classList.remove('is-auth-mode');
+    if (!dialog.open) dialog.showModal();
+
+    document.getElementById('campusModalCloseBtn')?.addEventListener('click', () => dialog.close());
+    document.getElementById('btnConfirmCampus')?.addEventListener('click', () => {
+      dialog.close();
+      toast('✓ Connected to MANIT Bhopal Campus Hub.', 'success');
+    });
+  }
+
+  // -------------------------------------------------------------
+  // 5C. MY LISTINGS MODAL (Drawer Tab 2)
+  // -------------------------------------------------------------
+  function openMyListingsModal() {
+    const dialog = document.getElementById('appDialog');
+    const content = document.getElementById('dialogContent');
+    if (!dialog || !content) return;
+
+    let myListings = [];
+    try {
+      const raw = localStorage.getItem('peerpass_custom_listings');
+      if (raw) myListings = JSON.parse(raw);
+    } catch (e) {}
+
+    const hasItems = Array.isArray(myListings) && myListings.length > 0;
+
+    content.innerHTML = `
+      <div style="padding: 22px 20px; max-height: 88vh; overflow-y: auto; position: relative;">
+        <button type="button" id="myListingsCloseBtn" class="dialog-card-close-x" aria-label="Close">✕</button>
+
+        <div style="display: flex; align-items: center; justify-content: space-between; margin-bottom: 18px; padding-top: 4px;">
+          <div>
+            <h2 style="font-size: 21px; font-weight: 800; color: var(--ink); margin: 0 0 2px;">My Listings</h2>
+            <p style="font-size: 12px; color: var(--muted); margin: 0;">Gear and items you have published to campus</p>
+          </div>
+          <button type="button" id="btnListNewFromModal" style="padding: 8px 14px; background: #F5F3EF; border: 1px solid #F5F3EF; border-radius: 8px; color: #08090B; font-size: 12px; font-weight: 800; cursor: pointer;">
+            ＋ List Item
+          </button>
+        </div>
+
+        ${hasItems ? `
+          <div style="display: flex; flex-direction: column; gap: 10px; margin-bottom: 16px;">
+            ${myListings.map(item => `
+              <div style="display: flex; align-items: center; justify-content: space-between; padding: 12px 14px; background: rgba(0, 0, 0, 0.22); border: 1px solid rgba(255, 255, 255, 0.08); border-radius: 12px;">
+                <div>
+                  <strong style="display: block; font-size: 13.5px; color: var(--ink); margin-bottom: 2px;">${esc(item.title)}</strong>
+                  <span style="font-size: 11px; color: #F5F3EF; font-weight: 700;">₹${esc(item.price)}/day • ${esc(item.category)}</span>
+                </div>
+                <span style="padding: 3px 8px; background: rgba(34, 197, 94, 0.12); border: 1px solid rgba(34, 197, 94, 0.3); border-radius: 6px; font-size: 10.5px; font-weight: 700; color: #22c55e;">
+                  Active
+                </span>
+              </div>
+            `).join('')}
+          </div>
+        ` : `
+          <div style="text-align: center; padding: 40px 16px; background: rgba(0, 0, 0, 0.15); border: 1px dashed rgba(255, 255, 255, 0.12); border-radius: 14px; margin-bottom: 16px;">
+            <div style="font-size: 34px; margin-bottom: 8px;">📦</div>
+            <h4 style="font-size: 15px; font-weight: 700; color: var(--ink); margin: 0 0 4px;">No gear listed yet</h4>
+            <p style="font-size: 12px; color: var(--muted); margin: 0 0 16px;">Have a calculator, lab coat, cycle, or drafter? List it to help batchmates save money!</p>
+            <button type="button" id="btnListFirstItem" style="padding: 10px 20px; background: #F5F3EF; border: 1px solid #F5F3EF; border-radius: 10px; color: #08090B; font-size: 13px; font-weight: 800; cursor: pointer; box-shadow: 0 4px 16px rgba(245, 243, 239, 0.25);">
+              ＋ Publish Your First Item
+            </button>
+          </div>
+        `}
+      </div>
+    `;
+
+    dialog.classList.remove('is-auth-mode');
+    if (!dialog.open) dialog.showModal();
+
+    document.getElementById('myListingsCloseBtn')?.addEventListener('click', () => dialog.close());
+    const openCreate = () => {
+      dialog.close();
+      if (window.PeerPassListingCreate) {
+        window.PeerPassListingCreate.openListItemModal();
+      }
+    };
+    document.getElementById('btnListNewFromModal')?.addEventListener('click', openCreate);
+    document.getElementById('btnListFirstItem')?.addEventListener('click', openCreate);
+  }
+
+  // -------------------------------------------------------------
+  // 5D. MY BOOKINGS MODAL (Drawer Tab 3)
+  // -------------------------------------------------------------
+  function openMyBookingsModal() {
+    if (window.PeerPassBookingSystem && typeof window.PeerPassBookingSystem.openMyBookingsModal === 'function') {
+      window.PeerPassBookingSystem.openMyBookingsModal();
+      return;
+    }
+    const dialog = document.getElementById('appDialog');
+    const content = document.getElementById('dialogContent');
+    if (!dialog || !content) return;
+
+    let myBookings = [];
+    try {
+      const raw = localStorage.getItem('peerpass_custom_bookings');
+      if (raw) myBookings = JSON.parse(raw);
+    } catch (e) {}
+
+    const hasBookings = Array.isArray(myBookings) && myBookings.length > 0;
+
+    content.innerHTML = `
+      <div style="padding: 22px 20px; max-height: 88vh; overflow-y: auto; position: relative;">
+        <button type="button" id="myBookingsCloseBtn" class="dialog-card-close-x" aria-label="Close">✕</button>
+
+        <div style="text-align: center; margin-bottom: 20px; padding-top: 4px;">
+          <div style="width: 48px; height: 48px; margin: 0 auto 10px; background: rgba(245, 243, 239, 0.08); border: 1px solid rgba(245, 243, 239, 0.25); border-radius: 50%; display: flex; align-items: center; justify-content: center; font-size: 22px;">
+            🤝
+          </div>
+          <h2 style="font-size: 21px; font-weight: 800; color: var(--ink); margin: 0 0 4px;">My Bookings</h2>
+          <p style="font-size: 12.5px; color: var(--muted); margin: 0;">Track borrowed items, returns, and security deposits</p>
+        </div>
+
+        ${hasBookings ? `
+          <div style="display: flex; flex-direction: column; gap: 10px; margin-bottom: 16px;">
+            ${myBookings.map(item => `
+              <div style="display: flex; align-items: center; justify-content: space-between; padding: 12px 14px; background: rgba(0, 0, 0, 0.22); border: 1px solid rgba(255, 255, 255, 0.08); border-radius: 12px;">
+                <div>
+                  <strong style="display: block; font-size: 13.5px; color: var(--ink); margin-bottom: 2px;">${esc(item.title)}</strong>
+                  <span style="font-size: 11px; color: #F5F3EF; font-weight: 700;">₹${esc(item.price)} • ${esc(item.category || 'Gear')}</span>
+                  ${item.owner_name ? `<div style="font-size: 11px; color: var(--muted); margin-top: 2px;">Owner: ${esc(item.owner_name)}</div>` : ''}
+                </div>
+                <span style="padding: 3px 8px; background: rgba(56, 189, 248, 0.12); border: 1px solid rgba(56, 189, 248, 0.3); border-radius: 6px; font-size: 10.5px; font-weight: 700; color: #38bdf8;">
+                  ${esc(item.status || 'Active')}
+                </span>
+              </div>
+            `).join('')}
+          </div>
+        ` : `
+          <div style="text-align: center; padding: 40px 16px; background: rgba(0, 0, 0, 0.15); border: 1px dashed rgba(255, 255, 255, 0.12); border-radius: 14px; margin-bottom: 16px;">
+            <div style="font-size: 32px; margin-bottom: 8px;">🚲</div>
+            <h4 style="font-size: 14.5px; font-weight: 700; color: var(--ink); margin: 0 0 4px;">No active borrowings</h4>
+            <p style="font-size: 12px; color: var(--muted); margin: 0 0 16px;">Need drafters, calculators, or event gear? Browse items listed by verified MANIT peers.</p>
+            <button type="button" id="btnExploreMarketFromBookings" style="padding: 10px 20px; background: #F5F3EF; border: 1px solid #F5F3EF; border-radius: 10px; color: #08090B; font-size: 13px; font-weight: 800; cursor: pointer;">
+              Explore Campus Marketplace
+            </button>
+          </div>
+        `}
+      </div>
+    `;
+
+    dialog.classList.remove('is-auth-mode');
+    if (!dialog.open) dialog.showModal();
+
+    document.getElementById('myBookingsCloseBtn')?.addEventListener('click', () => dialog.close());
+    document.getElementById('btnExploreMarketFromBookings')?.addEventListener('click', () => {
+      dialog.close();
+    });
+  }
+  // -------------------------------------------------------------
+  // 6. GLOBAL EVENT BINDINGS
+  // -------------------------------------------------------------
+  function bindHubTriggers() {
+    // Campus Selector ("Campus" button)
+    document.querySelectorAll('#campusSelect, .campus-select').forEach(btn => {
+      btn.addEventListener('click', e => {
+        e.preventDefault();
+        openCampusSelectModal();
+      });
+    });
+
+    // Drawer Tab 2: My Listings
+    document.querySelectorAll('#drawerTabListings').forEach(btn => {
+      btn.addEventListener('click', e => {
+        e.preventDefault();
+        openMyListingsModal();
+      });
+    });
+
+    // Drawer Tab 3: My Bookings
+    document.querySelectorAll('#drawerTabBookings').forEach(btn => {
+      btn.addEventListener('click', e => {
+        e.preventDefault();
+        openMyBookingsModal();
+      });
+    });
+
+    // Drawer Tab 4 & Navbar: Settings ("settind")
+    document.querySelectorAll('#navSettings, #drawerTabSettings, [data-menu="settind"], .top-settings-link, #navSettingsLink, [data-action="settings"]').forEach(btn => {
+      btn.addEventListener('click', e => {
+        e.preventDefault();
+        openSettingsModal();
+      });
+    });
+
+    // Campus Hub trigger
+    document.querySelectorAll('#campusHubButton, .campus-hub-link, [data-action="hub"]').forEach(btn => {
+      btn.addEventListener('click', e => {
+        e.preventDefault();
+        openHubModal();
+      });
+    });
+
+    // How it works trigger
+    document.querySelectorAll('a[href="#how-it-works"], #howItWorksLink, .how-it-works-link, [data-action="how-it-works"]').forEach(btn => {
+      btn.addEventListener('click', e => {
+        e.preventDefault();
+        openHowItWorksModal();
+      });
+    });
+
+    // Zeficates showcase trigger
+    document.querySelectorAll('#zeficatesModalLink, .parent-company-pill, .zef-showcase-link').forEach(btn => {
+      btn.addEventListener('click', e => {
+        e.preventDefault();
+        openZeficatesModal();
+      });
+    });
+  }
+
+  // Exports
+  window.PeerPassHub = {
+    openHubModal,
+    openSettingsModal,
+    openHowItWorksModal,
+    openZeficatesModal,
+    openCampusSelectModal,
+    openMyListingsModal,
+    openMyBookingsModal
+  };
+
+  if (document.readyState === 'loading') {
+    document.addEventListener('DOMContentLoaded', bindHubTriggers);
+  } else {
+    bindHubTriggers();
+  }
+
+})();

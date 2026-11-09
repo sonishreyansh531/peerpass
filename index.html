@@ -1,0 +1,818 @@
+<!doctype html>
+
+<html lang="en" class="dark-mode">
+
+<head>
+
+  <meta charset="utf-8">
+
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+
+  <meta name="theme-color" content="#08090B">
+
+  <title>PeerPass | MANIT Bhopal</title>
+
+  
+
+  <script>
+
+    window.__errors = [];
+
+    window.onerror = function(msg, url, line, col, err) {
+
+      window.__errors.push({msg: msg, url: url, line: line, col: col, stack: err ? err.stack : ''});
+
+    };
+
+  </script>
+
+  <!-- High-Speed Resource Preconnects -->
+
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+
+  <link rel="preconnect" href="https://esm.sh">
+
+  <link rel="preconnect" href="https://spambtycfsinmwgkiavz.supabase.co">
+
+  <link rel="dns-prefetch" href="https://spambtycfsinmwgkiavz.supabase.co">
+
+
+
+  <script>
+
+    (function() {
+
+      try {
+
+        var saved = localStorage.getItem('peerpass_theme');
+
+        // Default is dark mode unless explicitly set to 'light'
+
+        if (saved === 'light') {
+
+          document.documentElement.classList.remove('dark-mode');
+
+          document.documentElement.classList.remove('mobile-dark');
+
+          var meta = document.querySelector('meta[name="theme-color"]');
+
+          if (meta) meta.setAttribute('content', '#ffffff');
+
+        } else {
+
+          document.documentElement.classList.add('dark-mode');
+
+          document.documentElement.classList.add('mobile-dark');
+
+          var meta = document.querySelector('meta[name="theme-color"]');
+
+          if (meta) meta.setAttribute('content', '#08090B');
+
+        }
+
+      } catch(e) {}
+
+    })();
+
+  </script>
+
+  <link rel="stylesheet" href="styles.css?v=v8_unified">
+
+</head>
+
+<body>
+
+  <header class="topbar">
+
+    <button class="nav-menu-btn" id="navMenuBtn" type="button" aria-label="Open navigation menu" title="Campus Navigation Menu" onclick="window.openPeerPassDrawer ? window.openPeerPassDrawer() : (document.getElementById('navDrawer')?.classList.add('open'), document.getElementById('navDrawerBackdrop')?.classList.add('open'), document.body.style.overflow='hidden')">
+
+      <span class="nav-menu-bar"></span>
+
+      <span class="nav-menu-bar"></span>
+
+      <span class="nav-menu-bar"></span>
+
+    </button>
+
+    <a class="brand" href="#home" aria-label="PeerPass by team Zeficates home">
+
+      <div class="brand-mark-wrap">
+
+        <div class="brand-mark">
+
+          <svg class="brand-logo-svg" viewBox="0 0 32 32" fill="none" xmlns="http://www.w3.org/2000/svg">
+
+            <rect class="brand-logo-rect" width="32" height="32" rx="9" fill="url(#ppTopGrad)"/>
+
+            <path class="brand-logo-p" d="M9.5 22.5V9.5H16.8C19.5 9.5 21.8 11.5 21.8 14.2C21.8 16.9 19.5 18.9 16.8 18.9H13.8" stroke="#ffffff" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/>
+
+            <circle class="brand-logo-dot" cx="16.5" cy="14.2" r="2.2" fill="#ffffff"/>
+
+            <path class="brand-logo-bar" d="M9.5 16.2H15.5" stroke="#ffffff" stroke-width="2.1" stroke-linecap="round"/>
+
+            <path class="brand-logo-arrow" d="M19 19.5L22.2 22.7L19 25.9" stroke="#ffffff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+
+            <defs>
+
+              <linearGradient id="ppTopGrad" x1="0" y1="0" x2="32" y2="32" gradientUnits="userSpaceOnUse">
+
+                <stop id="ppGradStop1" stop-color="#181a22"/>
+
+                <stop id="ppGradStop2" offset="1" stop-color="#08090B"/>
+
+              </linearGradient>
+
+            </defs>
+
+          </svg>
+
+        </div>
+
+      </div>
+
+      <div class="brand-text-col">
+
+        <div class="brand-name-row">
+
+          <span class="brand-title">peerpass</span>
+
+          <span class="brand-campus-tag">MANIT</span>
+
+        </div>
+
+        <div class="brand-parent">
+
+          <span class="by-text">made by team</span>
+
+          <img src="assets/zeficates-logo.jpg" alt="Zeficates" class="zeficates-mini-icon zef-logo-always">
+
+          <strong class="zeficates-name">Zeficates</strong>
+
+        </div>
+
+      </div>
+
+    </a>
+
+    <button class="campus-select" id="campusSelect" type="button" aria-label="Select Campus">
+      <svg class="campus-icon-svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 10c0 6-8 12-8 12s-8-6-8-12a8 8 0 0 1 16 0Z"/><circle cx="12" cy="10" r="3"/></svg>
+      <span>
+        <strong>Campus</strong>
+      </span>
+      <svg class="chevron-svg" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="m6 9 6 6 6-6"/></svg>
+    </button>
+
+    <nav class="top-links" aria-label="Main navigation">
+
+      <a class="active" href="#marketplace">Marketplace</a>
+
+      <a href="#how-it-works">How it works</a>
+
+      <a href="#settings" id="navSettings" data-menu="settind">Settings</a>
+
+    </nav>
+
+    <div class="top-actions">
+
+      <div class="parent-company-pill" title="PeerPass is operated by team Zeficates">
+
+        <img src="assets/zeficates-logo.jpg" alt="Zeficates Eagle" class="parent-pill-icon zef-logo-always">
+
+        <span>A <strong>Zeficates</strong> Platform</span>
+
+      </div>
+
+      <button class="credit-pill" id="creditsButton" type="button">
+
+        <svg class="coin-svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><circle cx="12" cy="12" r="9"/><path d="M12 6v12M9 9h6"/></svg>
+
+        <span><b id="creditCount"></b>credits</span>
+
+      </button>
+
+      <button class="mobile-theme-toggle" id="mobileThemeToggle" type="button" aria-label="Toggle dark mode" title="Toggle dark mode">
+
+        <svg class="theme-icon theme-sun" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="4"/><path d="M12 2v2"/><path d="M12 20v2"/><path d="m4.93 4.93 1.41 1.41"/><path d="m17.66 17.66 1.41 1.41"/><path d="M2 12h2"/><path d="M20 12h2"/><path d="m6.34 17.66-1.41 1.41"/><path d="m19.07 4.93-1.41 1.41"/></svg>
+
+        <svg class="theme-icon theme-moon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z"/></svg>
+
+      </button>
+
+      <button class="hub-pill" id="campusHubButton" type="button" aria-label="Campus Activity Hub" title="Offers & Activity">
+
+        <svg class="hub-icon-svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9"/><path d="M10.3 21a1.94 1.94 0 0 0 3.4 0"/></svg>
+
+        <span class="hub-badge" id="hubBadge" style="display:none;">0</span>
+
+      </button>
+
+      <button class="auth-cta" id="accountButton" type="button">Sign in</button>
+
+    </div>
+
+  </header>
+
+
+
+  <!-- Top-Left Slide-Out Navigation Drawer -->
+
+  <div class="nav-drawer-backdrop" id="navDrawerBackdrop"></div>
+
+  <aside class="nav-drawer" id="navDrawer" aria-label="Campus navigation menu">
+
+    <div class="nav-drawer-header">
+
+      <div class="nav-drawer-brand">
+
+        <div class="brand-mark small">
+
+          <svg class="brand-logo-svg" viewBox="0 0 32 32" fill="none">
+
+            <rect class="brand-logo-rect" width="32" height="32" rx="9" fill="url(#ppTopGrad)"/>
+
+            <path class="brand-logo-p" d="M9.5 22.5V9.5H16.8C19.5 9.5 21.8 11.5 21.8 14.2C21.8 16.9 19.5 18.9 16.8 18.9H13.8" stroke="#ffffff" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/>
+
+            <circle class="brand-logo-dot" cx="16.5" cy="14.2" r="2.2" fill="#ffffff"/>
+
+            <path class="brand-logo-bar" d="M9.5 16.2H15.5" stroke="#ffffff" stroke-width="2.1" stroke-linecap="round"/>
+
+            <path class="brand-logo-arrow" d="M19 19.5L22.2 22.7L19 25.9" stroke="#ffffff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+
+          </svg>
+
+        </div>
+
+        <div class="brand-text-col">
+
+          <span class="brand-title">peerpass</span>
+
+          <span class="brand-parent"><span class="by-text">made by team</span> <img src="assets/zeficates-logo.jpg" alt="Zeficates" class="zeficates-mini-icon zef-logo-always"> <strong class="zeficates-name">Zeficates</strong></span>
+
+        </div>
+
+      </div>
+
+      <button class="nav-drawer-close" id="navDrawerClose" type="button" aria-label="Close menu">✕</button>
+
+    </div>
+
+
+
+    <div class="nav-drawer-user-card" id="navDrawerUserCard">
+
+      <!-- Injected dynamically by JS -->
+
+      <div class="drawer-user-guest">
+
+        <div class="drawer-user-avatar">?</div>
+
+        <div>
+
+          <strong class="drawer-user-name">Welcome, Student</strong>
+
+          <span class="drawer-user-status">Sign in with Student ID / Email</span>
+
+        </div>
+
+      </div>
+
+    </div>
+
+
+
+    <nav class="nav-drawer-tabs">
+      <div class="nav-drawer-section-label">CAMPUS MENU</div>
+
+      <!-- Tab 1: Sign In / Sign Up (dynamically switches to Student Profile) -->
+      <button class="nav-drawer-item active" id="drawerTabAuth" type="button">
+        <span class="drawer-item-icon empty-icon"></span>
+        <div class="drawer-item-info">
+          <strong id="drawerAuthTitle">Sign In / Sign Up</strong>
+          <small id="drawerAuthSubtitle">Join MANIT student community</small>
+        </div>
+      </button>
+
+      <!-- Tab 2: My Listings -->
+      <button class="nav-drawer-item" id="drawerTabListings" type="button">
+        <span class="drawer-item-icon empty-icon"></span>
+        <div class="drawer-item-info">
+          <strong>My Listings</strong>
+          <small>Gear &amp; items you've shared</small>
+        </div>
+      </button>
+
+      <!-- Tab 3: My Bookings -->
+            <!-- Tab: Incoming Requests -->
+      <button class="nav-drawer-item" id="drawerTabIncoming" type="button">
+        <span class="drawer-item-icon empty-icon"></span>
+        <div class="drawer-item-info">
+          <strong>Incoming Requests</strong>
+          <small>Borrow requests for your items</small>
+        </div>
+      </button>
+
+      <!-- Tab 3: My Bookings -->
+      <button class="nav-drawer-item" id="drawerTabBookings" type="button">
+        <span class="drawer-item-icon empty-icon"></span>
+        <div class="drawer-item-info">
+          <strong>My Bookings</strong>
+          <small>Borrowed items &amp; requests</small>
+        </div>
+      </button>
+
+      <!-- Tab 4: Settings -->
+      <button class="nav-drawer-item" id="drawerTabSettings" type="button" data-menu="settind">
+        <span class="drawer-item-icon empty-icon"></span>
+        <div class="drawer-item-info">
+          <strong>Settings</strong>
+          <small>Campus preferences &amp; options</small>
+        </div>
+      </button>
+    </nav>
+
+
+
+    <div class="nav-drawer-footer">
+
+      <div class="drawer-zef-badge">
+
+        <img src="assets/zeficates-logo.jpg" alt="Zeficates" class="drawer-zef-logo zef-logo-always">
+
+        <div>
+
+          <strong>Team Zeficates</strong>
+
+          <small>Official Campus Ecosystem</small>
+
+        </div>
+
+      </div>
+
+    </div>
+
+  </aside>
+
+
+
+  <main id="home">
+
+    <section class="hero" id="marketplace">
+
+      <div class="hero-copy">
+
+        <div class="eyebrow"><span class="live-dot"></span> A ZEFICATES INITIATIVE · MANIT CAMPUS MARKETPLACE</div>
+
+        <h1>Good things are<br>better <em>shared.</em></h1>
+
+        <p>Find what you need  temporary: <strong id="dynamicWord" class="dynamic-word">Bicycles</strong>.<br>Give your unused things a new story.</p>
+
+        
+
+        <form class="searchbar" id="searchForm">
+
+          <span class="search-icon">⌕</span>
+
+          <input id="searchInput" type="search" placeholder="Try “scientific calculator”" aria-label="Search items">
+
+          <button type="submit">Search</button>
+
+        </form>
+
+      </div>
+
+
+
+      <div class="hero-art" aria-hidden="true">
+
+        <div class="hero-clean-preview card-3d-tilt">
+
+          <div class="preview-badge">
+
+            <span class="preview-dot"></span>
+
+            <span>MANIT Active Network</span>
+
+          </div>
+
+          <div class="preview-heading">Peer to Peer Campus Gear</div>
+
+          <p class="preview-desc">Borrow academic essentials, lab tools, and hostel gear directly from trusted students.</p>
+
+          <div class="preview-metrics">
+
+            <div class="preview-metric">
+
+              <strong>48+</strong>
+
+              <small>Items live</small>
+
+            </div>
+
+            <div class="preview-metric">
+
+              <strong>100%</strong>
+
+              <small>Verified students</small>
+
+            </div>
+
+            <div class="preview-metric">
+
+
+              <small>Direct exchange</small>
+
+            </div>
+
+          </div>
+
+        </div>
+
+      </div>
+
+    </section>
+
+
+
+    <section class="market-layout">
+
+      <aside class="sidebar">
+
+        <div class="side-label">CATEGORIES</div>
+
+        <button class="side-link selected" data-category="All" type="button">
+
+          <svg class="side-icon-svg" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect width="7" height="7" x="3" y="3" rx="1"/><rect width="7" height="7" x="14" y="3" rx="1"/><rect width="7" height="7" x="14" y="14" rx="1"/><rect width="7" height="7" x="3" y="14" rx="1"/></svg> All items <span class="side-count">48</span>
+
+        </button>
+
+        <button class="side-link" data-category="Study" type="button">
+
+          <svg class="side-icon-svg" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 19.5v-15A2.5 2.5 0 0 1 6.5 2H20v20H6.5a2.5 2.5 0 0 1-2.5-2.5Z"/></svg> Study essentials <span class="side-count">0</span>
+
+        </button>
+
+        <button class="side-link" data-category="Hostel" type="button">
+
+          <svg class="side-icon-svg" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="m3 9 9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/></svg> Hostel life <span class="side-count">0</span>
+
+        </button>
+
+        <button class="side-link" data-category="Cycles" type="button">
+
+          <svg class="side-icon-svg" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="18.5" cy="17.5" r="3.5"/><circle cx="5.5" cy="17.5" r="3.5"/><path d="M12 17.5V14l-3-3 4-3 2 3h2"/></svg> Cycles &amp; rides <span class="side-count">0</span>
+
+        </button>
+
+        <button class="side-link" data-category="Fest" type="button">
+
+          <svg class="side-icon-svg" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M6 2 3 6v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V6l-3-4Z"/><path d="M3 6h18"/></svg> Fest &amp; occasion <span class="side-count">0</span>
+
+        </button>
+
+        <button class="side-link" data-category="Free" type="button">
+
+          <svg class="side-icon-svg" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect width="20" height="14" x="2" y="5" rx="2"/><line x1="2" x2="22" y1="10" y2="10"/></svg> Free to borrow <span class="side-count">0</span>
+
+        </button>
+
+
+
+        <div class="side-divider"></div>
+
+        <div class="side-label">YOUR SPACE</div>
+
+        <button class="side-link" id="myBookings" type="button">
+
+          <svg class="side-icon-svg" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M16 4h2a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h2"/><rect width="8" height="4" x="8" y="2" rx="1"/></svg> My bookings <span class="new-tag">NEW</span>
+
+        </button>
+
+                <button class="side-link" id="incomingRequests" type="button">
+          <svg class="side-icon-svg" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M16 4h2a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h2"/><rect width="8" height="4" x="8" y="2" rx="1"/><path d="m9 14 2 2 4-4"/></svg> Incoming requests <span class="new-tag">NEW</span>
+        </button>
+
+        <button class="side-link" id="myListings" type="button">
+
+          <svg class="side-icon-svg" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="m5 12 5 5L20 7"/></svg> My listings
+
+        </button>
+
+
+
+        <div class="side-tip">
+
+          
+
+          <strong>Earn Credits<br>by Helping Someone .</strong>
+
+          <p>Share something for free and earn credits toward your next borrow.</p>
+
+          <button id="learnCredits" type="button">How credits work <span>→</span></button>
+
+        </div>
+
+      </aside>
+
+
+
+      <div class="market-content">
+
+        <div class="section-heading">
+
+          <div>
+
+            <h2>Find your next <em>essential.</em></h2>
+
+          </div>
+
+          <button class="text-button" id="viewAll" type="button">View all items <span>→</span></button>
+
+        </div>
+
+
+
+        <div class="filter-row" id="filterRow">
+
+          <button class="filter-chip active" data-filter="All" type="button">Everything <span>48</span></button>
+
+          <button class="filter-chip" data-filter="Study" type="button">Study</button>
+
+          <button class="filter-chip" data-filter="Hostel" type="button">Hostel</button>
+
+          <button class="filter-chip" data-filter="Cycles" type="button">Cycles</button>
+
+          <button class="filter-chip" data-filter="Fest" type="button">Fest wear</button>
+
+          <button class="filter-chip" data-filter="Free" type="button">Free</button>
+
+          <button class="sort-select" id="sortButton" type="button">✧ Recommended <span>⌄</span></button>
+
+        </div>
+
+
+
+        <div class="listing-grid listings-grid" id="listingGrid"></div>
+
+
+
+        <div class="impact-strip">
+
+          <span class="impact-icon">↗</span>
+
+          <p><strong>Small shares. Big difference.</strong> Every borrow keeps useful things in use and money in your pocket.</p>
+
+          <span class="impact-link">A little more campus, a little less waste <span>✳</span></span>
+
+        </div>
+
+      </div>
+
+    </section>
+
+
+
+    <section class="how-section" id="how-it-works">
+
+      <div>
+
+        <span class="eyebrow muted-eyebrow">SIMPLE BY DESIGN</span>
+
+        <h2>Borrowing should feel <em>easy.</em></h2>
+
+      </div>
+
+      <div class="steps">
+
+        <article>
+
+          <span>01</span>
+
+          <h3>Find your thing</h3>
+
+          <p>Search campus listings or discover essentials.</p>
+
+        </article>
+
+        <article>
+
+          <span>02</span>
+
+          <h3>Book with confidence</h3>
+
+          <p>Agree on dates and a refundable deposit with a verified student.</p>
+
+        </article>
+
+        <article>
+
+          <span>03</span>
+
+          <h3>Meet. Use. Return.</h3>
+
+          <p>Pick up on campus, return on time, and leave a rating.</p>
+
+        </article>
+
+      </div>
+
+    </section>
+
+  </main>
+
+
+
+  <footer class="footer-full">
+
+    <div class="footer-parent-showcase">
+
+      <div class="footer-zef-brand-block">
+
+        <div class="footer-zef-eagle-wrap">
+
+          <img src="assets/zeficates-logo.jpg" alt="Zeficates Logo" class="footer-zef-eagle">
+
+          <span class="footer-zef-kicker">PARENT COMPANY</span>
+
+        </div>
+
+        <div class="footer-zef-content">
+
+          <div class="footer-zef-headline">
+
+            <span class="footer-zef-eyebrow">OFFICIALLY POWERED BY</span>
+
+            <h2>Z E F I C A T E S</h2>
+
+            <p class="footer-zef-motto">“Empowering campus communities with sustainable, verified peer sharing networks.”</p>
+
+          </div>
+
+          <p class="footer-zef-description">
+
+            PeerPass is built with pride and maintained by <strong>team Zeficates</strong> as our premier campus sharing ecosystem for students at MANIT Bhopal. We engineer peer-to-peer marketplaces that eliminate waste, reduce semester expenses, and strengthen student trust.Team Zeficates is primary owned by Mr. Shreyansh Soni.
+
+          </p>
+
+          <div class="footer-pillars-grid">
+
+            <div class="pillar-card card-3d-tilt">
+
+              <span class="pillar-icon"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg></span>
+
+              <div>
+
+                <strong>Zeficates Trust Shield</strong>
+
+                <p>Verified college credentials &amp; safe campus handover zones.</p>
+
+              </div>
+
+            </div>
+
+            <div class="pillar-card card-3d-tilt">
+
+              <span class="pillar-icon"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 12a9 9 0 0 0-9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"/><path d="M3 3v5h5"/><path d="M3 12a9 9 0 0 0 9 9 9.75 9.75 0 0 0 6.74-2.74L21 16"/><path d="M16 16h5v5"/></svg></span>
+
+              <div>
+
+                <strong>Circular Campus Economy</strong>
+
+                <p>Recirculating calculators, drafters, cycles &amp; lab wear.</p>
+
+              </div>
+
+            </div>
+
+            <div class="pillar-card card-3d-tilt">
+
+              <span class="pillar-icon"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><path d="m9 12 2 2 4-4"/></svg></span>
+
+              <div>
+
+                <strong>Community Peer Pass</strong>
+
+                <p>Earn credits by sharing freely and build your campus reputation.</p>
+
+              </div>
+
+            </div>
+
+          </div>
+
+        </div>
+
+      </div>
+
+    </div>
+
+
+
+    <div class="footer-bottom-bar">
+
+      <div class="footer-brand-lockup">
+
+        <a class="brand footer-brand" href="#home">
+
+          <div class="brand-mark small">
+
+            <svg class="brand-logo-svg" viewBox="0 0 32 32" fill="none">
+
+              <rect class="footer-brand-rect brand-logo-rect" width="32" height="32" rx="9" fill="url(#ppTopGrad)"/>
+
+              <path class="brand-logo-p" d="M9.5 22.5V9.5H16.8C19.5 9.5 21.8 11.5 21.8 14.2C21.8 16.9 19.5 18.9 16.8 18.9H13.8" stroke="#ffffff" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/>
+
+              <circle class="brand-logo-dot" cx="16.5" cy="14.2" r="2.2" fill="#ffffff"/>
+
+              <path class="brand-logo-bar" d="M9.5 16.2H15.5" stroke="#ffffff" stroke-width="2.1" stroke-linecap="round"/>
+
+              <path class="brand-logo-arrow" d="M19 19.5L22.2 22.7L19 25.9" stroke="#ffffff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+
+            </svg>
+
+          </div>
+
+          <div class="brand-text-col">
+
+            <span class="brand-title">peerpass</span>
+
+            <span class="brand-parent"><span class="by-text">made by team</span> <img src="assets/zeficates-logo.jpg" alt="Zeficates" class="zeficates-mini-icon zef-logo-always"> <strong class="zeficates-name">Zeficates</strong></span>
+
+          </div>
+
+        </a>
+
+        <span class="footer-copy-text">© 2026 <strong>Zeficates</strong> Corporation. PeerPass is a registered campus platform operated by team Zeficates.</span>
+
+      </div>
+
+      <div class="footer-links">
+
+        <a href="#marketplace">Marketplace</a>
+
+        <a href="#how-it-works">How It Works</a>
+
+        <a href="javascript:void(0)" id="zeficatesModalLink">✦ About Team Zeficates</a>
+
+      </div>
+
+    </div>
+
+  </footer>
+
+
+
+  <dialog id="appDialog" class="app-dialog">
+
+    <div class="dialog-shell">
+
+      <button class="dialog-close" id="dialogClose" type="button" aria-label="Close" style="display: none !important;">×</button>
+
+      <div id="dialogContent"></div>
+
+    </div>
+
+  </dialog>
+
+
+
+  <button class="list-fab" id="listItemButton" type="button">
+
+    <span>＋</span> List an item
+
+  </button>
+
+
+
+  <script src="supabase-config.js?v=v10"></script>
+  <script src="supabase.js?v=v10"></script>
+  <script>
+    if (!window.supabase || typeof window.supabase.createClient !== 'function') {
+      var _sc = document.createElement('script');
+      _sc.src = 'https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2';
+      _sc.async = false;
+      document.head.appendChild(_sc);
+    }
+  </script>
+  <!-- Modular PeerPass Application Scripts -->
+  <script src="theme.js?v=v10"></script>
+  <script src="auth.js?v=v10"></script>
+  <script src="marketplace.js?v=v10"></script>
+  <script src="listing-create.js?v=v10"></script>
+  <script src="hub.js?v=v10"></script>
+  <script src="booking-system.js?v=v10"></script>
+  <script src="app.js?v=v10"></script>
+
+  <div id="errorDump" style="display:none;"></div>
+
+  <script>
+
+    document.getElementById('errorDump').textContent = "ERRORS:" + JSON.stringify(window.__errors || []);
+
+  </script>
+
+</body>
+
+</html>
+

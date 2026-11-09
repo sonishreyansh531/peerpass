@@ -1,0 +1,36 @@
+# Distribution & Build Artifacts
+dist/
+peerpass_production_build.zip
+peerpass_cloudflare_build.zip
+*.zip
+
+# Dependencies & Package Managers
+node_modules/
+.pnpm-store/
+
+# Local Environment Variables & Secrets
+.env
+.env.local
+.env.*.local
+
+# IDE & Editor Configurations
+.vscode/*
+!.vscode/launch.json
+.idea/
+*.sublime-project
+*.sublime-workspace
+.DS_Store
+Thumbs.db
+desktop.ini
+
+# Python Runtime Artifacts
+__pycache__/
+*.py[cod]
+*$py.class
+env/
+venv/
+ENV/
+
+# Agent Scratch & Temporary Files
+scratch/
+.gemini/
