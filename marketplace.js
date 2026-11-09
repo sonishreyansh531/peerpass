@@ -56,8 +56,7 @@
       title: 'Casio FX-991CW ClassWiz Calculator',
       category: 'Study',
       tag: 'POPULAR EXAM GEAR',
-      emoji: '📚',
-      price: 25,
+            price: 25,
       deposit: 400,
       original_price: 1595,
       condition: 'Excellent • 100% working solar cell',
@@ -73,8 +72,7 @@
       title: 'Engineering Mini Drafter + Sheet Holder Tube',
       category: 'Study',
       tag: '1ST & 2ND YEAR ESSENTIAL',
-      emoji: '📐',
-      price: 30,
+            price: 30,
       deposit: 350,
       original_price: 1100,
       condition: 'Steel clamp intact, calibrated scale',
@@ -90,8 +88,7 @@
       title: 'Hercules 21-Speed Gear Bicycle',
       category: 'Cycles',
       tag: 'CAMPUS COMMUTE',
-      emoji: '🚲',
-      price: 50,
+            price: 50,
       deposit: 800,
       original_price: 7500,
       condition: 'New dual tyres, working lock + cable included',
@@ -107,8 +104,7 @@
       title: 'Electric Kettle 1.5L (Prestige Stainless)',
       category: 'Hostel',
       tag: 'NIGHT STUDY ESSENTIAL',
-      emoji: '💡',
-      price: 20,
+            price: 20,
       deposit: 300,
       original_price: 1250,
       condition: 'Auto cut-off working, clean heating plate',
@@ -124,8 +120,7 @@
       title: 'White Cotton Workshop Lab Coat (Size L)',
       category: 'Study',
       tag: 'CHEMISTRY & WORKSHOP',
-      emoji: '🥼',
-      price: 15,
+            price: 15,
       deposit: 150,
       original_price: 550,
       condition: 'Freshly laundered, zero stains',
@@ -141,8 +136,7 @@
       title: 'Kurta Pajama Set (Fest / Traditional Day)',
       category: 'Fest',
       tag: 'MAFFICK / FEST ATTIRE',
-      emoji: '✨',
-      price: 90,
+            price: 90,
       deposit: 600,
       original_price: 2800,
       condition: 'Silk blend, worn once during Maffick fest',
@@ -158,8 +152,7 @@
       title: 'USB-C Fast Charger + Multi-Pin Power Extension',
       category: 'Free',
       tag: 'FREE TO BORROW',
-      emoji: '🔌',
-      price: 0,
+            price: 0,
       deposit: 0,
       original_price: 799,
       condition: 'Surge protected 4-socket spike strip',
@@ -209,12 +202,18 @@
 
   function getCategoryEmoji(cat) {
     switch (cat) {
-      case 'Study': return '📚';
-      case 'Hostel': return '💡';
-      case 'Cycles': return '🚲';
-      case 'Fest': return '✨';
-      case 'Free': return '🔌';
-      default: return '📦';
+      case 'Study':
+        return '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 19.5v-15A2.5 2.5 0 0 1 6.5 2H20v20H6.5a2.5 2.5 0 0 1-2.5-2.5Z"/></svg>';
+      case 'Hostel':
+        return '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="m3 9 9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/></svg>';
+      case 'Cycles':
+        return '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="18.5" cy="17.5" r="3.5"/><circle cx="5.5" cy="17.5" r="3.5"/><path d="M12 17.5V14l-3-3 4-3 2 3h2"/></svg>';
+      case 'Fest':
+        return '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M6 2 3 6v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V6l-3-4Z"/></svg>';
+      case 'Free':
+        return '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect width="20" height="14" x="2" y="5" rx="2"/><line x1="2" x2="22" y1="10" y2="10"/></svg>';
+      default:
+        return '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="m7.5 4.27 9 5.15"/><path d="M21 8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16Z"/><path d="m3.3 7 8.7 5 8.7-5"/><path d="M12 22V12"/></svg>';
     }
   }
 
@@ -387,7 +386,7 @@
     if (filtered.length === 0) {
       grid.innerHTML = `
         <div style="grid-column: 1 / -1; text-align: center; padding: 60px 20px; color: var(--muted);">
-          <div style="font-size: 42px; margin-bottom: 12px;">📦</div>
+          <div style="display: inline-flex; align-items: center; justify-content: center; width: 48px; height: 48px; border-radius: 50%; background: var(--mint); color: var(--muted); margin-bottom: 12px;"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg></div>
           <h3 style="font-size: 18px; font-weight: 800; color: var(--ink); margin: 0 0 6px;">No campus gear found</h3>
           <p style="font-size: 13px; margin: 0 0 16px;">Try adjusting your search query or switch categories.</p>
           <button type="button" id="btnResetFilters" style="padding: 10px 18px; background: #F5F3EF; border: 1px solid #F5F3EF; border-radius: 8px; color: #08090B; font-weight: 800; font-size: 13px; cursor: pointer;">
@@ -434,7 +433,7 @@
                 ${item.owner_initial}
               </span>
               <span style="font-size: 11.5px; font-weight: 600; color: var(--muted);">${item.owner_name}</span>
-              <span style="font-size: 10px; color: #FFC900; font-weight: 700; margin-left: auto;">★ ${item.rating}</span>
+              <span style="font-size: 10.5px; color: #eab308; font-weight: 700; margin-left: auto; display: inline-flex; align-items: center; gap: 3px;"><svg width="11" height="11" viewBox="0 0 24 24" fill="#eab308" stroke="#eab308" stroke-width="1"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/></svg>${item.rating}</span>
             </div>
 
             <h3 class="item-card-title" style="font-size: 14px; font-weight: 700; line-height: 1.35; margin: 0 0 8px; color: var(--ink); display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; height: 38px;">
@@ -443,14 +442,14 @@
 
             <div style="display: flex; justify-content: space-between; align-items: baseline; margin-top: 10px; padding-top: 8px; border-top: 1px solid var(--line);">
               <div>
-                <span style="font-size: 17px; font-weight: 800; color: #F5F3EF;">${priceText}</span>
+                <span class="item-card-price" style="font-size: 17px; font-weight: 800; color: var(--ink);">${priceText}</span>
               </div>
               <span style="font-size: 11px; color: var(--muted); font-weight: 600;">${depositText}</span>
             </div>
 
             <div style="margin-top: 10px;">
               <button type="button" class="btn-borrow-card" data-card-id="${item.id}" style="width: 100%; padding: 9px; background: #F5F3EF; border: 1px solid #F5F3EF; border-radius: 8px; color: #08090B; font-weight: 800; font-size: 12.5px; cursor: pointer; transition: all 0.15s;">
-                Borrow from Peer ➔
+                Borrow from Peer <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" style="margin-left:4px; vertical-align:middle;"><line x1="5" y1="12" x2="19" y2="12"></line><polyline points="12 5 19 12 12 19"></polyline></svg>
               </button>
             </div>
           </div>
@@ -537,7 +536,7 @@
           <span style="display: inline-block; padding: 4px 10px; background: rgba(245, 243, 239, 0.08); border: 1px solid rgba(245, 243, 239, 0.2); border-radius: 999px; font-size: 11px; font-weight: 700; color: #F5F3EF;">
             ${item.tag}
           </span>
-          <span style="font-size: 12px; color: var(--muted); font-weight: 600;">📍 ${item.campus}</span>
+          <span style="font-size: 12px; color: var(--muted); font-weight: 600; display: inline-flex; align-items: center; gap: 4px;"><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M20 10c0 6-8 12-8 12s-8-6-8-12a8 8 0 0 1 16 0Z"/><circle cx="12" cy="10" r="3"/></svg> ${item.campus}</span>
         </div>
 
         <h2 style="font-size: 20px; font-weight: 800; color: var(--ink); margin: 0 0 10px; line-height: 1.35;">
@@ -545,27 +544,27 @@
         </h2>
 
         <!-- Owner Card -->
-        <div style="display: flex; align-items: center; gap: 10px; padding: 10px 14px; background: rgba(0, 0, 0, 0.25); border: 1px solid rgba(255, 255, 255, 0.08); border-radius: 12px; margin-bottom: 16px;">
-          <div style="width: 38px; height: 38px; border-radius: 50%; background: #F5F3EF; color: #08090B; font-size: 16px; font-weight: 800; display: flex; align-items: center; justify-content: center;">
+        <div style="display: flex; align-items: center; gap: 10px; padding: 10px 14px; background: var(--mint); border: 1px solid var(--line); border-radius: 12px; margin-bottom: 16px;">
+          <div style="width: 38px; height: 38px; border-radius: 50%; background: var(--ink); color: var(--surface); font-size: 16px; font-weight: 800; display: flex; align-items: center; justify-content: center;">
             ${item.owner_initial}
           </div>
           <div>
             <div style="font-size: 13px; font-weight: 700; color: var(--ink);">${item.owner_name}</div>
-            <div style="font-size: 11px; color: #22c55e; font-weight: 600;">✓ Verified MANIT Student</div>
+            <div style="font-size: 11px; color: #22c55e; font-weight: 600; display: inline-flex; align-items: center; gap: 4px;"><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="#22c55e" stroke-width="2.5"><polyline points="20 6 9 17 4 12"/></svg> Verified MANIT Student</div>
           </div>
           <div style="margin-left: auto; text-align: right;">
-            <div style="font-size: 12px; font-weight: 700; color: #FFC900;">★ ${item.rating} Rating</div>
+            <div style="font-size: 12px; font-weight: 700; color: #eab308; display: inline-flex; align-items: center; gap: 4px;"><svg width="12" height="12" viewBox="0 0 24 24" fill="#eab308" stroke="#eab308" stroke-width="1"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/></svg> ${item.rating} Rating</div>
             <div style="font-size: 10px; color: var(--muted);">100% On-Time Returns</div>
           </div>
         </div>
 
         <!-- Pricing Breakdown -->
         <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-bottom: 16px;">
-          <div style="padding: 12px; background: rgba(245, 243, 239, 0.06); border: 1px solid rgba(245, 243, 239, 0.15); border-radius: 10px; text-align: center;">
+          <div style="padding: 12px; background: var(--mint); border: 1px solid var(--line); border-radius: 10px; text-align: center;">
             <div style="font-size: 11px; color: var(--muted); font-weight: 600;">Rental Price</div>
-            <div style="font-size: 18px; font-weight: 800; color: #F5F3EF;">${priceDisplay}</div>
+            <div style="font-size: 18px; font-weight: 800; color: var(--ink);">${priceDisplay}</div>
           </div>
-          <div style="padding: 12px; background: rgba(255, 255, 255, 0.04); border: 1px solid rgba(255, 255, 255, 0.08); border-radius: 10px; text-align: center;">
+          <div style="padding: 12px; background: var(--mint); border: 1px solid var(--line); border-radius: 10px; text-align: center;">
             <div style="font-size: 11px; color: var(--muted); font-weight: 600;">Refundable Deposit</div>
             <div style="font-size: 18px; font-weight: 800; color: var(--ink);">₹${item.deposit}</div>
           </div>
@@ -574,13 +573,13 @@
         <!-- Condition & Guarantee -->
         <div style="font-size: 12.5px; color: var(--muted); line-height: 1.5; margin-bottom: 20px;">
           <p style="margin: 0 0 6px;"><strong>Condition:</strong> ${item.condition}</p>
-          <p style="margin: 0; font-size: 11.5px; opacity: 0.85;">🛡 <strong>PeerPass Guarantee:</strong> Security deposit is held safely and fully refunded upon item return in its original condition.</p>
+          <p style="margin: 0; font-size: 11.5px; opacity: 0.85;"><span style="display:inline-flex; align-items:center; vertical-align:middle; margin-right:3px;"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg></span> <strong>PeerPass Guarantee:</strong> Security deposit is held safely and fully refunded upon item return in its original condition.</p>
         </div>
 
         <!-- Action Buttons -->
         <div style="display: flex; gap: 10px;">
           <button type="button" id="btnRequestBorrow" style="flex: 1; padding: 13px; background: #F5F3EF; border: 1px solid #F5F3EF; border-radius: 10px; color: #08090B; font-size: 14px; font-weight: 800; cursor: pointer; box-shadow: 0 4px 18px rgba(245, 243, 239, 0.25);">
-            Request to Borrow ➔
+            Request to Borrow <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" style="margin-left:4px; vertical-align:middle;"><line x1="5" y1="12" x2="19" y2="12"></line><polyline points="12 5 19 12 12 19"></polyline></svg>
           </button>
         </div>
       </div>

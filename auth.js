@@ -215,7 +215,7 @@
     const html = `
       <div class="auth-card" style="padding: 24px 20px; position: relative;">
         <!-- Top-Right Close Button -->
-        <button type="button" class="dialog-close" data-auth-close aria-label="Close modal">✕</button>
+        <button type="button" class="dialog-close" data-auth-close aria-label="Close modal"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg></button>
 
         <div style="text-align: center; margin-bottom: 18px;">
           <div style="display: inline-flex; align-items: center; gap: 6px; padding: 4px 12px; background: rgba(245, 243, 239, 0.08); border: 1px solid rgba(245, 243, 239, 0.2); border-radius: 999px; font-size: 11px; font-weight: 700; color: #F5F3EF; margin-bottom: 10px;">
@@ -230,10 +230,10 @@
         <!-- Mode Switcher: Sign In vs Create Account -->
         <div class="auth-mode-toggle" style="display: flex; gap: 6px; background: rgba(0, 0, 0, 0.25); padding: 4px; border-radius: 12px; margin-bottom: 18px;">
           <button type="button" id="tabSignIn" style="flex: 1; padding: 10px; border: none; border-radius: 8px; font-weight: 700; font-size: 13px; background: transparent; color: var(--muted); cursor: pointer; transition: all 0.2s;">
-            ✦ Sign In
+            Sign In
           </button>
           <button type="button" id="tabSignUp" style="flex: 1; padding: 10px; border: none; border-radius: 8px; font-weight: 800; font-size: 13px; background: #F5F3EF; color: #08090B; cursor: pointer; box-shadow: 0 4px 14px rgba(245, 243, 239, 0.25);">
-            ✱ Create Account
+            Create Account
           </button>
         </div>
 
@@ -285,7 +285,7 @@
             style="width: 100%; padding: 13px; background: #F5F3EF; border: 1px solid #F5F3EF; border-radius: 10px; color: #08090B; font-size: 14px; font-weight: 800; cursor: pointer; box-shadow: 0 4px 18px rgba(245, 243, 239, 0.25); display: flex; align-items: center; justify-content: center; gap: 8px; transition: transform 0.15s, background 0.15s;"
           >
             <span>Send 6-Digit Verification Code</span>
-            <span>➔</span>
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" style="margin-left:4px; vertical-align:middle;"><line x1="5" y1="12" x2="19" y2="12"></line><polyline points="12 5 19 12 12 19"></polyline></svg>
           </button>
         </form>
 
@@ -410,7 +410,7 @@
     const html = `
       <div class="auth-card" style="padding: 24px 20px; position: relative;">
         <!-- Top-Right Close Button -->
-        <button type="button" class="dialog-close" data-auth-close aria-label="Close modal">✕</button>
+        <button type="button" class="dialog-close" data-auth-close aria-label="Close modal"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg></button>
 
         <div style="text-align: center; margin-bottom: 18px;">
           <div style="width: 48px; height: 48px; margin: 0 auto 12px; background: rgba(245, 243, 239, 0.08); border: 1px solid rgba(245, 243, 239, 0.25); border-radius: 50%; display: flex; align-items: center; justify-content: center; color: #F5F3EF;">
@@ -461,7 +461,7 @@
             style="width: 100%; padding: 13px; background: #F5F3EF; border: 1px solid #F5F3EF; border-radius: 10px; color: #08090B; font-size: 14px; font-weight: 800; cursor: pointer; box-shadow: 0 4px 18px rgba(245, 243, 239, 0.25); display: flex; align-items: center; justify-content: center; gap: 8px;"
           >
             <span>${type === 'signin' ? 'Verify & Sign In' : 'Verify & Continue to Profile Setup'}</span>
-            <span>➔</span>
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" style="margin-left:4px; vertical-align:middle;"><line x1="5" y1="12" x2="19" y2="12"></line><polyline points="12 5 19 12 12 19"></polyline></svg>
           </button>
         </form>
 
@@ -542,7 +542,7 @@
       if (allowBypass && code === devPreviewCode) {
         setTimeout(async () => {
           setButtonLoading(verifyBtn, null);
-          showToast('✓ Email successfully verified!', 'success');
+          showToast('Email successfully verified!', 'success');
 
           if (type === 'signin') {
             let existingProfile = null;
@@ -601,7 +601,7 @@
           console.warn('Verify OTP error:', error);
           renderInlineAlert(friendlyAuthError(error));
         } else {
-          showToast('✓ Email successfully verified!', 'success');
+          showToast('Email successfully verified!', 'success');
           currentUser = data?.user || { id: 'temp_' + Date.now(), email };
 
           if (type === 'signin') {
@@ -641,11 +641,11 @@
     const html = `
       <div class="auth-card" style="padding: 24px 20px; max-height: 88vh; overflow-y: auto; position: relative;">
         <!-- Top-Right Close Button -->
-        <button type="button" class="dialog-close" data-auth-close aria-label="Close modal">✕</button>
+        <button type="button" class="dialog-close" data-auth-close aria-label="Close modal"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg></button>
 
         <div style="text-align: center; margin-bottom: 16px;">
           <div style="display: inline-flex; align-items: center; gap: 6px; padding: 4px 12px; background: rgba(34, 197, 94, 0.12); border: 1px solid rgba(34, 197, 94, 0.3); border-radius: 999px; font-size: 11px; font-weight: 700; color: #22c55e; margin-bottom: 10px;">
-            <span>✓ EMAIL VERIFIED: ${esc(email)}</span>
+            <span>EMAIL VERIFIED: ${esc(email)}</span>
           </div>
           <h2 style="font-size: 21px; font-weight: 800; margin: 0 0 6px; color: var(--ink);">Complete Student Profile</h2>
           <p style="font-size: 12.5px; color: var(--muted); margin: 0;">Step 2 of 2: Set up your verified MANIT identity & create your password.</p>
@@ -786,7 +786,7 @@
                 style="padding-right: 40px;"
               >
               <button type="button" id="togglePwdVisibility" style="position: absolute; right: 10px; top: 50%; transform: translateY(-50%); background: none; border: none; color: var(--muted); cursor: pointer; padding: 4px;">
-                👁
+                <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M2 12s3-7 10-7 10 7 10 7-3 7-10 7-10-7-10-7Z"/><circle cx="12" cy="12" r="3"/></svg>
               </button>
             </div>
           </div>
@@ -798,7 +798,7 @@
             style="width: 100%; padding: 13px; background: #F5F3EF; border: 1px solid #F5F3EF; border-radius: 10px; color: #08090B; font-size: 14px; font-weight: 800; cursor: pointer; box-shadow: 0 4px 18px rgba(245, 243, 239, 0.25); display: flex; align-items: center; justify-content: center; gap: 8px;"
           >
             <span>Complete Setup & Enter Hub</span>
-            <span>🎉</span>
+            <div style="display:inline-flex; align-items:center; justify-content:center; width:44px; height:44px; border-radius:50%; background:rgba(34,197,94,0.12); color:#22c55e; margin:0 auto 10px;"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><polyline points="16 10 11 15 8 12"/></svg></div>
           </button>
         </form>
       </div>
@@ -909,7 +909,7 @@
         }));
 
         updateAccountButtonUI();
-        showToast(`🎉 Welcome to PeerPass, ${fullName}! Your student account is verified.`, 'success');
+        showToast(`Welcome to PeerPass, ${fullName}! Your student account is verified.`, 'success');
 
         // Run post-login callback if specified
         if (typeof afterLoginCallback === 'function') {
@@ -938,7 +938,7 @@
     const html = `
       <div class="auth-card" style="padding: 24px 20px; position: relative;">
         <!-- Top-Right Close Button -->
-        <button type="button" class="dialog-close" data-auth-close aria-label="Close modal">✕</button>
+        <button type="button" class="dialog-close" data-auth-close aria-label="Close modal"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg></button>
 
         <div style="text-align: center; margin-bottom: 18px;">
           <div style="display: inline-flex; align-items: center; gap: 6px; padding: 4px 12px; background: rgba(245, 243, 239, 0.08); border: 1px solid rgba(245, 243, 239, 0.2); border-radius: 999px; font-size: 11px; font-weight: 700; color: #F5F3EF; margin-bottom: 10px;">
@@ -953,10 +953,10 @@
         <!-- Mode Switcher -->
         <div class="auth-mode-toggle" style="display: flex; gap: 6px; background: rgba(0, 0, 0, 0.25); padding: 4px; border-radius: 12px; margin-bottom: 18px;">
           <button type="button" id="tabSignIn" style="flex: 1; padding: 10px; border: none; border-radius: 8px; font-weight: 800; font-size: 13px; background: #F5F3EF; color: #08090B; cursor: pointer; box-shadow: 0 4px 14px rgba(245, 243, 239, 0.25);">
-            ✦ Sign In
+            Sign In
           </button>
           <button type="button" id="tabSignUp" style="flex: 1; padding: 10px; border: none; border-radius: 8px; font-weight: 700; font-size: 13px; background: transparent; color: var(--muted); cursor: pointer; transition: all 0.2s;">
-            ✱ Create Account
+            Create Account
           </button>
         </div>
 
@@ -986,7 +986,7 @@
               <label for="loginPassword" style="font-size: 12.5px; font-weight: 700; color: var(--ink);">
                 Password
               </label>
-              <a href="#" id="linkForgotPassword" style="font-size: 11.5px; color: #F5F3EF; font-weight: 600; text-decoration: underline;">Forgot password?</a>
+              <a href="#" id="linkForgotPassword" style="font-size: 11.5px; color: var(--ink); font-weight: 600; text-decoration: underline;">Forgot password?</a>
             </div>
             <div style="position: relative;">
               <input 
@@ -999,7 +999,7 @@
                 style="padding-right: 40px;"
               >
               <button type="button" id="toggleLoginPwd" style="position: absolute; right: 10px; top: 50%; transform: translateY(-50%); background: none; border: none; color: var(--muted); cursor: pointer; padding: 4px;">
-                👁
+                <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M2 12s3-7 10-7 10 7 10 7-3 7-10 7-10-7-10-7Z"/><circle cx="12" cy="12" r="3"/></svg>
               </button>
             </div>
           </div>
@@ -1011,13 +1011,13 @@
             style="width: 100%; padding: 13px; background: #F5F3EF; border: 1px solid #F5F3EF; border-radius: 10px; color: #08090B; font-size: 14px; font-weight: 800; cursor: pointer; box-shadow: 0 4px 18px rgba(245, 243, 239, 0.25); display: flex; align-items: center; justify-content: center; gap: 8px;"
           >
             <span>Sign In to Campus Hub</span>
-            <span>➔</span>
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" style="margin-left:4px; vertical-align:middle;"><line x1="5" y1="12" x2="19" y2="12"></line><polyline points="12 5 19 12 12 19"></polyline></svg>
           </button>
         </form>
 
         <!-- Alternative 1-Click OTP Login -->
         <div style="margin-top: 14px; text-align: center;">
-          <button type="button" id="btnQuickOtpSignIn" style="background: none; border: none; color: #F5F3EF; font-size: 12px; font-weight: 600; cursor: pointer; text-decoration: underline;">
+          <button type="button" id="btnQuickOtpSignIn" style="background: none; border: none; color: var(--ink); font-size: 12px; font-weight: 600; cursor: pointer; text-decoration: underline;">
             Or sign in using 1-Click Email OTP code
           </button>
         </div>
@@ -1168,7 +1168,7 @@
     const html = `
       <div class="auth-card" style="padding: 24px 20px; position: relative;">
         <!-- Top-Right Close Button -->
-        <button type="button" class="dialog-close" data-auth-close aria-label="Close modal">✕</button>
+        <button type="button" class="dialog-close" data-auth-close aria-label="Close modal"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg></button>
 
         <div style="text-align: center; margin-bottom: 18px;">
           <h2 style="font-size: 20px; font-weight: 800; margin: 0 0 6px; color: var(--ink);">Reset Password</h2>
@@ -1305,7 +1305,7 @@
     const html = `
       <div class="auth-card" style="padding: 24px 20px; position: relative;">
         <!-- Top-Right Close Button -->
-        <button type="button" id="profileCloseBtnTop" class="dialog-card-close-x" data-auth-close aria-label="Close Profile">✕</button>
+        <button type="button" id="profileCloseBtnTop" class="dialog-card-close-x" data-auth-close aria-label="Close Profile"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg></button>
 
         <div style="text-align: center; margin-bottom: 20px; padding-top: 6px;">
           <div style="width: 58px; height: 58px; margin: 0 auto 12px; background: linear-gradient(135deg, #F5F3EF, #E2E0D8); color: #08090B; border-radius: 50%; display: flex; align-items: center; justify-content: center; font-size: 22px; font-weight: 800; box-shadow: 0 4px 18px rgba(245, 243, 239, 0.25);">
@@ -1313,7 +1313,7 @@
           </div>
           <h2 style="font-size: 20px; font-weight: 800; margin: 0 0 4px; color: var(--ink);">${name}</h2>
           <div style="display: inline-flex; align-items: center; gap: 4px; padding: 3px 10px; background: rgba(34, 197, 94, 0.12); border: 1px solid rgba(34, 197, 94, 0.3); border-radius: 999px; font-size: 11px; font-weight: 700; color: #22c55e;">
-            <span>✓ VERIFIED MANIT PEER</span>
+            <span>VERIFIED MANIT PEER</span>
           </div>
         </div>
 
@@ -1336,13 +1336,13 @@
           </div>
           <div style="display: flex; justify-content: space-between; padding: 8px 0; font-size: 12.5px;">
             <span style="color: var(--muted);">College Email:</span>
-            <span style="font-weight: 700; color: #F5F3EF; word-break: break-all;">${displayEmail}</span>
+            <span style="font-weight: 700; color: var(--ink); word-break: break-all;">${displayEmail}</span>
           </div>
         </div>
 
         <div style="display: flex; gap: 10px;">
           <button type="button" id="btnEditProfile" style="flex: 1; padding: 11px; background: rgba(255, 255, 255, 0.08); border: 1px solid rgba(255, 255, 255, 0.15); border-radius: 10px; color: var(--ink); font-weight: 700; font-size: 13px; cursor: pointer;">
-            ✏ Edit Details
+            <span style="display:inline-flex; align-items:center; gap:5px;"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"/><path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z"/></svg> Edit Details</span>
           </button>
           <button type="button" id="btnSignOut" style="flex: 1; padding: 11px; background: rgba(239, 68, 68, 0.12); border: 1px solid rgba(239, 68, 68, 0.28); border-radius: 10px; color: #ef4444; font-weight: 700; font-size: 13px; cursor: pointer;">
             Sign Out
@@ -1420,7 +1420,7 @@
         accountButton.setAttribute('title', `Logged in as ${firstName}`);
       } else {
         accountButton.innerHTML = `
-          <span class="user-icon">👤</span>
+          <span class="user-icon" style="display:inline-flex; align-items:center; justify-content:center;"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M19 21v-2a4 4 0 0 0-4-4H9a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg></span>
           <span>Account</span>
         `;
         accountButton.setAttribute('title', 'Sign In or Create Student Account');
@@ -1442,7 +1442,7 @@
       const initial = (rawFull[0] || 'S').toUpperCase();
 
       if (drawerAuthTitle) drawerAuthTitle.textContent = rawFull;
-      if (drawerAuthSubtitle) drawerAuthSubtitle.textContent = '✓ Verified Student Profile';
+      if (drawerAuthSubtitle) drawerAuthSubtitle.textContent = 'Verified Student Profile';
 
       if (userCard) {
         userCard.innerHTML = `
@@ -1469,7 +1469,7 @@
       if (userCard) {
         userCard.innerHTML = `
           <div class="drawer-user-guest" style="cursor: pointer;" id="drawerUserCardGuestClick">
-            <div class="drawer-user-avatar">👤</div>
+            <div class="drawer-user-avatar" style="display:inline-flex; align-items:center; justify-content:center;"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M19 21v-2a4 4 0 0 0-4-4H9a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg></div>
             <div>
               <strong class="drawer-user-name">Welcome, Student</strong>
               <span class="drawer-user-status">Sign In with Student ID / Email</span>

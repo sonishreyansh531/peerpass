@@ -88,12 +88,10 @@
 
     content.innerHTML = `
       <div style="padding: 22px 20px; max-height: 88vh; overflow-y: auto; position: relative;">
-        <button type="button" id="settingsCloseBtn" class="dialog-card-close-x" aria-label="Close Settings">✕</button>
+        <button type="button" id="settingsCloseBtn" class="dialog-card-close-x" aria-label="Close Settings"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg></button>
 
         <div style="text-align: center; margin-bottom: 20px; padding-top: 4px;">
-          <div style="width: 48px; height: 48px; margin: 0 auto 10px; background: rgba(245, 243, 239, 0.08); border: 1px solid rgba(245, 243, 239, 0.25); border-radius: 50%; display: flex; align-items: center; justify-content: center; font-size: 22px;">
-            ⚙️
-          </div>
+          <div style="width: 48px; height: 48px; margin: 0 auto 10px; background: var(--mint); border: 1px solid var(--line); border-radius: 50%; display: flex; align-items: center; justify-content: center; color: var(--ink);"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1 0 2.83 2 2 0 0 1-2.83 0l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-2 2 2 2 0 0 1-2-2v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83 0 2 2 0 0 1 0-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1-2-2 2 2 0 0 1 2-2h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 0-2.83 2 2 0 0 1 2.83 0l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 2-2 2 2 0 0 1 2 2v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 0 2 2 0 0 1 0 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 2 2 2 2 0 0 1-2 2h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg></div>
           <h2 style="font-size: 21px; font-weight: 800; color: var(--ink); margin: 0 0 4px;">Settings</h2>
           <p style="font-size: 12.5px; color: var(--muted); margin: 0;">Campus preferences, notifications, and security</p>
         </div>
@@ -227,7 +225,7 @@
 
     content.innerHTML = `
       <div style="padding: 22px 20px; max-height: 88vh; overflow-y: auto; position: relative;">
-        <button type="button" id="hubCloseBtn" class="dialog-card-close-x" aria-label="Close Campus Hub">✕</button>
+        <button type="button" id="hubCloseBtn" class="dialog-card-close-x" aria-label="Close Campus Hub"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg></button>
 
         <div style="display: flex; align-items: center; justify-content: space-between; margin-bottom: 16px; padding-top: 4px;">
           <div>
@@ -275,7 +273,7 @@
           </div>
         ` : `
           <div style="text-align: center; padding: 36px 16px; background: rgba(0, 0, 0, 0.15); border: 1px dashed rgba(255, 255, 255, 0.12); border-radius: 12px;">
-            <div style="font-size: 32px; margin-bottom: 8px;">🤝</div>
+            <div style="display:inline-flex; align-items:center; justify-content:center; width:48px; height:48px; border-radius:50%; background:var(--mint); color:var(--muted); margin:0 auto 10px;"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M22 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg></div>
             <h4 style="font-size: 14px; font-weight: 700; color: var(--ink); margin: 0 0 4px;">No active borrowings right now</h4>
             <p style="font-size: 12px; color: var(--muted); margin: 0 0 14px;">Browse campus listings to borrow drafters, cycles, books, and lab gear from peers.</p>
             <button type="button" id="btnHubBrowse" style="padding: 9px 16px; background: rgba(245, 243, 239, 0.08); border: 1px solid rgba(245, 243, 239, 0.25); border-radius: 8px; color: #F5F3EF; font-weight: 800; font-size: 12px; cursor: pointer;">
@@ -313,7 +311,7 @@
 
     content.innerHTML = `
       <div style="padding: 22px 20px; max-height: 88vh; overflow-y: auto; position: relative;">
-        <button type="button" id="howItWorksCloseBtn" class="dialog-card-close-x" aria-label="Close How It Works">✕</button>
+        <button type="button" id="howItWorksCloseBtn" class="dialog-card-close-x" aria-label="Close How It Works"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg></button>
 
         <div style="text-align: center; margin-bottom: 20px; padding-top: 4px;">
           <div style="display: inline-flex; align-items: center; gap: 6px; padding: 4px 12px; background: rgba(245, 243, 239, 0.08); border: 1px solid rgba(245, 243, 239, 0.2); border-radius: 999px; font-size: 11px; font-weight: 700; color: #F5F3EF; margin-bottom: 8px;">
@@ -382,7 +380,7 @@
 
     content.innerHTML = `
       <div style="text-align: center; padding: 24px 16px; position: relative;">
-        <button type="button" id="zefCloseBtn" class="dialog-card-close-x" aria-label="Close Team Zeficates">✕</button>
+        <button type="button" id="zefCloseBtn" class="dialog-card-close-x" aria-label="Close Team Zeficates"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg></button>
 
         <div style="width: 72px; height: 72px; margin: 4px auto 12px; border-radius: 50%; overflow: hidden; background: #fff; display: flex; align-items: center; justify-content: center; border: 2px solid #F5F3EF;">
           <img src="assets/zeficates-logo.jpg" alt="Zeficates Eagle" style="width: 100%; height: 100%; object-fit: contain;">
@@ -421,12 +419,10 @@
 
     content.innerHTML = `
       <div style="padding: 22px 20px; max-height: 88vh; overflow-y: auto; position: relative;">
-        <button type="button" id="campusModalCloseBtn" class="dialog-card-close-x" aria-label="Close">✕</button>
+        <button type="button" id="campusModalCloseBtn" class="dialog-card-close-x" aria-label="Close"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg></button>
 
         <div style="text-align: center; margin-bottom: 20px; padding-top: 6px;">
-          <div style="width: 48px; height: 48px; margin: 0 auto 10px; background: rgba(245, 243, 239, 0.08); border: 1px solid rgba(245, 243, 239, 0.25); border-radius: 50%; display: flex; align-items: center; justify-content: center; font-size: 22px;">
-            🏛️
-          </div>
+          <div style="width: 48px; height: 48px; margin: 0 auto 10px; background: var(--mint); border: 1px solid var(--line); border-radius: 50%; display: flex; align-items: center; justify-content: center; color: var(--ink);"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M2 20h20"/><path d="m12 2-9 4.5V9h18V6.5Z"/><path d="M5 9v11"/><path d="M19 9v11"/><path d="M9 9v11"/><path d="M15 9v11"/></svg></div>
           <h2 style="font-size: 21px; font-weight: 800; color: var(--ink); margin: 0 0 4px;">Select Campus</h2>
           <p style="font-size: 12.5px; color: var(--muted); margin: 0;">PeerPass connects verified student peer networks</p>
         </div>
@@ -435,7 +431,7 @@
           <!-- Active Campus: MANIT Bhopal -->
           <div class="campus-option-card active" style="display: flex; align-items: center; justify-content: space-between; padding: 14px 16px; border-radius: 14px; background: rgba(245, 243, 239, 0.08); border: 2px solid #F5F3EF; cursor: pointer; transition: all 0.2s;">
             <div style="display: flex; align-items: center; gap: 12px;">
-              <span style="font-size: 24px;">🎓</span>
+              <span style="display:inline-flex; align-items:center; justify-content:center; width:36px; height:36px; border-radius:8px; background:var(--mint); color:var(--ink);"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M22 10v6M2 10l10-5 10 5-10 5z"/><path d="M6 12v5c3 3 9 3 12 0v-5"/></svg></span>
               <div>
                 <div style="font-size: 14px; font-weight: 800; color: var(--ink); display: flex; align-items: center; gap: 6px;">
                   <span>MANIT Bhopal</span>
@@ -444,15 +440,13 @@
                 <div style="font-size: 11.5px; color: var(--muted); margin-top: 2px;">Maulana Azad National Institute of Technology</div>
               </div>
             </div>
-            <div style="width: 24px; height: 24px; border-radius: 50%; background: #F5F3EF; color: #08090B; display: flex; align-items: center; justify-content: center; font-size: 12px; font-weight: 800;">
-              ✓
-            </div>
+            <div style="width: 24px; height: 24px; border-radius: 50%; background: var(--ink); color: var(--surface); display: flex; align-items: center; justify-content: center;"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3"><polyline points="20 6 9 17 4 12"/></svg></div>
           </div>
 
           <!-- Upcoming Campuses -->
           <div style="opacity: 0.55; display: flex; align-items: center; justify-content: space-between; padding: 13px 16px; border-radius: 14px; background: rgba(0, 0, 0, 0.15); border: 1px solid rgba(255, 255, 255, 0.08); cursor: not-allowed;">
             <div style="display: flex; align-items: center; gap: 12px;">
-              <span style="font-size: 22px;">🏛️</span>
+              <span style="display:inline-flex; align-items:center; justify-content:center; width:34px; height:34px; border-radius:8px; background:var(--mint); color:var(--muted);"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M2 20h20"/><path d="m12 2-9 4.5V9h18V6.5Z"/><path d="M5 9v11"/><path d="M19 9v11"/><path d="M9 9v11"/><path d="M15 9v11"/></svg></span>
               <div>
                 <div style="font-size: 13.5px; font-weight: 700; color: var(--ink);">IIT Bombay</div>
                 <div style="font-size: 11px; color: var(--muted);">Powai, Mumbai</div>
@@ -463,7 +457,7 @@
 
           <div style="opacity: 0.55; display: flex; align-items: center; justify-content: space-between; padding: 13px 16px; border-radius: 14px; background: rgba(0, 0, 0, 0.15); border: 1px solid rgba(255, 255, 255, 0.08); cursor: not-allowed;">
             <div style="display: flex; align-items: center; gap: 12px;">
-              <span style="font-size: 22px;">🏫</span>
+              <span style="display:inline-flex; align-items:center; justify-content:center; width:34px; height:34px; border-radius:8px; background:var(--mint); color:var(--muted);"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M14 22v-4a2 2 0 0 0-2-2v0a2 2 0 0 0-2 2v4"/><path d="M18 22V5l-6-3-6 3v17"/><path d="M6 10h12"/><path d="M6 14h12"/><path d="M6 18h12"/></svg></span>
               <div>
                 <div style="font-size: 13.5px; font-weight: 700; color: var(--ink);">BITS Pilani</div>
                 <div style="font-size: 11px; color: var(--muted);">Pilani Campus, Rajasthan</div>
@@ -474,7 +468,7 @@
 
           <div style="opacity: 0.55; display: flex; align-items: center; justify-content: space-between; padding: 13px 16px; border-radius: 14px; background: rgba(0, 0, 0, 0.15); border: 1px solid rgba(255, 255, 255, 0.08); cursor: not-allowed;">
             <div style="display: flex; align-items: center; gap: 12px;">
-              <span style="font-size: 22px;">🏢</span>
+              <span style="display:inline-flex; align-items:center; justify-content:center; width:34px; height:34px; border-radius:8px; background:var(--mint); color:var(--muted);"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect width="16" height="20" x="4" y="2" rx="2" ry="2"/><path d="M9 22v-4h6v4"/><path d="M8 6h.01"/><path d="M16 6h.01"/><path d="M8 10h.01"/><path d="M16 10h.01"/><path d="M8 14h.01"/><path d="M16 14h.01"/></svg></span>
               <div>
                 <div style="font-size: 13.5px; font-weight: 700; color: var(--ink);">NIT Trichy</div>
                 <div style="font-size: 11px; color: var(--muted);">National Institute of Technology, Trichy</div>
@@ -496,7 +490,7 @@
     document.getElementById('campusModalCloseBtn')?.addEventListener('click', () => dialog.close());
     document.getElementById('btnConfirmCampus')?.addEventListener('click', () => {
       dialog.close();
-      toast('✓ Connected to MANIT Bhopal Campus Hub.', 'success');
+      toast('Connected to MANIT Bhopal Campus Hub.', 'success');
     });
   }
 
@@ -518,7 +512,7 @@
 
     content.innerHTML = `
       <div style="padding: 22px 20px; max-height: 88vh; overflow-y: auto; position: relative;">
-        <button type="button" id="myListingsCloseBtn" class="dialog-card-close-x" aria-label="Close">✕</button>
+        <button type="button" id="myListingsCloseBtn" class="dialog-card-close-x" aria-label="Close"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg></button>
 
         <div style="display: flex; align-items: center; justify-content: space-between; margin-bottom: 18px; padding-top: 4px;">
           <div>
@@ -546,7 +540,7 @@
           </div>
         ` : `
           <div style="text-align: center; padding: 40px 16px; background: rgba(0, 0, 0, 0.15); border: 1px dashed rgba(255, 255, 255, 0.12); border-radius: 14px; margin-bottom: 16px;">
-            <div style="font-size: 34px; margin-bottom: 8px;">📦</div>
+            <div style="display:inline-flex; align-items:center; justify-content:center; width:48px; height:48px; border-radius:50%; background:var(--mint); color:var(--muted); margin:0 auto 10px;"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="m7.5 4.27 9 5.15"/><path d="M21 8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16Z"/><path d="m3.3 7 8.7 5 8.7-5"/><path d="M12 22V12"/></svg></div>
             <h4 style="font-size: 15px; font-weight: 700; color: var(--ink); margin: 0 0 4px;">No gear listed yet</h4>
             <p style="font-size: 12px; color: var(--muted); margin: 0 0 16px;">Have a calculator, lab coat, cycle, or drafter? List it to help batchmates save money!</p>
             <button type="button" id="btnListFirstItem" style="padding: 10px 20px; background: #F5F3EF; border: 1px solid #F5F3EF; border-radius: 10px; color: #08090B; font-size: 13px; font-weight: 800; cursor: pointer; box-shadow: 0 4px 16px rgba(245, 243, 239, 0.25);">
@@ -593,12 +587,10 @@
 
     content.innerHTML = `
       <div style="padding: 22px 20px; max-height: 88vh; overflow-y: auto; position: relative;">
-        <button type="button" id="myBookingsCloseBtn" class="dialog-card-close-x" aria-label="Close">✕</button>
+        <button type="button" id="myBookingsCloseBtn" class="dialog-card-close-x" aria-label="Close"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg></button>
 
         <div style="text-align: center; margin-bottom: 20px; padding-top: 4px;">
-          <div style="width: 48px; height: 48px; margin: 0 auto 10px; background: rgba(245, 243, 239, 0.08); border: 1px solid rgba(245, 243, 239, 0.25); border-radius: 50%; display: flex; align-items: center; justify-content: center; font-size: 22px;">
-            🤝
-          </div>
+          <div style="width: 48px; height: 48px; margin: 0 auto 10px; background: var(--mint); border: 1px solid var(--line); border-radius: 50%; display: flex; align-items: center; justify-content: center; color: var(--ink);"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect width="18" height="18" x="3" y="4" rx="2" ry="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/></svg></div>
           <h2 style="font-size: 21px; font-weight: 800; color: var(--ink); margin: 0 0 4px;">My Bookings</h2>
           <p style="font-size: 12.5px; color: var(--muted); margin: 0;">Track borrowed items, returns, and security deposits</p>
         </div>
@@ -620,7 +612,7 @@
           </div>
         ` : `
           <div style="text-align: center; padding: 40px 16px; background: rgba(0, 0, 0, 0.15); border: 1px dashed rgba(255, 255, 255, 0.12); border-radius: 14px; margin-bottom: 16px;">
-            <div style="font-size: 32px; margin-bottom: 8px;">🚲</div>
+            <div style="display:inline-flex; align-items:center; justify-content:center; width:48px; height:48px; border-radius:50%; background:var(--mint); color:var(--muted); margin:0 auto 10px;"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="18.5" cy="17.5" r="3.5"/><circle cx="5.5" cy="17.5" r="3.5"/><path d="M12 17.5V14l-3-3 4-3 2 3h2"/></svg></div>
             <h4 style="font-size: 14.5px; font-weight: 700; color: var(--ink); margin: 0 0 4px;">No active borrowings</h4>
             <p style="font-size: 12px; color: var(--muted); margin: 0 0 16px;">Need drafters, calculators, or event gear? Browse items listed by verified MANIT peers.</p>
             <button type="button" id="btnExploreMarketFromBookings" style="padding: 10px 20px; background: #F5F3EF; border: 1px solid #F5F3EF; border-radius: 10px; color: #08090B; font-size: 13px; font-weight: 800; cursor: pointer;">

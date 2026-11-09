@@ -67,7 +67,7 @@
    * @param {boolean} isDark
    */
   function updateToggleButtons(isDark) {
-    document.querySelectorAll('.theme-toggle, #themeToggle, #themeToggleButton, #drawerThemeToggle').forEach(btn => {
+    document.querySelectorAll('.theme-toggle, #themeToggle, #themeToggleButton, #drawerThemeToggle, #mobileThemeToggle, .mobile-theme-toggle').forEach(btn => {
       const icon = btn.querySelector('.theme-icon') || btn;
       if (icon) {
         icon.innerHTML = isDark
@@ -101,11 +101,11 @@
       applyTheme(saved);
     } else {
       // Default to dark mode for modern campus aesthetics
-      applyTheme('dark');
+      applyTheme('light');
     }
 
     // Bind click events on all theme toggles
-    document.querySelectorAll('.theme-toggle, #themeToggle, #themeToggleButton, #drawerThemeToggle').forEach(btn => {
+    document.querySelectorAll('.theme-toggle, #themeToggle, #themeToggleButton, #drawerThemeToggle, #mobileThemeToggle, .mobile-theme-toggle').forEach(btn => {
       btn.addEventListener('click', e => {
         e.preventDefault();
         toggleTheme();

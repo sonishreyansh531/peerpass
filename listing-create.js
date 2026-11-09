@@ -109,12 +109,12 @@
           <label style="display: block; font-size: 12px; font-weight: 700; margin-bottom: 6px; color: var(--ink);">
             Item Photo (Optional but Recommended)
           </label>
-          <div id="productUploadZone" style="border: 2px dashed rgba(245, 243, 239, 0.3); border-radius: 14px; padding: 20px 14px; text-align: center; cursor: pointer; background: rgba(245, 243, 239, 0.02); transition: all 0.2s;">
+          <div id="productUploadZone" style="border: 2px dashed var(--line); border-radius: 14px; padding: 20px 14px; text-align: center; cursor: pointer; background: var(--mint); transition: all 0.2s;">
             <input type="file" id="productImageInput" accept="image/*" style="display: none;">
             
             <div id="uploadPrompt">
               <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" style="margin: 0 auto 6px; display: block; color: var(--muted);"><path d="M14.5 4h-5L7 7H4a2 2 0 0 0-2 2v9a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2V9a2 2 0 0 0-2-2h-3l-2.5-3z"/><circle cx="12" cy="13" r="3"/></svg>
-              <div style="font-size: 13px; font-weight: 700; color: #F5F3EF;">Click to upload a clear photo</div>
+              <div style="font-size: 13px; font-weight: 700; color: var(--ink);">Click to upload a clear photo</div>
               <div style="font-size: 11px; color: var(--muted); margin-top: 2px;">JPG, PNG or WEBP (Max 10MB)</div>
             </div>
 
@@ -136,7 +136,7 @@
               id="newTitle" 
               placeholder="e.g. Casio fx-991CW Calculator, Hercules Cycle, Lab Coat..." 
               required
-              style="width: 100%; padding: 11px 13px; border-radius: 10px; border: 1px solid rgba(255, 255, 255, 0.12); background: #13141c; color: #fff; font-size: 13.5px; outline: none;"
+              style="width: 100%; padding: 11px 13px; border-radius: 10px; border: 1px solid var(--line); background: var(--surface); color: var(--ink); font-size: 13.5px; outline: none;"
             >
           </div>
 
@@ -148,7 +148,7 @@
             <select 
               id="newCategory" 
               required
-              style="width: 100%; padding: 11px 13px; border-radius: 10px; border: 1px solid rgba(255, 255, 255, 0.12); background: #13141c; color: #fff; font-size: 13.5px; outline: none;"
+              style="width: 100%; padding: 11px 13px; border-radius: 10px; border: 1px solid var(--line); background: var(--surface); color: var(--ink); font-size: 13.5px; outline: none;"
             >
               <option value="Study" selected>Study &amp; Academics (Books, Drafter, Calculator)</option>
               <option value="Hostel">Hostel Living (Kettle, Mattress, Extension)</option>
@@ -170,7 +170,7 @@
                 min="0" 
                 placeholder="0 for Free" 
                 required
-                style="width: 100%; padding: 11px 12px; border-radius: 10px; border: 1px solid rgba(255, 255, 255, 0.12); background: #13141c; color: #fff; font-size: 13.5px; outline: none;"
+                style="width: 100%; padding: 11px 12px; border-radius: 10px; border: 1px solid var(--line); background: var(--surface); color: var(--ink); font-size: 13.5px; outline: none;"
               >
             </div>
             <div>
@@ -182,7 +182,7 @@
                 id="newDeposit" 
                 min="0" 
                 placeholder="Optional (e.g. 300)" 
-                style="width: 100%; padding: 11px 12px; border-radius: 10px; border: 1px solid rgba(255, 255, 255, 0.12); background: #13141c; color: #fff; font-size: 13.5px; outline: none;"
+                style="width: 100%; padding: 11px 12px; border-radius: 10px; border: 1px solid var(--line); background: var(--surface); color: var(--ink); font-size: 13.5px; outline: none;"
               >
             </div>
           </div>
@@ -197,7 +197,7 @@
               id="newOriginalPrice" 
               min="0" 
               placeholder="e.g. 1500 (shows how much student saves)" 
-              style="width: 100%; padding: 11px 13px; border-radius: 10px; border: 1px solid rgba(255, 255, 255, 0.12); background: #13141c; color: #fff; font-size: 13.5px; outline: none;"
+              style="width: 100%; padding: 11px 13px; border-radius: 10px; border: 1px solid var(--line); background: var(--surface); color: var(--ink); font-size: 13.5px; outline: none;"
             >
           </div>
 
@@ -239,7 +239,7 @@
       if (!file) return;
 
       try {
-        if (uploadPrompt) uploadPrompt.innerHTML = '<span style="color:#F5F3EF; font-weight:700;">Compressing photo…</span>';
+        if (uploadPrompt) uploadPrompt.innerHTML = '<span style="color:var(--ink); font-weight:700;">Compressing photo…</span>';
         uploadedImageBase64 = await compressImage(file);
         if (previewImg) previewImg.src = uploadedImageBase64;
         if (uploadPrompt) uploadPrompt.style.display = 'none';
@@ -259,7 +259,7 @@
         uploadPrompt.style.display = 'block';
         uploadPrompt.innerHTML = `
           <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" style="margin: 0 auto 6px; display: block; color: var(--muted);"><path d="M14.5 4h-5L7 7H4a2 2 0 0 0-2 2v9a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2V9a2 2 0 0 0-2-2h-3l-2.5-3z"/><circle cx="12" cy="13" r="3"/></svg>
-          <div style="font-size: 13px; font-weight: 700; color: #F5F3EF;">Click to upload a clear photo</div>
+          <div style="font-size: 13px; font-weight: 700; color: var(--ink);">Click to upload a clear photo</div>
           <div style="font-size: 11px; color: var(--muted); margin-top: 2px;">JPG, PNG or WEBP (Max 10MB)</div>
         `;
       }

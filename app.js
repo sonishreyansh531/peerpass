@@ -25,7 +25,7 @@
 (function() {
   'use strict';
 
-  console.log('🚀 PeerPass MANIT Campus Hub initializing...');
+  console.log('[PeerPass] MANIT Campus Hub initializing...');
 
   // -------------------------------------------------------------
   // 1. SEARCH BAR CONTROLLER (Desktop & Mobile)
@@ -191,7 +191,7 @@
     setupSearchInteraction();
     setupCategoryFilters();
     setupMobileDrawer();
-    console.log('✓ PeerPass MANIT Campus Hub ready.');
+    console.log('[PeerPass] MANIT Campus Hub ready.');
   }
 
   if (document.readyState === 'loading') {
