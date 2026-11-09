@@ -1,0 +1,211 @@
+/**
+ * ====================================================================
+ * PEERPASS CAMPUS MARKETPLACE - THEME & 3D PLATE ANIMATIONS MODULE
+ * ====================================================================
+ * 
+ * Campus: Maulana Azad National Institute of Technology (MANIT), Bhopal
+ * Parent Platform: Team ZEFICATES
+ * 
+ * RESPONSIBILITY:
+ * 1. Global Dark Mode & Light Mode management with persistent storage.
+ * 2. System color-scheme detection (prefers-color-scheme: dark).
+ * 3. 3D Tilt Plate Animations physics inspired by Wanted/Campus Board
+ *    (smooth perspective, mousemove physics, dynamic glare, graceful touch fallback).
+ * 
+ * EXPORTS:
+ * window.PeerPassTheme = { initTheme, toggleTheme, attachCard3dTiltEffects, isDarkMode }
+ * ====================================================================
+ */
+
+(function() {
+  'use strict';
+
+  // -------------------------------------------------------------
+  // 1. THEME STATE & PERSISTENCE
+  // -------------------------------------------------------------
+  const THEME_STORAGE_KEY = 'peerpass_theme';
+
+  /**
+   * Checks if dark mode is currently active.
+   * @returns {boolean}
+   */
+  function isDarkMode() {
+    return document.documentElement.classList.contains('dark-mode');
+  }
+
+  /**
+   * Applies the chosen theme to the DOM.
+   * Synchronizes classes on <html> and <body> and updates UI toggle buttons.
+   * 
+   * @param {string} mode - 'dark' or 'light'
+   */
+  function applyTheme(mode) {
+    const isDark = mode === 'dark';
+    const root = document.documentElement;
+    const body = document.body;
+
+    if (isDark) {
+      root.classList.add('dark-mode', 'mobile-dark');
+      if (body) body.classList.add('dark-mode', 'mobile-dark');
+    } else {
+      root.classList.remove('dark-mode', 'mobile-dark');
+      if (body) body.classList.remove('dark-mode', 'mobile-dark');
+    }
+
+    try {
+      localStorage.setItem(THEME_STORAGE_KEY, mode);
+    } catch (e) {
+      // Ignore private browsing storage restrictions
+    }
+
+    // Update theme toggle icons across desktop and mobile headers
+    updateToggleButtons(isDark);
+  }
+
+  /**
+   * Updates icon/label on any theme toggle buttons on the page.
+   * @param {boolean} isDark
+   */
+  function updateToggleButtons(isDark) {
+    document.querySelectorAll('.theme-toggle, #themeToggle, #themeToggleButton, #drawerThemeToggle').forEach(btn => {
+      const icon = btn.querySelector('.theme-icon') || btn;
+      if (icon) {
+        icon.innerHTML = isDark
+          ? '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="5"/><path d="M12 1v2M12 21v2M4.22 4.22l1.42 1.42M18.36 18.36l1.42 1.42M1 12h2M21 12h2M4.22 19.78l1.42-1.42M18.36 5.64l1.42-1.42"/></svg>'
+          : '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/></svg>';
+      }
+      btn.setAttribute('aria-label', isDark ? 'Switch to Light Mode' : 'Switch to Dark Mode');
+      btn.setAttribute('title', isDark ? 'Switch to Light Mode' : 'Switch to Dark Mode');
+    });
+  }
+
+  /**
+   * Toggles between dark and light modes.
+   */
+  function toggleTheme() {
+    const nextMode = isDarkMode() ? 'light' : 'dark';
+    applyTheme(nextMode);
+  }
+
+  /**
+   * Initializes theme on page boot.
+   * Reads from localStorage or defaults to dark mode (MANIT Midnight theme).
+   */
+  function initTheme() {
+    let saved = null;
+    try {
+      saved = localStorage.getItem(THEME_STORAGE_KEY);
+    } catch (e) {}
+
+    if (saved === 'dark' || saved === 'light') {
+      applyTheme(saved);
+    } else {
+      // Default to dark mode for modern campus aesthetics
+      applyTheme('dark');
+    }
+
+    // Bind click events on all theme toggles
+    document.querySelectorAll('.theme-toggle, #themeToggle, #themeToggleButton, #drawerThemeToggle').forEach(btn => {
+      btn.addEventListener('click', e => {
+        e.preventDefault();
+        toggleTheme();
+      });
+    });
+
+    // Watch OS system preference changes
+    if (window.matchMedia) {
+      window.matchMedia('(prefers-color-scheme: dark)').addEventListener('change', e => {
+        try {
+          if (!localStorage.getItem(THEME_STORAGE_KEY)) {
+            applyTheme(e.matches ? 'dark' : 'light');
+          }
+        } catch (err) {}
+      });
+    }
+
+    // Initial 3D plate animations setup
+    attachCard3dTiltEffects();
+  }
+
+  // -------------------------------------------------------------
+  // 2. 3D PLATE & CARD TILT ANIMATIONS (plate-animations skill)
+  // -------------------------------------------------------------
+  /**
+   * Attaches interactive 3D physics tilt and dynamic lighting sheen
+   * to listing cards, hero preview plates, and action cards.
+   * 
+   * Physics parameters:
+   * - Max tilt angle: 9 degrees
+   * - Perspective: 1000px
+   * - Smooth transition on mouse leave: 0.45s cubic-bezier(0.23, 1, 0.32, 1)
+   */
+  function attachCard3dTiltEffects() {
+    // Respect user motion preferences
+    if (window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
+      return;
+    }
+
+    // Touch devices use standard tactile CSS hover instead of pointer tilt
+    if ('ontouchstart' in window || navigator.maxTouchPoints > 0) {
+      return;
+    }
+
+    const cards = document.querySelectorAll('.card-3d-tilt, .item-card, .hero-preview-card, .plate-anim');
+    cards.forEach(card => {
+      // Avoid binding multiple times
+      if (card.dataset.tiltBound === 'true') return;
+      card.dataset.tiltBound = 'true';
+
+      // Ensure proper 3D transform context
+      card.style.transformStyle = 'preserve-3d';
+      card.style.willChange = 'transform';
+      card.style.transition = 'transform 0.15s ease-out, box-shadow 0.15s ease-out';
+
+      card.addEventListener('mouseenter', () => {
+        card.style.transition = 'none';
+      });
+
+      card.addEventListener('mousemove', e => {
+        const rect = card.getBoundingClientRect();
+        if (rect.width === 0 || rect.height === 0) return;
+
+        // Calculate cursor position from center (-0.5 to +0.5)
+        const xVal = (e.clientX - rect.left) / rect.width - 0.5;
+        const yVal = (e.clientY - rect.top) / rect.height - 0.5;
+
+        // Calculate tilt angles (reversed Y for natural tilt towards cursor)
+        const rotX = (-yVal * 12).toFixed(2);
+        const rotY = (xVal * 12).toFixed(2);
+
+        const borderGlow = isDarkMode() ? 'rgba(255, 201, 0, 0.35)' : 'rgba(15, 23, 42, 0.12)';
+        card.style.transform = `perspective(1000px) rotateX(${rotX}deg) rotateY(${rotY}deg) scale3d(1.02, 1.02, 1.02)`;
+        card.style.boxShadow = `${-xVal * 14}px ${-yVal * 14 + 12}px 28px rgba(0, 0, 0, 0.22), 0 0 0 1px ${borderGlow}`;
+      });
+
+      card.addEventListener('mouseleave', () => {
+        card.style.transition = 'transform 0.45s cubic-bezier(0.23, 1, 0.32, 1), box-shadow 0.45s cubic-bezier(0.23, 1, 0.32, 1)';
+        card.style.transform = 'perspective(1000px) rotateX(0deg) rotateY(0deg) scale3d(1, 1, 1)';
+        card.style.boxShadow = '';
+      });
+    });
+  }
+
+  // -------------------------------------------------------------
+  // 3. EXPORT TO GLOBAL WINDOW OBJECT
+  // -------------------------------------------------------------
+  window.PeerPassTheme = {
+    initTheme,
+    toggleTheme,
+    isDarkMode,
+    applyTheme,
+    attachCard3dTiltEffects
+  };
+
+  // Run immediately so dark mode applies before layout rendering (no flash of white)
+  if (document.readyState === 'loading') {
+    document.addEventListener('DOMContentLoaded', initTheme);
+  } else {
+    initTheme();
+  }
+
+})();
