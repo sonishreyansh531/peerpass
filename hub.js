@@ -152,8 +152,8 @@
 
         <!-- Platform Info -->
         <div style="text-align: center; margin-top: 18px; font-size: 11.5px; color: var(--muted);">
-          PeerPass 2.0 • Crafted for MANIT Bhopal<br>
-          Parent Platform: <strong>Team ZEFICATES</strong>
+          PeerPass · Built by Team Zeficates at MANIT<br>
+          <span style="font-weight: 600;">Built by Shreyansh Soni &amp; Team Zeficates</span>
         </div>
       </div>
     `;
@@ -233,7 +233,7 @@
             <p style="font-size: 12px; color: var(--muted); margin: 0;">Track your borrowings, returns, and listed items</p>
           </div>
           <button type="button" id="btnHubListNew" style="padding: 8px 14px; background: #F5F3EF; border: 1px solid #F5F3EF; border-radius: 8px; color: #08090B; font-size: 12px; font-weight: 800; cursor: pointer;">
-            ＋ List Item
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="margin-right:4px; vertical-align:middle;"><path d="M5 12h14M12 5v14"/></svg>List Item
           </button>
         </div>
 
@@ -315,7 +315,7 @@
 
         <div style="text-align: center; margin-bottom: 20px; padding-top: 4px;">
           <div style="display: inline-flex; align-items: center; gap: 6px; padding: 4px 12px; background: rgba(245, 243, 239, 0.08); border: 1px solid rgba(245, 243, 239, 0.2); border-radius: 999px; font-size: 11px; font-weight: 700; color: #F5F3EF; margin-bottom: 8px;">
-            <span>● 4 EASY STEPS</span>
+            <span>HOW IT WORKS · 4 SIMPLE STEPS</span>
           </div>
           <h2 style="font-size: 21px; font-weight: 800; color: var(--ink); margin: 0 0 4px;">How PeerPass Works</h2>
           <p style="font-size: 12.5px; color: var(--muted); margin: 0;">Borrowing and lending gear safely within MANIT Bhopal</p>
@@ -385,10 +385,11 @@
         <div style="width: 72px; height: 72px; margin: 4px auto 12px; border-radius: 50%; overflow: hidden; background: #fff; display: flex; align-items: center; justify-content: center; border: 2px solid #F5F3EF;">
           <img src="assets/zeficates-logo.jpg" alt="Zeficates Eagle" style="width: 100%; height: 100%; object-fit: contain;">
         </div>
-        <div style="color: #FFC900; font-weight: 800; font-size: 10.5px; letter-spacing: 1.5px; margin-bottom: 4px;">PARENT COMPANY PLATFORM</div>
-        <h2 style="font-size: 22px; font-weight: 800; letter-spacing: 2px; margin: 0 0 10px; color: var(--ink);">Z E F I C A T E S</h2>
+        <div style="color: #FFC900; font-weight: 800; font-size: 10.5px; letter-spacing: 1.5px; margin-bottom: 4px;">STUDENT INNOVATION TEAM</div>
+        <h2 style="font-size: 22px; font-weight: 800; letter-spacing: 2px; margin: 0 0 6px; color: var(--ink);">Z E F I C A T E S</h2>
+        <div style="font-size: 12.5px; font-weight: 700; color: var(--muted); margin-bottom: 12px;">Built by Shreyansh Soni &amp; Team Zeficates</div>
         <p style="font-size: 13px; color: var(--muted); line-height: 1.6; margin: 0 0 18px;">
-          Building student-first micro-economies and peer networks across premier Indian engineering universities.
+          Building student-first micro-economies and peer sharing networks across premier Indian engineering universities.
         </p>
         <button type="button" id="btnCloseZefModal" style="padding: 10px 24px; background: #F5F3EF; border: 1px solid #F5F3EF; border-radius: 8px; color: #08090B; font-weight: 800; font-size: 13px; cursor: pointer;">
           Close
@@ -435,7 +436,7 @@
               <div>
                 <div style="font-size: 14px; font-weight: 800; color: var(--ink); display: flex; align-items: center; gap: 6px;">
                   <span>MANIT Bhopal</span>
-                  <span style="font-size: 9.5px; padding: 2px 7px; border-radius: 999px; background: rgba(34, 197, 94, 0.15); color: #22c55e; border: 1px solid rgba(34, 197, 94, 0.3); font-weight: 800;">● ACTIVE</span>
+                  <span style="font-size: 9.5px; padding: 2px 7px; border-radius: 999px; background: rgba(34, 197, 94, 0.15); color: #22c55e; border: 1px solid rgba(34, 197, 94, 0.3); font-weight: 800;">ACTIVE</span>
                 </div>
                 <div style="font-size: 11.5px; color: var(--muted); margin-top: 2px;">Maulana Azad National Institute of Technology</div>
               </div>
@@ -520,7 +521,7 @@
             <p style="font-size: 12px; color: var(--muted); margin: 0;">Gear and items you have published to campus</p>
           </div>
           <button type="button" id="btnListNewFromModal" style="padding: 8px 14px; background: #F5F3EF; border: 1px solid #F5F3EF; border-radius: 8px; color: #08090B; font-size: 12px; font-weight: 800; cursor: pointer;">
-            ＋ List Item
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="margin-right:4px; vertical-align:middle;"><path d="M5 12h14M12 5v14"/></svg>List Item
           </button>
         </div>
 
@@ -544,7 +545,7 @@
             <h4 style="font-size: 15px; font-weight: 700; color: var(--ink); margin: 0 0 4px;">No gear listed yet</h4>
             <p style="font-size: 12px; color: var(--muted); margin: 0 0 16px;">Have a calculator, lab coat, cycle, or drafter? List it to help batchmates save money!</p>
             <button type="button" id="btnListFirstItem" style="padding: 10px 20px; background: #F5F3EF; border: 1px solid #F5F3EF; border-radius: 10px; color: #08090B; font-size: 13px; font-weight: 800; cursor: pointer; box-shadow: 0 4px 16px rgba(245, 243, 239, 0.25);">
-              ＋ Publish Your First Item
+              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="margin-right:4px; vertical-align:middle;"><path d="M5 12h14M12 5v14"/></svg>Publish Your First Item
             </button>
           </div>
         `}
@@ -644,7 +645,7 @@
     });
 
     // Drawer Tab 2: My Listings
-    document.querySelectorAll('#drawerTabListings').forEach(btn => {
+    document.querySelectorAll('#drawerTabListings, #topLinkListings, #myListings').forEach(btn => {
       btn.addEventListener('click', e => {
         e.preventDefault();
         openMyListingsModal();
@@ -652,7 +653,7 @@
     });
 
     // Drawer Tab 3: My Bookings
-    document.querySelectorAll('#drawerTabBookings').forEach(btn => {
+    document.querySelectorAll('#drawerTabBookings, #topLinkBookings, #myBookings').forEach(btn => {
       btn.addEventListener('click', e => {
         e.preventDefault();
         openMyBookingsModal();
@@ -660,7 +661,7 @@
     });
 
     // Drawer Tab 4 & Navbar: Settings ("settind")
-    document.querySelectorAll('#navSettings, #drawerTabSettings, [data-menu="settind"], .top-settings-link, #navSettingsLink, [data-action="settings"]').forEach(btn => {
+    document.querySelectorAll('#navSettings, #footerNavSettings, #drawerTabSettings, [data-menu="settind"], .top-settings-link, #navSettingsLink, [data-action="settings"]').forEach(btn => {
       btn.addEventListener('click', e => {
         e.preventDefault();
         openSettingsModal();

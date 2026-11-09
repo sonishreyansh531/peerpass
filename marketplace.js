@@ -38,6 +38,7 @@
 
   let listings = [];
   let activeCategory = 'All';
+  let currentSortMode = 'recommended';
   let searchTerm = '';
   let favorites = new Set();
 
@@ -288,7 +289,8 @@
     listings = combined;
 
     // 4. Update UI displays
-    renderListings();
+    setupSortButton();
+      renderListings();
     updateCategoryCounts();
     updateRealHeroStats();
 
@@ -327,6 +329,31 @@
     } catch (err) {
       console.warn('Realtime subscription notice:', err);
     }
+  }
+
+
+  // -------------------------------------------------------------
+  // SORT CONTROLLER
+  // -------------------------------------------------------------
+  let currentSortMode = 'recommended'; // 'recommended' | 'price-asc' | 'price-desc'
+
+  function setupSortButton() {
+    const btn = document.getElementById('sortButton');
+    if (!btn) return;
+
+    btn.addEventListener('click', () => {
+      if (currentSortMode === 'recommended') {
+        currentSortMode = 'price-asc';
+        btn.innerHTML = `<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="margin-right:4px;"><path d="m3 16 4 4 4-4M7 20V4M21 8l-4-4-4 4M17 4v16"/></svg> Price: Low to High <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" style="margin-left:4px;"><path d="m6 9 6 6 6-6"/></svg>`;
+      } else if (currentSortMode === 'price-asc') {
+        currentSortMode = 'price-desc';
+        btn.innerHTML = `<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="margin-right:4px;"><path d="m3 16 4 4 4-4M7 20V4M21 8l-4-4-4 4M17 4v16"/></svg> Price: High to Low <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" style="margin-left:4px;"><path d="m6 9 6 6 6-6"/></svg>`;
+      } else {
+        currentSortMode = 'recommended';
+        btn.innerHTML = `<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="margin-right:4px;"><path d="m3 16 4 4 4-4M7 20V4M21 8l-4-4-4 4M17 4v16"/></svg> Recommended <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" style="margin-left:4px;"><path d="m6 9 6 6 6-6"/></svg>`;
+      }
+      renderListings();
+    });
   }
 
   // -------------------------------------------------------------
@@ -382,6 +409,12 @@
       }
       return true;
     });
+
+    if (currentSortMode === 'price-asc') {
+      filtered.sort((a, b) => (Number(a.price) || 0) - (Number(b.price) || 0));
+    } else if (currentSortMode === 'price-desc') {
+      filtered.sort((a, b) => (Number(b.price) || 0) - (Number(a.price) || 0));
+    }
 
     if (filtered.length === 0) {
       grid.innerHTML = `
@@ -656,12 +689,15 @@
   // -------------------------------------------------------------
   function updateCategoryCounts() {
     const total = listings.length;
-    document.querySelectorAll('[data-filter="All"] span, .side-link[data-category="All"] .side-count')
+    document.querySelectorAll('[data-filter="All"] .chip-count, [data-filter="All"] span')
       .forEach(el => el.textContent = total);
+    
+    const liveBadge = document.getElementById('liveItemsCount');
+    if (liveBadge) liveBadge.textContent = `${total} items available`;
 
     ['Study', 'Hostel', 'Cycles', 'Fest', 'Free'].forEach(cat => {
       const count = listings.filter(i => i.category === cat).length;
-      document.querySelectorAll(`.side-link[data-category="${cat}"] .side-count`)
+      document.querySelectorAll(`[data-filter="${cat}"] .chip-count, .side-link[data-category="${cat}"] .side-count`)
         .forEach(el => el.textContent = count);
     });
   }

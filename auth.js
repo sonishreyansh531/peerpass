@@ -219,7 +219,7 @@
 
         <div style="text-align: center; margin-bottom: 18px;">
           <div style="display: inline-flex; align-items: center; gap: 6px; padding: 4px 12px; background: rgba(245, 243, 239, 0.08); border: 1px solid rgba(245, 243, 239, 0.2); border-radius: 999px; font-size: 11px; font-weight: 700; color: #F5F3EF; margin-bottom: 10px;">
-            <span>● MANIT BHOPAL CAMPUS</span>
+            <span>MANIT BHOPAL CAMPUS</span>
             <span style="opacity: 0.6;">·</span>
             <span>SECURE ACCESS</span>
           </div>
@@ -942,7 +942,7 @@
 
         <div style="text-align: center; margin-bottom: 18px;">
           <div style="display: inline-flex; align-items: center; gap: 6px; padding: 4px 12px; background: rgba(245, 243, 239, 0.08); border: 1px solid rgba(245, 243, 239, 0.2); border-radius: 999px; font-size: 11px; font-weight: 700; color: #F5F3EF; margin-bottom: 10px;">
-            <span>● MANIT BHOPAL CAMPUS</span>
+            <span>MANIT BHOPAL CAMPUS</span>
             <span style="opacity: 0.6;">·</span>
             <span>SECURE ACCESS</span>
           </div>
@@ -1452,7 +1452,7 @@
             </div>
             <div style="overflow: hidden;">
               <strong style="display: block; font-size: 14px; font-weight: 800; color: var(--ink); white-space: nowrap; text-overflow: ellipsis; overflow: hidden;">${fullName}</strong>
-              <span style="font-size: 11px; color: #22c55e; font-weight: 700;">● Active Student</span>
+              <span style="font-size: 11px; color: #22c55e; font-weight: 700; display: inline-flex; align-items: center; gap: 4px;"><span style="display:inline-block; width:6px; height:6px; border-radius:50%; background:#22c55e;"></span>Active Student</span>
             </div>
           </div>
         `;

@@ -96,7 +96,7 @@
       <div style="padding: 20px 18px; max-height: 88vh; overflow-y: auto;">
         <div style="text-align: center; margin-bottom: 16px;">
           <div style="display: inline-flex; align-items: center; gap: 6px; padding: 4px 12px; background: rgba(245, 243, 239, 0.08); border: 1px solid rgba(245, 243, 239, 0.2); border-radius: 999px; font-size: 11px; font-weight: 700; color: #F5F3EF; margin-bottom: 8px;">
-            <span>● MANIT CAMPUS MARKETPLACE</span>
+            <span>MANIT CAMPUS MARKETPLACE</span>
           </div>
           <h2 style="font-size: 21px; font-weight: 800; color: var(--ink); margin: 0 0 4px;">List an Item to Lend or Share</h2>
           <p style="font-size: 12.5px; color: var(--muted); margin: 0;">Help a fellow MANITian save money and earn while sharing gear.</p>
