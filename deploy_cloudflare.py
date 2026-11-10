@@ -37,7 +37,6 @@ PRODUCTION_FILES = [
     "supabase.js",
     "supabase-config.js",
     "_headers",
-    "_redirects",
     "wrangler.toml"
 ]
 
