@@ -483,7 +483,7 @@
 
           <div class="item-card-body" style="padding: 14px;">
             <div style="display: flex; align-items: center; gap: 6px; margin-bottom: 6px;">
-              <span style="display: inline-flex; align-items: center; justify-content: center; width: 18px; height: 18px; border-radius: 50%; background: #F5F3EF; color: #08090B; font-size: 9.5px; font-weight: 800;">
+              <span class="owner-avatar-mini">
                 ${item.owner_initial}
               </span>
               <span style="font-size: 11.5px; font-weight: 600; color: var(--muted);">${item.owner_name}</span>
@@ -502,8 +502,8 @@
             </div>
 
             <div style="margin-top: 10px;">
-              <button type="button" class="btn-borrow-card" data-card-id="${item.id}" style="width: 100%; padding: 9px; background: #F5F3EF; border: 1px solid #F5F3EF; border-radius: 8px; color: #08090B; font-weight: 800; font-size: 12.5px; cursor: pointer; transition: all 0.15s;">
-                Borrow from Peer <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" style="margin-left:4px; vertical-align:middle;"><line x1="5" y1="12" x2="19" y2="12"></line><polyline points="12 5 19 12 12 19"></polyline></svg>
+              <button type="button" class="btn-borrow-card" data-card-id="${item.id}">
+                Borrow <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" style="margin-left:4px; vertical-align:middle;"><line x1="5" y1="12" x2="19" y2="12"></line><polyline points="12 5 19 12 12 19"></polyline></svg>
               </button>
             </div>
           </div>

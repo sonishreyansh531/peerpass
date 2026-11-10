@@ -8970,3 +8970,311 @@ html:not(.dark-mode):not(.mobile-dark) #btnConfirmCampus {
     margin-left: 0;
   }
 }
+
+
+/* ====================================================================
+   PEERPASS USER ENHANCEMENTS: LIGHT MODE VISIBILITY, GOLDEN HIGHLIGHTS & MOBILE CIRCULAR ACCOUNT
+   ==================================================================== */
+
+/* 1. Golden Yellow Highlights for Primary Action Elements */
+.list-fab, #listItemButton {
+  background: #FFC900 !important;
+  color: #08090B !important;
+  border: 1px solid #E5B500 !important;
+  font-weight: 800 !important;
+  box-shadow: 0 8px 26px rgba(255, 201, 0, 0.42), 0 2px 6px rgba(0, 0, 0, 0.08) !important;
+  transition: all 0.22s cubic-bezier(0.16, 1, 0.3, 1) !important;
+}
+
+.list-fab:hover, #listItemButton:hover {
+  background: #FFD21E !important;
+  box-shadow: 0 12px 32px rgba(255, 201, 0, 0.58), 0 4px 10px rgba(0, 0, 0, 0.12) !important;
+  transform: translateY(-3px) scale(1.02) !important;
+}
+
+.list-fab svg, #listItemButton svg {
+  stroke: #08090B !important;
+}
+
+/* Search Bar Golden Highlight Panel on Hover / Focus */
+.searchbar {
+  transition: border-color 0.2s ease, box-shadow 0.2s ease !important;
+}
+
+.searchbar:hover,
+.searchbar:focus-within {
+  border-color: #FFC900 !important;
+  box-shadow: 0 0 0 3px rgba(255, 201, 0, 0.28), 0 8px 24px rgba(15, 23, 42, 0.08) !important;
+}
+
+.searchbar button {
+  background: #FFC900 !important;
+  color: #08090B !important;
+  border: none !important;
+  font-weight: 800 !important;
+  border-radius: 8px !important;
+  padding: 0 20px !important;
+  cursor: pointer !important;
+  transition: all 0.2s cubic-bezier(0.16, 1, 0.3, 1) !important;
+}
+
+.searchbar button:hover {
+  background: #FFD21E !important;
+  box-shadow: 0 4px 14px rgba(255, 201, 0, 0.45) !important;
+}
+
+/* 2. Enhanced Light Mode Visibility & Contrast */
+html:not(.dark-mode):not(.mobile-dark) body {
+  background: #F8FAFC !important;
+  color: #0F172A !important;
+}
+
+html:not(.dark-mode):not(.mobile-dark) .item-card {
+  background: #FFFFFF !important;
+  border: 1px solid #CBD5E1 !important;
+  box-shadow: 0 2px 10px rgba(15, 23, 42, 0.06), 0 1px 3px rgba(15, 23, 42, 0.04) !important;
+  border-radius: 14px !important;
+  overflow: hidden !important;
+  transition: transform 0.25s cubic-bezier(0.16, 1, 0.3, 1), box-shadow 0.25s ease, border-color 0.2s ease !important;
+}
+
+html:not(.dark-mode):not(.mobile-dark) .item-card:hover {
+  border-color: #94A3B8 !important;
+  box-shadow: 0 12px 28px rgba(15, 23, 42, 0.12), 0 4px 8px rgba(15, 23, 42, 0.05) !important;
+}
+
+html:not(.dark-mode):not(.mobile-dark) .item-card-title {
+  color: #0F172A !important;
+  font-weight: 700 !important;
+}
+
+html:not(.dark-mode):not(.mobile-dark) .item-card-price {
+  color: #0F172A !important;
+  font-weight: 800 !important;
+}
+
+html:not(.dark-mode):not(.mobile-dark) .owner-avatar-mini {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 20px;
+  height: 20px;
+  border-radius: 50%;
+  background: #0F172A !important;
+  color: #FFFFFF !important;
+  font-size: 10px !important;
+  font-weight: 800 !important;
+}
+
+html.dark-mode .owner-avatar-mini,
+html.mobile-dark .owner-avatar-mini {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 20px;
+  height: 20px;
+  border-radius: 50%;
+  background: #F5F3EF !important;
+  color: #08090B !important;
+  font-size: 10px !important;
+  font-weight: 800 !important;
+}
+
+/* Borrow button on Item Cards */
+.btn-borrow-card {
+  width: 100% !important;
+  padding: 10px 14px !important;
+  border-radius: 9px !important;
+  font-size: 13px !important;
+  font-weight: 800 !important;
+  cursor: pointer !important;
+  display: inline-flex !important;
+  align-items: center !important;
+  justify-content: center !important;
+  gap: 6px !important;
+  transition: all 0.2s cubic-bezier(0.16, 1, 0.3, 1) !important;
+}
+
+html:not(.dark-mode):not(.mobile-dark) .btn-borrow-card {
+  background: #0F172A !important;
+  border: 1px solid #0F172A !important;
+  color: #FFFFFF !important;
+  box-shadow: 0 2px 6px rgba(15, 23, 42, 0.12) !important;
+}
+
+html:not(.dark-mode):not(.mobile-dark) .btn-borrow-card:hover {
+  background: #1E293B !important;
+  border-color: #1E293B !important;
+  box-shadow: 0 6px 16px rgba(15, 23, 42, 0.22) !important;
+  transform: translateY(-1px) !important;
+}
+
+html:not(.dark-mode):not(.mobile-dark) .btn-borrow-card svg {
+  stroke: #FFFFFF !important;
+}
+
+html.dark-mode .btn-borrow-card,
+html.mobile-dark .btn-borrow-card {
+  background: #F5F3EF !important;
+  border: 1px solid #F5F3EF !important;
+  color: #08090B !important;
+}
+
+html.dark-mode .btn-borrow-card:hover,
+html.mobile-dark .btn-borrow-card:hover {
+  background: #FFFFFF !important;
+  transform: translateY(-1px) !important;
+}
+
+/* Category Filter Chips in Light Mode */
+html:not(.dark-mode):not(.mobile-dark) .filter-chip {
+  background: #FFFFFF !important;
+  border: 1px solid #CBD5E1 !important;
+  color: #334155 !important;
+  font-weight: 600 !important;
+  box-shadow: 0 1px 3px rgba(15, 23, 42, 0.04) !important;
+}
+
+html:not(.dark-mode):not(.mobile-dark) .filter-chip:hover {
+  background: #F1F5F9 !important;
+  border-color: #94A3B8 !important;
+  color: #0F172A !important;
+}
+
+html:not(.dark-mode):not(.mobile-dark) .filter-chip.active {
+  background: #0F172A !important;
+  border-color: #0F172A !important;
+  color: #FFFFFF !important;
+  font-weight: 700 !important;
+  box-shadow: 0 4px 12px rgba(15, 23, 42, 0.16) !important;
+}
+
+html:not(.dark-mode):not(.mobile-dark) .sort-select {
+  background: #FFFFFF !important;
+  border: 1px solid #CBD5E1 !important;
+  color: #0F172A !important;
+  font-weight: 600 !important;
+  box-shadow: 0 1px 3px rgba(15, 23, 42, 0.04) !important;
+}
+
+html:not(.dark-mode):not(.mobile-dark) .items-count-badge {
+  background: #E2E8F0 !important;
+  border: 1px solid #CBD5E1 !important;
+  color: #0F172A !important;
+  font-weight: 700 !important;
+}
+
+/* 3. Mobile Navigation Bar & Circular Tap-Friendly Account Button */
+@media (max-width: 768px) {
+  .topbar {
+    padding: 0 12px !important;
+    height: 58px !important;
+    display: flex !important;
+    justify-content: space-between !important;
+    align-items: center !important;
+    gap: 8px !important;
+  }
+
+  .campus-select {
+    display: none !important; /* Concealed in navbar on mobile to avoid overcrowding */
+  }
+
+  .top-links {
+    display: none !important;
+  }
+
+  .top-actions {
+    display: flex !important;
+    align-items: center !important;
+    gap: 8px !important;
+    margin-left: auto !important;
+    flex-shrink: 0 !important;
+  }
+
+  /* Circular clickable account button on mobile */
+  .auth-cta, #accountButton {
+    width: 38px !important;
+    height: 38px !important;
+    min-width: 38px !important;
+    max-width: 38px !important;
+    border-radius: 50% !important;
+    padding: 0 !important;
+    display: inline-flex !important;
+    align-items: center !important;
+    justify-content: center !important;
+    flex-shrink: 0 !important;
+    cursor: pointer !important;
+    pointer-events: auto !important;
+    z-index: 50 !important;
+    -webkit-tap-highlight-color: transparent !important;
+    touch-action: manipulation !important;
+  }
+
+  .auth-cta .auth-btn-text,
+  .auth-cta .auth-btn-name {
+    display: none !important;
+  }
+
+  .auth-cta .auth-btn-icon {
+    display: inline-flex !important;
+    align-items: center !important;
+    justify-content: center !important;
+    margin: 0 !important;
+  }
+
+  .auth-cta .auth-btn-icon svg {
+    width: 18px !important;
+    height: 18px !important;
+  }
+
+  .auth-cta .auth-btn-initial {
+    display: inline-flex !important;
+    align-items: center !important;
+    justify-content: center !important;
+    margin: 0 !important;
+    font-size: 13.5px !important;
+    font-weight: 800 !important;
+  }
+
+  /* Harmonized 38px circular action buttons on mobile */
+  .mobile-theme-toggle {
+    width: 38px !important;
+    height: 38px !important;
+    min-width: 38px !important;
+    border-radius: 50% !important;
+    padding: 0 !important;
+    display: inline-flex !important;
+    align-items: center !important;
+    justify-content: center !important;
+    flex-shrink: 0 !important;
+  }
+
+  .hub-pill {
+    width: 38px !important;
+    height: 38px !important;
+    min-width: 38px !important;
+    border-radius: 50% !important;
+    padding: 0 !important;
+    display: inline-flex !important;
+    align-items: center !important;
+    justify-content: center !important;
+    flex-shrink: 0 !important;
+  }
+
+  .credit-pill {
+    height: 38px !important;
+    padding: 0 11px !important;
+    border-radius: 9999px !important;
+    display: inline-flex !important;
+    align-items: center !important;
+    justify-content: center !important;
+    font-size: 11.5px !important;
+    flex-shrink: 0 !important;
+  }
+}
+
+@media (max-width: 440px) {
+  .credit-pill {
+    display: none !important; /* Hide credits from topbar on narrow phones; accessible in Hub */
+  }
+}

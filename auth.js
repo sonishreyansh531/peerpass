@@ -1412,16 +1412,14 @@
         const firstName = esc(rawFirst);
         const initial = (rawFirst[0] || 'S').toUpperCase();
         accountButton.innerHTML = `
-          <span style="display: inline-flex; align-items: center; justify-content: center; width: 22px; height: 22px; border-radius: 50%; background: #F5F3EF; color: #08090B; font-size: 11px; font-weight: 800; margin-right: 6px;">
-            ${initial}
-          </span>
-          <span style="font-weight: 700;">${firstName}</span>
+          <span class="auth-btn-initial">${initial}</span>
+          <span class="auth-btn-name">${firstName}</span>
         `;
         accountButton.setAttribute('title', `Logged in as ${firstName}`);
       } else {
         accountButton.innerHTML = `
-          <span class="user-icon" style="display:inline-flex; align-items:center; justify-content:center;"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M19 21v-2a4 4 0 0 0-4-4H9a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg></span>
-          <span>Account</span>
+          <span class="auth-btn-icon"><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M19 21v-2a4 4 0 0 0-4-4H9a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg></span>
+          <span class="auth-btn-text">Sign in</span>
         `;
         accountButton.setAttribute('title', 'Sign In or Create Student Account');
       }

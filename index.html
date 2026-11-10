@@ -180,7 +180,10 @@
 
       </button>
 
-      <button class="auth-cta" id="accountButton" type="button">Sign in</button>
+      <button class="auth-cta" id="accountButton" type="button" aria-label="Account">
+        <span class="auth-btn-icon"><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M19 21v-2a4 4 0 0 0-4-4H9a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg></span>
+        <span class="auth-btn-text">Sign in</span>
+      </button>
 
     </div>
 
@@ -257,19 +260,8 @@
     <nav class="nav-drawer-tabs">
       <div class="nav-drawer-section-label">CAMPUS MENU</div>
 
-      <!-- Tab 1: Sign In / Sign Up (dynamically switches to Student Profile) -->
-      <button class="nav-drawer-item active" id="drawerTabAuth" type="button">
-        <span class="drawer-item-icon">
-          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M19 21v-2a4 4 0 0 0-4-4H9a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg>
-        </span>
-        <div class="drawer-item-info">
-          <strong id="drawerAuthTitle">Sign In / Sign Up</strong>
-          <small id="drawerAuthSubtitle">Join MANIT student community</small>
-        </div>
-      </button>
-
-      <!-- Tab 2: My Listings -->
-      <button class="nav-drawer-item" id="drawerTabListings" type="button">
+      <!-- Tab 1: My Listings -->
+      <button class="nav-drawer-item active" id="drawerTabListings" type="button">
         <span class="drawer-item-icon">
           <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m5 12 5 5L20 7"/></svg>
         </span>
