@@ -9054,8 +9054,10 @@ html:not(.dark-mode):not(.mobile-dark) .item-card {
 }
 
 html:not(.dark-mode):not(.mobile-dark) .item-card:hover {
-  border-color: #94A3B8 !important;
-  box-shadow: 0 12px 28px rgba(15, 23, 42, 0.12), 0 4px 8px rgba(15, 23, 42, 0.05) !important;
+  border-color: #FFC900 !important;
+  outline: 1.5px solid #FFC900 !important;
+  outline-offset: -1px !important;
+  box-shadow: 0 14px 30px rgba(15, 23, 42, 0.08), 0 0 0 2px rgba(255, 201, 0, 0.35) !important;
 }
 
 html:not(.dark-mode):not(.mobile-dark) .item-card-title {
@@ -9335,4 +9337,16 @@ html:not(.dark-mode):not(.mobile-dark) .searchbar:hover,
 html:not(.dark-mode):not(.mobile-dark) .searchbar:focus-within {
   border-color: #FFC900 !important;
   box-shadow: 0 0 0 3.5px rgba(255, 201, 0, 0.32), 0 8px 24px rgba(15, 23, 42, 0.08) !important;
+}
+
+
+/* Golden Yellow Hover Outline on Item Plates in Light Mode */
+.item-card:hover,
+.card-3d-tilt:hover,
+html:not(.dark-mode):not(.mobile-dark) .item-card:hover,
+html:not(.dark-mode):not(.mobile-dark) .card-3d-tilt:hover {
+  border-color: #FFC900 !important;
+  outline: 1.5px solid #FFC900 !important;
+  outline-offset: -1px !important;
+  box-shadow: 0 14px 30px rgba(15, 23, 42, 0.08), 0 0 0 2.5px rgba(255, 201, 0, 0.38) !important;
 }

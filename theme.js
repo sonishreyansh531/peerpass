@@ -177,15 +177,17 @@
         const rotX = (-yVal * 12).toFixed(2);
         const rotY = (xVal * 12).toFixed(2);
 
-        const borderGlow = isDarkMode() ? 'rgba(255, 201, 0, 0.35)' : 'rgba(15, 23, 42, 0.12)';
+        const borderGlow = 'rgba(255, 201, 0, 0.45)';
         card.style.transform = `perspective(1000px) rotateX(${rotX}deg) rotateY(${rotY}deg) scale3d(1.02, 1.02, 1.02)`;
-        card.style.boxShadow = `${-xVal * 14}px ${-yVal * 14 + 12}px 28px rgba(0, 0, 0, 0.22), 0 0 0 1px ${borderGlow}`;
+        card.style.boxShadow = `${-xVal * 14}px ${-yVal * 14 + 12}px 28px rgba(0, 0, 0, 0.22), 0 0 0 1.5px ${borderGlow}`;
+        card.style.borderColor = '#FFC900';
       });
 
       card.addEventListener('mouseleave', () => {
-        card.style.transition = 'transform 0.45s cubic-bezier(0.23, 1, 0.32, 1), box-shadow 0.45s cubic-bezier(0.23, 1, 0.32, 1)';
+        card.style.transition = 'transform 0.45s cubic-bezier(0.23, 1, 0.32, 1), box-shadow 0.45s cubic-bezier(0.23, 1, 0.32, 1), border-color 0.25s ease';
         card.style.transform = 'perspective(1000px) rotateX(0deg) rotateY(0deg) scale3d(1, 1, 1)';
         card.style.boxShadow = '';
+        card.style.borderColor = '';
       });
     });
   }
