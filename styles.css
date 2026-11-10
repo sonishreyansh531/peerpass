@@ -8508,9 +8508,24 @@ html:not(.dark-mode):not(.mobile-dark) .searchbar input {
   color: #0F172A !important;
 }
 
-html:not(.dark-mode):not(.mobile-dark) .searchbar button {
-  background: #0F172A !important;
-  color: #FFFFFF !important;
+html:not(.dark-mode):not(.mobile-dark) .searchbar button,
+html:not(.dark-mode):not(.mobile-dark) #searchSubmitBtn,
+html:not(.dark-mode):not(.mobile-dark) .search-submit-btn {
+  background: #FFC900 !important;
+  color: #08090B !important;
+  border: 1px solid #E5B500 !important;
+  font-weight: 800 !important;
+  border-radius: 9999px !important;
+  box-shadow: 0 3px 12px rgba(255, 201, 0, 0.4) !important;
+  cursor: pointer !important;
+}
+
+html:not(.dark-mode):not(.mobile-dark) .searchbar button:hover,
+html:not(.dark-mode):not(.mobile-dark) #searchSubmitBtn:hover,
+html:not(.dark-mode):not(.mobile-dark) .search-submit-btn:hover {
+  background: #FFD21E !important;
+  box-shadow: 0 5px 20px rgba(255, 201, 0, 0.6) !important;
+  transform: translateY(-1px) !important;
 }
 
 /* Primary modal buttons in light mode */
@@ -9277,4 +9292,47 @@ html:not(.dark-mode):not(.mobile-dark) .items-count-badge {
   .credit-pill {
     display: none !important; /* Hide credits from topbar on narrow phones; accessible in Hub */
   }
+}
+
+
+/* Guaranteed Golden Yellow Search Button & Highlight Panel Across All Themes */
+.searchbar button,
+#searchSubmitBtn,
+.search-submit-btn,
+html:not(.dark-mode):not(.mobile-dark) .searchbar button,
+html:not(.dark-mode):not(.mobile-dark) #searchSubmitBtn,
+html.dark-mode .searchbar button,
+html.mobile-dark .searchbar button {
+  background: #FFC900 !important;
+  background-color: #FFC900 !important;
+  color: #08090B !important;
+  border: 1px solid #E5B500 !important;
+  font-weight: 800 !important;
+  border-radius: 9999px !important;
+  height: 40px !important;
+  padding: 0 22px !important;
+  cursor: pointer !important;
+  box-shadow: 0 3px 12px rgba(255, 201, 0, 0.4) !important;
+  transition: all 0.2s cubic-bezier(0.16, 1, 0.3, 1) !important;
+}
+
+.searchbar button:hover,
+#searchSubmitBtn:hover,
+.search-submit-btn:hover,
+html:not(.dark-mode):not(.mobile-dark) .searchbar button:hover,
+html:not(.dark-mode):not(.mobile-dark) #searchSubmitBtn:hover,
+html.dark-mode .searchbar button:hover,
+html.mobile-dark .searchbar button:hover {
+  background: #FFD21E !important;
+  background-color: #FFD21E !important;
+  box-shadow: 0 5px 20px rgba(255, 201, 0, 0.6) !important;
+  transform: translateY(-1px) !important;
+}
+
+.searchbar:hover,
+.searchbar:focus-within,
+html:not(.dark-mode):not(.mobile-dark) .searchbar:hover,
+html:not(.dark-mode):not(.mobile-dark) .searchbar:focus-within {
+  border-color: #FFC900 !important;
+  box-shadow: 0 0 0 3.5px rgba(255, 201, 0, 0.32), 0 8px 24px rgba(15, 23, 42, 0.08) !important;
 }
