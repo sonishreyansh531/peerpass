@@ -51,120 +51,7 @@
   // -------------------------------------------------------------
   // 2. VERIFIED MANIT CAMPUS SEED GEAR (Academic & Hostel Essentials)
   // -------------------------------------------------------------
-  const DEFAULT_CAMPUS_ITEMS = [
-    {
-      id: 'manit_seed_1',
-      title: 'Casio FX-991CW ClassWiz Calculator',
-      category: 'Study',
-      tag: 'POPULAR EXAM GEAR',
-            price: 25,
-      deposit: 400,
-      original_price: 1595,
-      condition: 'Excellent • 100% working solar cell',
-      owner_name: 'Aman Verma',
-      owner_initial: 'A',
-      rating: 5.0,
-      campus: 'Hostel 7, MANIT Bhopal',
-      status: 'available',
-      bg: '#fff7ed'
-    },
-    {
-      id: 'manit_seed_2',
-      title: 'Engineering Mini Drafter + Sheet Holder Tube',
-      category: 'Study',
-      tag: '1ST & 2ND YEAR ESSENTIAL',
-            price: 30,
-      deposit: 350,
-      original_price: 1100,
-      condition: 'Steel clamp intact, calibrated scale',
-      owner_name: 'Rohan Meena',
-      owner_initial: 'R',
-      rating: 4.9,
-      campus: 'Hostel 10, MANIT Bhopal',
-      status: 'available',
-      bg: '#f0fdf4'
-    },
-    {
-      id: 'manit_seed_3',
-      title: 'Hercules 21-Speed Gear Bicycle',
-      category: 'Cycles',
-      tag: 'CAMPUS COMMUTE',
-            price: 50,
-      deposit: 800,
-      original_price: 7500,
-      condition: 'New dual tyres, working lock + cable included',
-      owner_name: 'Priya Joshi',
-      owner_initial: 'P',
-      rating: 5.0,
-      campus: 'Hostel 4, MANIT Bhopal',
-      status: 'available',
-      bg: '#eff6ff'
-    },
-    {
-      id: 'manit_seed_4',
-      title: 'Electric Kettle 1.5L (Prestige Stainless)',
-      category: 'Hostel',
-      tag: 'NIGHT STUDY ESSENTIAL',
-            price: 20,
-      deposit: 300,
-      original_price: 1250,
-      condition: 'Auto cut-off working, clean heating plate',
-      owner_name: 'Siddharth Rao',
-      owner_initial: 'S',
-      rating: 4.8,
-      campus: 'Hostel 8, MANIT Bhopal',
-      status: 'available',
-      bg: '#faf5ff'
-    },
-    {
-      id: 'manit_seed_5',
-      title: 'White Cotton Workshop Lab Coat (Size L)',
-      category: 'Study',
-      tag: 'CHEMISTRY & WORKSHOP',
-            price: 15,
-      deposit: 150,
-      original_price: 550,
-      condition: 'Freshly laundered, zero stains',
-      owner_name: 'Divya Patel',
-      owner_initial: 'D',
-      rating: 5.0,
-      campus: 'Hostel 3, MANIT Bhopal',
-      status: 'available',
-      bg: '#fff1f2'
-    },
-    {
-      id: 'manit_seed_6',
-      title: 'Kurta Pajama Set (Fest / Traditional Day)',
-      category: 'Fest',
-      tag: 'MAFFICK / FEST ATTIRE',
-            price: 90,
-      deposit: 600,
-      original_price: 2800,
-      condition: 'Silk blend, worn once during Maffick fest',
-      owner_name: 'Karan Saxena',
-      owner_initial: 'K',
-      rating: 4.9,
-      campus: 'Hostel 11, MANIT Bhopal',
-      status: 'available',
-      bg: '#fffbeb'
-    },
-    {
-      id: 'manit_seed_7',
-      title: 'USB-C Fast Charger + Multi-Pin Power Extension',
-      category: 'Free',
-      tag: 'FREE TO BORROW',
-            price: 0,
-      deposit: 0,
-      original_price: 799,
-      condition: 'Surge protected 4-socket spike strip',
-      owner_name: 'Campus Community',
-      owner_initial: 'C',
-      rating: 5.0,
-      campus: 'SAC Building, MANIT',
-      status: 'available',
-      bg: '#f0fdfa'
-    }
-  ];
+  const DEFAULT_CAMPUS_ITEMS = [];
 
   // -------------------------------------------------------------
   // 3. PERSISTENT LISTINGS LOADING (Supabase + localStorage)
@@ -438,16 +325,31 @@
     }
 
     if (filtered.length === 0) {
+      const isZeroListings = listings.length === 0;
       grid.innerHTML = `
         <div style="grid-column: 1 / -1; text-align: center; padding: 60px 20px; color: var(--muted);">
           <div style="display: inline-flex; align-items: center; justify-content: center; width: 48px; height: 48px; border-radius: 50%; background: var(--mint); color: var(--muted); margin-bottom: 12px;"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg></div>
-          <h3 style="font-size: 18px; font-weight: 800; color: var(--ink); margin: 0 0 6px;">No campus gear found</h3>
-          <p style="font-size: 13px; margin: 0 0 16px;">Try adjusting your search query or switch categories.</p>
-          <button type="button" id="btnResetFilters" style="padding: 10px 18px; background: #F5F3EF; border: 1px solid #F5F3EF; border-radius: 8px; color: #08090B; font-weight: 800; font-size: 13px; cursor: pointer;">
-            Reset All Filters
-          </button>
+          <h3 style="font-size: 18px; font-weight: 800; color: var(--ink); margin: 0 0 6px;">${isZeroListings ? 'No campus gear listed yet' : 'No matching gear found'}</h3>
+          <p style="font-size: 13px; margin: 0 0 16px;">${isZeroListings ? 'Have a calculator, lab coat, cycle, or drafter? Be the first to list it!' : 'Try adjusting your search query or switch categories.'}</p>
+          <div style="display: flex; gap: 10px; justify-content: center; align-items: center; flex-wrap: wrap;">
+            <button type="button" id="btnListEmptyState" style="padding: 10px 18px; background: #FFC900; border: 1px solid #E5B500; border-radius: 8px; color: #08090B; font-weight: 800; font-size: 13px; cursor: pointer; display: inline-flex; align-items: center; gap: 6px; box-shadow: 0 2px 8px rgba(255, 201, 0, 0.3);">
+              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg> List an Item
+            </button>
+            ${!isZeroListings ? `
+              <button type="button" id="btnResetFilters" style="padding: 10px 18px; background: var(--surface, #FFFFFF); border: 1px solid var(--line, #CBD5E1); border-radius: 8px; color: var(--ink, #08090B); font-weight: 700; font-size: 13px; cursor: pointer;">
+                Reset All Filters
+              </button>
+            ` : ''}
+          </div>
         </div>
       `;
+      document.getElementById('btnListEmptyState')?.addEventListener('click', () => {
+        if (window.PeerPassListingCreate && typeof window.PeerPassListingCreate.openListItemModal === 'function') {
+          window.PeerPassListingCreate.openListItemModal();
+        } else {
+          document.querySelector('.list-fab')?.click();
+        }
+      });
       document.getElementById('btnResetFilters')?.addEventListener('click', () => {
         searchTerm = '';
         activeCategory = 'All';
