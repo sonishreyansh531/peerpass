@@ -509,18 +509,28 @@
       if (raw) myListings = JSON.parse(raw);
     } catch (e) {}
 
+    // Synchronize with active marketplace listings owned by current user
+    if (window.PeerPassMarketplace && typeof window.PeerPassMarketplace.isItemOwner === 'function') {
+      const allMarketListings = window.PeerPassMarketplace.getListings() || [];
+      allMarketListings.forEach(it => {
+        if (window.PeerPassMarketplace.isItemOwner(it) && !myListings.some(x => String(x.id) === String(it.id))) {
+          myListings.push(it);
+        }
+      });
+    }
+
     const hasItems = Array.isArray(myListings) && myListings.length > 0;
 
     content.innerHTML = `
       <div style="padding: 22px 20px; max-height: 88vh; overflow-y: auto; position: relative;">
         <button type="button" id="myListingsCloseBtn" class="dialog-card-close-x" aria-label="Close"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg></button>
 
-        <div style="display: flex; align-items: center; justify-content: space-between; margin-bottom: 18px; padding-top: 4px;">
+        <div style="display: flex; align-items: center; justify-content: space-between; margin-bottom: 18px; padding-top: 4px; gap: 10px;">
           <div>
             <h2 style="font-size: 21px; font-weight: 800; color: var(--ink); margin: 0 0 2px;">My Listings</h2>
             <p style="font-size: 12px; color: var(--muted); margin: 0;">Gear and items you have published to campus</p>
           </div>
-          <button type="button" id="btnListNewFromModal" style="padding: 8px 14px; background: #F5F3EF; border: 1px solid #F5F3EF; border-radius: 8px; color: #08090B; font-size: 12px; font-weight: 800; cursor: pointer;">
+          <button type="button" id="btnListNewFromModal" style="padding: 8px 14px; background: #FFC900; border: 1px solid #E5B500; border-radius: 8px; color: #08090B; font-size: 12px; font-weight: 800; cursor: pointer; box-shadow: 0 2px 8px rgba(255, 201, 0, 0.3); flex-shrink: 0;">
             <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="margin-right:4px; vertical-align:middle;"><path d="M5 12h14M12 5v14"/></svg>List Item
           </button>
         </div>
@@ -528,23 +538,29 @@
         ${hasItems ? `
           <div style="display: flex; flex-direction: column; gap: 10px; margin-bottom: 16px;">
             ${myListings.map(item => `
-              <div style="display: flex; align-items: center; justify-content: space-between; padding: 12px 14px; background: rgba(0, 0, 0, 0.22); border: 1px solid rgba(255, 255, 255, 0.08); border-radius: 12px;">
-                <div>
-                  <strong style="display: block; font-size: 13.5px; color: var(--ink); margin-bottom: 2px;">${esc(item.title)}</strong>
-                  <span style="font-size: 11px; color: #F5F3EF; font-weight: 700;">₹${esc(item.price)}/day • ${esc(item.category)}</span>
+              <div style="display: flex; align-items: center; justify-content: space-between; padding: 12px 14px; background: var(--mint, #F1F5F9); border: 1px solid var(--line, #E2E8F0); border-radius: 12px; gap: 10px;">
+                <div style="overflow: hidden; flex: 1;">
+                  <strong style="display: block; font-size: 13.5px; color: var(--ink); margin-bottom: 2px; text-overflow: ellipsis; overflow: hidden; white-space: nowrap;">${esc(item.title)}</strong>
+                  <span style="font-size: 11px; color: var(--muted); font-weight: 700;">₹${esc(item.price)}/day • ${esc(item.category)}</span>
                 </div>
-                <span style="padding: 3px 8px; background: rgba(34, 197, 94, 0.12); border: 1px solid rgba(34, 197, 94, 0.3); border-radius: 6px; font-size: 10.5px; font-weight: 700; color: #22c55e;">
-                  Active
-                </span>
+                <div style="display: flex; align-items: center; gap: 8px; flex-shrink: 0;">
+                  <span style="padding: 3px 8px; background: rgba(34, 197, 94, 0.12); border: 1px solid rgba(34, 197, 94, 0.3); border-radius: 6px; font-size: 10.5px; font-weight: 700; color: #22c55e;">
+                    Active
+                  </span>
+                  <button type="button" class="btn-delete-listing" data-delete-id="${esc(item.id)}" title="Delete listing from server and database" style="display: inline-flex; align-items: center; gap: 4px; padding: 6px 11px; background: #fee2e2; border: 1px solid #fca5a5; border-radius: 6px; color: #b91c1c; font-size: 11.5px; font-weight: 700; cursor: pointer; transition: all 0.15s;">
+                    <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 6h18"/><path d="M19 6v14c0 1-1 2-2 2H7c-1 0-2-1-2-2V6"/><path d="M8 6V4c0-1 1-2 2-2h4c1 0 2 1 2 2v2"/><line x1="10" y1="11" x2="10" y2="17"/><line x1="14" y1="11" x2="14" y2="17"/></svg>
+                    Delete
+                  </button>
+                </div>
               </div>
             `).join('')}
           </div>
         ` : `
-          <div style="text-align: center; padding: 40px 16px; background: rgba(0, 0, 0, 0.15); border: 1px dashed rgba(255, 255, 255, 0.12); border-radius: 14px; margin-bottom: 16px;">
+          <div style="text-align: center; padding: 40px 16px; background: var(--mint, #F1F5F9); border: 1px dashed var(--line, #CBD5E1); border-radius: 14px; margin-bottom: 16px;">
             <div style="display:inline-flex; align-items:center; justify-content:center; width:48px; height:48px; border-radius:50%; background:var(--mint); color:var(--muted); margin:0 auto 10px;"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="m7.5 4.27 9 5.15"/><path d="M21 8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16Z"/><path d="m3.3 7 8.7 5 8.7-5"/><path d="M12 22V12"/></svg></div>
             <h4 style="font-size: 15px; font-weight: 700; color: var(--ink); margin: 0 0 4px;">No gear listed yet</h4>
             <p style="font-size: 12px; color: var(--muted); margin: 0 0 16px;">Have a calculator, lab coat, cycle, or drafter? List it to help batchmates save money!</p>
-            <button type="button" id="btnListFirstItem" style="padding: 10px 20px; background: #F5F3EF; border: 1px solid #F5F3EF; border-radius: 10px; color: #08090B; font-size: 13px; font-weight: 800; cursor: pointer; box-shadow: 0 4px 16px rgba(245, 243, 239, 0.25);">
+            <button type="button" id="btnListFirstItem" style="padding: 10px 20px; background: #FFC900; border: 1px solid #E5B500; border-radius: 10px; color: #08090B; font-size: 13px; font-weight: 800; cursor: pointer; box-shadow: 0 4px 16px rgba(255, 201, 0, 0.35);">
               <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="margin-right:4px; vertical-align:middle;"><path d="M5 12h14M12 5v14"/></svg>Publish Your First Item
             </button>
           </div>
@@ -556,6 +572,21 @@
     if (!dialog.open) dialog.showModal();
 
     document.getElementById('myListingsCloseBtn')?.addEventListener('click', () => dialog.close());
+
+    // Bind Delete buttons on listed items
+    content.querySelectorAll('.btn-delete-listing').forEach(btn => {
+      btn.addEventListener('click', async e => {
+        e.stopPropagation();
+        const id = btn.dataset.deleteId;
+        if (window.PeerPassMarketplace && typeof window.PeerPassMarketplace.deleteListing === 'function') {
+          const success = await window.PeerPassMarketplace.deleteListing(id);
+          if (success) {
+            openMyListingsModal(); // Re-render My Listings modal immediately
+          }
+        }
+      });
+    });
+
     const openCreate = () => {
       dialog.close();
       if (window.PeerPassListingCreate) {

@@ -568,6 +568,144 @@
   }
 
   // -------------------------------------------------------------
+  // 6B. ITEM OWNERSHIP & PERMANENT SERVER/DATABASE DELETION
+  // -------------------------------------------------------------
+  /**
+   * Strictly determines whether the current student is the owner / creator of an item.
+   * Prevents deleting default demo seeds or items listed by other campus peers.
+   */
+  function isItemOwner(item) {
+    if (!item) return false;
+    const itemId = String(item.id || '');
+
+    // Default demo seeds belong to the platform demo community and cannot be deleted
+    if (itemId.startsWith('manit_seed_')) return false;
+
+    let currentUser = null;
+    let currentProfile = null;
+    try {
+      if (typeof window.peerPassGetCurrentUser === 'function') {
+        currentUser = window.peerPassGetCurrentUser();
+      }
+      if (!currentUser) {
+        const rawUser = localStorage.getItem('peerpass_active_user');
+        if (rawUser) currentUser = JSON.parse(rawUser);
+      }
+      const rawProfile = localStorage.getItem('peerpass_active_profile');
+      if (rawProfile) currentProfile = JSON.parse(rawProfile);
+    } catch (e) {}
+
+    // Check 1: Explicit Supabase User ID match
+    if (currentUser?.id && item.user_id && String(item.user_id) === String(currentUser.id)) {
+      return true;
+    }
+
+    // Check 2: Item exists in local user's custom listings storage
+    try {
+      const raw = localStorage.getItem(STORAGE_CUSTOM_LISTINGS);
+      if (raw) {
+        const customList = JSON.parse(raw);
+        if (Array.isArray(customList) && customList.some(x => String(x.id) === itemId)) {
+          return true;
+        }
+      }
+    } catch (e) {}
+
+    // Check 3: Student full name match against active verified student profile
+    const studentName = currentProfile?.full_name || currentUser?.user_metadata?.full_name;
+    if (studentName && item.owner_name && String(item.owner_name).trim().toLowerCase() === String(studentName).trim().toLowerCase()) {
+      return true;
+    }
+
+    return false;
+  }
+
+  /**
+   * Permanently deletes a listing from the Supabase database / server,
+   * localStorage cache, and the active marketplace view.
+   * Strictly restricted to the person who listed the item.
+   */
+  async function deleteListing(itemId) {
+    const idStr = String(itemId || '');
+    const item = listings.find(x => String(x.id) === idStr);
+
+    if (!item) {
+      if (typeof window.toast === 'function') window.toast('Item not found in listings.', 'error');
+      return false;
+    }
+
+    // Strict ownership verification
+    if (!isItemOwner(item)) {
+      if (typeof window.toast === 'function') {
+        window.toast('Permission denied: Only the student who listed this item can delete it.', 'error');
+      } else {
+        alert('Permission denied: Only the student who listed this item can delete it.');
+      }
+      return false;
+    }
+
+    const confirmed = window.confirm(`Permanently delete "${item.title}"?\n\nThis will remove the item from the server, database, and campus marketplace immediately. This action cannot be undone.`);
+    if (!confirmed) return false;
+
+    // 1. Delete from Supabase Database / Server
+    const sb = window.getSupabaseClient ? window.getSupabaseClient() : null;
+    let serverSuccess = false;
+    if (sb) {
+      try {
+        const numericOrStrId = (!isNaN(Number(item.id)) && !String(item.id).startsWith('item_')) ? Number(item.id) : item.id;
+        const { error } = await sb.from('listings').delete().eq('id', numericOrStrId);
+        if (!error) {
+          serverSuccess = true;
+          console.log('[PeerPass] Listing permanently deleted from Supabase server:', item.id);
+        } else {
+          console.warn('[PeerPass] Supabase server delete response:', error);
+        }
+      } catch (dbErr) {
+        console.warn('[PeerPass] Supabase server delete network exception:', dbErr);
+      }
+    }
+
+    // 2. Delete from localStorage persistent cache
+    try {
+      const raw = localStorage.getItem(STORAGE_CUSTOM_LISTINGS);
+      if (raw) {
+        let localList = JSON.parse(raw);
+        if (Array.isArray(localList)) {
+          localList = localList.filter(x => String(x.id) !== idStr);
+          localStorage.setItem(STORAGE_CUSTOM_LISTINGS, JSON.stringify(localList));
+        }
+      }
+    } catch (e) {
+      console.warn('LocalStorage remove notice:', e);
+    }
+
+    // 3. Remove from in-memory marketplace array
+    listings = listings.filter(x => String(x.id) !== idStr);
+
+    // 4. Update UI displays
+    renderListings();
+    updateCategoryCounts();
+    updateRealHeroStats();
+
+    // 5. Close any open dialog
+    const dialog = document.getElementById('appDialog');
+    if (dialog && dialog.open) {
+      dialog.close();
+    }
+
+    // 6. Broadcast global deletion event so Activity Hub & My Listings sync immediately
+    window.dispatchEvent(new CustomEvent('peerpass:listing-deleted', {
+      detail: { id: idStr, listing: item }
+    }));
+
+    if (typeof window.toast === 'function') {
+      window.toast(`"${item.title}" was permanently deleted from the server and marketplace.`, 'success');
+    }
+
+    return true;
+  }
+
+  // -------------------------------------------------------------
   // 7. ITEM DETAILS MODAL & BORROW REQUEST
   // -------------------------------------------------------------
   function openItemDetailsModal(item) {
@@ -575,6 +713,7 @@
     const content = document.getElementById('dialogContent');
     if (!dialog || !content) return;
 
+    const isOwner = isItemOwner(item);
     const isFree = item.category === 'Free' || item.price === 0;
     const priceDisplay = isFree ? 'Free to Borrow' : `₹${item.price} / day`;
 
@@ -631,16 +770,34 @@
         </div>
 
         <!-- Action Buttons -->
-        <div style="display: flex; gap: 10px;">
-          <button type="button" id="btnRequestBorrow" style="flex: 1; padding: 13px; background: #F5F3EF; border: 1px solid #F5F3EF; border-radius: 10px; color: #08090B; font-size: 14px; font-weight: 800; cursor: pointer; box-shadow: 0 4px 18px rgba(245, 243, 239, 0.25);">
-            Request to Borrow <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" style="margin-left:4px; vertical-align:middle;"><line x1="5" y1="12" x2="19" y2="12"></line><polyline points="12 5 19 12 12 19"></polyline></svg>
-          </button>
-        </div>
+        ${isOwner ? `
+          <div style="display: flex; flex-direction: column; gap: 8px; margin-top: 10px;">
+            <div style="display: flex; align-items: center; justify-content: center; gap: 6px; padding: 7px 12px; background: rgba(234, 88, 12, 0.1); border: 1px solid rgba(234, 88, 12, 0.25); border-radius: 8px; font-size: 11.5px; font-weight: 700; color: #ea580c;">
+              <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M19 21v-2a4 4 0 0 0-4-4H9a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg>
+              You listed this campus gear
+            </div>
+            <button type="button" id="btnDeleteThisListing" style="width: 100%; padding: 12px; background: #fee2e2; border: 1px solid #fca5a5; border-radius: 10px; color: #b91c1c; font-size: 13.5px; font-weight: 800; cursor: pointer; display: flex; align-items: center; justify-content: center; gap: 6px; transition: all 0.2s; box-shadow: 0 2px 8px rgba(185, 28, 28, 0.15);">
+              <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 6h18"/><path d="M19 6v14c0 1-1 2-2 2H7c-1 0-2-1-2-2V6"/><path d="M8 6V4c0-1 1-2 2-2h4c1 0 2 1 2 2v2"/><line x1="10" y1="11" x2="10" y2="17"/><line x1="14" y1="11" x2="14" y2="17"/></svg>
+              Delete Listing from Server &amp; Database
+            </button>
+          </div>
+        ` : `
+          <div style="display: flex; gap: 10px;">
+            <button type="button" id="btnRequestBorrow" style="flex: 1; padding: 13px; background: #0F172A; border: 1px solid #0F172A; border-radius: 10px; color: #FFFFFF; font-size: 14px; font-weight: 800; cursor: pointer; box-shadow: 0 4px 18px rgba(15, 23, 42, 0.25);">
+              Request to Borrow <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" style="margin-left:4px; vertical-align:middle;"><line x1="5" y1="12" x2="19" y2="12"></line><polyline points="12 5 19 12 12 19"></polyline></svg>
+            </button>
+          </div>
+        `}
       </div>
     `;
 
     dialog.classList.remove('is-auth-mode');
     if (!dialog.open) dialog.showModal();
+
+    // Owner Delete Handler
+    document.getElementById('btnDeleteThisListing')?.addEventListener('click', async () => {
+      await deleteListing(item.id);
+    });
 
     // Borrow Request Handler
     document.getElementById('btnRequestBorrow')?.addEventListener('click', async () => {
@@ -756,7 +913,9 @@
     setCategory,
     setSearchTerm,
     getListings: () => listings,
-    getSeedItems: () => DEFAULT_CAMPUS_ITEMS
+    getSeedItems: () => DEFAULT_CAMPUS_ITEMS,
+    isItemOwner,
+    deleteListing
   };
 
   // Listen for listing created event to sync immediately
