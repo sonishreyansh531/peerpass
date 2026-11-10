@@ -240,59 +240,81 @@
       console.warn('Local listings read notice:', e);
     }
 
-    // 2. Fetch from Supabase cloud database
+    // Immediate initial display: Render local + default seeds right away with zero network latency
+    const initialCombined = [];
+    const initialSeen = new Set();
+    localListings.forEach(item => {
+      if (!initialSeen.has(item.id)) {
+        initialSeen.add(item.id);
+        initialCombined.push(item);
+      }
+    });
+    DEFAULT_CAMPUS_ITEMS.forEach(item => {
+      if (!initialSeen.has(item.id)) {
+        initialSeen.add(item.id);
+        initialCombined.push(item);
+      }
+    });
+    listings = initialCombined;
+    setupSortButton();
+    renderListings();
+    updateCategoryCounts();
+    updateRealHeroStats();
+
+    // 2. Fetch from Supabase cloud database with timeout protection
     const sb = window.getSupabaseClient ? window.getSupabaseClient() : null;
     if (sb) {
       try {
-        const { data, error } = await sb
+        const queryPromise = sb
           .from('listings')
           .select('*')
           .eq('status', 'available')
           .order('created_at', { ascending: false });
 
-        if (!error && Array.isArray(data)) {
+        const timeoutPromise = new Promise((_, reject) =>
+          setTimeout(() => reject(new Error('Supabase fetch timeout')), 3500)
+        );
+
+        const res = await Promise.race([queryPromise, timeoutPromise]).catch(err => {
+          console.warn('Supabase fetch notice:', err);
+          return { data: null, error: err };
+        });
+
+        const data = res ? res.data : null;
+        const error = res ? res.error : null;
+
+        if (!error && Array.isArray(data) && data.length > 0) {
           cloudListings = data.map(normalizeListing).filter(Boolean);
+
+          const combined = [];
+          const seenIds = new Set();
+          localListings.forEach(item => {
+            if (!seenIds.has(item.id)) {
+              seenIds.add(item.id);
+              combined.push(item);
+            }
+          });
+          cloudListings.forEach(item => {
+            if (!seenIds.has(item.id)) {
+              seenIds.add(item.id);
+              combined.push(item);
+            }
+          });
+          DEFAULT_CAMPUS_ITEMS.forEach(item => {
+            if (!seenIds.has(item.id)) {
+              seenIds.add(item.id);
+              combined.push(item);
+            }
+          });
+          listings = combined;
+          renderListings();
+          updateCategoryCounts();
+          updateRealHeroStats();
         }
       } catch (err) {
         console.warn('Supabase query notice:', err);
       }
     }
-
-    // 3. Merge: Local user listings FIRST, then Cloud listings, then Default Seeds
-    const combined = [];
-    const seenIds = new Set();
-
-    // Priority 1: User's custom listings (created locally / offline)
-    localListings.forEach(item => {
-      if (!seenIds.has(item.id)) {
-        seenIds.add(item.id);
-        combined.push(item);
-      }
-    });
-
-    // Priority 2: Supabase listings from other campus peers
-    cloudListings.forEach(item => {
-      if (!seenIds.has(item.id)) {
-        seenIds.add(item.id);
-        combined.push(item);
-      }
-    });
-
-    // Priority 3: Default MANIT campus essentials
-    DEFAULT_CAMPUS_ITEMS.forEach(item => {
-      if (!seenIds.has(item.id)) {
-        seenIds.add(item.id);
-        combined.push(item);
-      }
-    });
-
-    listings = combined;
-
-    // 4. Update UI displays
-    setupSortButton();
-      renderListings();
-    updateCategoryCounts();
-    updateRealHeroStats();
 
     // 5. Connect real-time WebSocket listener if not already bound
     setupRealtimeListings();
@@ -335,11 +357,10 @@
   // -------------------------------------------------------------
   // SORT CONTROLLER
   // -------------------------------------------------------------
-  let currentSortMode = 'recommended'; // 'recommended' | 'price-asc' | 'price-desc'
-
   function setupSortButton() {
     const btn = document.getElementById('sortButton');
-    if (!btn) return;
+    if (!btn || btn._sortBound) return;
+    btn._sortBound = true;
 
     btn.addEventListener('click', () => {
       if (currentSortMode === 'recommended') {
