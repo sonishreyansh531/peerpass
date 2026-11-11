@@ -101,7 +101,7 @@
       applyTheme(saved);
     } else {
       // Default to dark mode for modern campus aesthetics
-      applyTheme('light');
+      applyTheme('dark');
     }
 
     // Bind click events on all theme toggles

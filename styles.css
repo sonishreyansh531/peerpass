@@ -7837,15 +7837,12 @@ html.mobile-dark #step1SubmitBtn,
 html.dark-mode #verifyOtpBtn,
 html.mobile-dark #verifyOtpBtn,
 html.dark-mode #submitStep2Btn,
+html:not(.dark-mode):not(.mobile-dark) #submitStep2Btn,
 html.mobile-dark #submitStep2Btn,
 html.dark-mode #signInSubmitBtn,
 html.mobile-dark #signInSubmitBtn,
 html.dark-mode #resetSubmitBtn,
 html.mobile-dark #resetSubmitBtn,
-html.dark-mode .list-fab,
-html.mobile-dark .list-fab,
-html.dark-mode #listItemButton,
-html.mobile-dark #listItemButton,
 html.dark-mode .primary-action,
 html.mobile-dark .primary-action,
 html.dark-mode .auth-cta,
@@ -7887,10 +7884,6 @@ html.dark-mode #signInSubmitBtn:hover,
 html.mobile-dark #signInSubmitBtn:hover,
 html.dark-mode #resetSubmitBtn:hover,
 html.mobile-dark #resetSubmitBtn:hover,
-html.dark-mode .list-fab:hover,
-html.mobile-dark .list-fab:hover,
-html.dark-mode #listItemButton:hover,
-html.mobile-dark #listItemButton:hover,
 html.dark-mode .primary-action:hover,
 html.mobile-dark .primary-action:hover,
 html.dark-mode .auth-cta:hover,
@@ -8422,17 +8415,22 @@ html:not(.dark-mode):not(.mobile-dark) .sort-select {
 }
 
 /* List FAB in Light Mode */
-html:not(.dark-mode):not(.mobile-dark) .list-fab {
-  background: #0F172A !important;
-  color: #FFFFFF !important;
-  border: 1px solid #0F172A !important;
-  box-shadow: 0 10px 30px rgba(15, 23, 42, 0.25) !important;
+html:not(.dark-mode):not(.mobile-dark) .list-fab,
+html:not(.dark-mode):not(.mobile-dark) #listItemButton {
+  background: #FFC900 !important;
+  color: #08090B !important;
+  border: 1px solid #E5B500 !important;
+  font-weight: 800 !important;
+  box-shadow: 0 10px 30px rgba(255, 201, 0, 0.4) !important;
 }
 
-html:not(.dark-mode):not(.mobile-dark) .list-fab:hover {
-  background: #1E293B !important;
-  transform: translateY(-2px) scale(1.02) !important;
-  box-shadow: 0 12px 35px rgba(15, 23, 42, 0.32) !important;
+html:not(.dark-mode):not(.mobile-dark) .list-fab:hover,
+html:not(.dark-mode):not(.mobile-dark) #listItemButton:hover {
+  background: #FFD21E !important;
+  color: #08090B !important;
+  border-color: #FFD21E !important;
+  transform: translateY(-2px) scale(1.03) !important;
+  box-shadow: 0 12px 35px rgba(255, 201, 0, 0.55) !important;
 }
 
 /* Modals & Dialogs in Light Mode */
@@ -8765,14 +8763,44 @@ html:not(.dark-mode):not(.mobile-dark) #btnConfirmCampus {
    PEERPASS CAMPUS UTILITY & UNIFIED CATEGORY LAYOUT ENHANCEMENTS
    ==================================================================== */
 
-/* Compact Hero: Immediately visible search & live grid */
+/* Sticky Pinned Navigation Bar (Never disappears on scroll) */
+.topbar {
+  position: fixed !important;
+  top: 0 !important;
+  left: 0 !important;
+  right: 0 !important;
+  width: 100% !important;
+  box-sizing: border-box !important;
+  z-index: 1000 !important;
+  gap: 16px !important;
+  padding: 0 max(calc((100vw - 1200px)/2 + 24px), 24px) !important;
+}
+
+body {
+  padding-top: 76px !important;
+}
+
+@media (max-width: 768px) {
+  .topbar {
+    padding: 0 16px !important;
+    height: 58px !important;
+  }
+  body {
+    padding-top: 58px !important;
+  }
+}
+
+/* Compact Hero: Perfectly Aligned 1200px Layout */
 .hero.hero-compact {
   min-height: auto !important;
-  padding: 36px max(calc((100vw - 1200px)/2), 24px) 24px !important;
+  width: 100% !important;
+  box-sizing: border-box !important;
+  padding: 36px max(calc((100vw - 1200px)/2 + 24px), 24px) 24px !important;
 }
 
 .hero.hero-compact .hero-copy {
-  max-width: 760px;
+  max-width: 100% !important;
+  width: 100% !important;
 }
 
 .hero.hero-compact h1 {
@@ -8789,6 +8817,7 @@ html:not(.dark-mode):not(.mobile-dark) #btnConfirmCampus {
   color: var(--muted) !important;
   line-height: 1.5 !important;
   margin: 0 0 22px !important;
+  max-width: 620px !important;
 }
 
 .hero.hero-compact .searchbar {
@@ -8796,12 +8825,14 @@ html:not(.dark-mode):not(.mobile-dark) #btnConfirmCampus {
   margin: 0 !important;
 }
 
-/* Full Width Market Layout with Single Category Bar */
+/* Full Width Market Layout with Unified Alignment */
 .market-layout {
-  max-width: 1200px !important;
-  margin: 0 auto !important;
+  width: 100% !important;
+  max-width: 100% !important;
+  margin: 0 !important;
   display: block !important;
-  padding: 24px max(calc((100vw - 1200px)/2), 24px) 48px !important;
+  box-sizing: border-box !important;
+  padding: 12px max(calc((100vw - 1200px)/2 + 24px), 24px) 48px !important;
   background: transparent !important;
 }
 
@@ -8882,13 +8913,13 @@ html:not(.dark-mode):not(.mobile-dark) #btnConfirmCampus {
 .footer-full {
   background: var(--surface) !important;
   border-top: 1px solid var(--line) !important;
-  padding: 36px max(calc((100vw - 1200px)/2), 24px) 30px !important;
+  padding: 36px max(calc((100vw - 1200px)/2 + 24px), 24px) 30px !important;
   margin-top: 50px !important;
 }
 
 .footer-minimal-container {
-  max-width: 1200px;
-  margin: 0 auto;
+  max-width: 100%;
+  margin: 0;
 }
 
 .footer-main-row {
@@ -8963,7 +8994,7 @@ html:not(.dark-mode):not(.mobile-dark) #btnConfirmCampus {
     margin-bottom: 16px !important;
   }
   .market-layout {
-    padding: 16px 14px 36px !important;
+    padding: 16px 16px 36px !important;
   }
   .footer-full {
     padding: 28px 16px 24px !important;
@@ -8992,22 +9023,45 @@ html:not(.dark-mode):not(.mobile-dark) #btnConfirmCampus {
    ==================================================================== */
 
 /* 1. Golden Yellow Highlights for Primary Action Elements */
-.list-fab, #listItemButton {
+.list-fab,
+#listItemButton,
+html.dark-mode .list-fab,
+html.dark-mode #listItemButton,
+html.mobile-dark .list-fab,
+html.mobile-dark #listItemButton,
+html:not(.dark-mode):not(.mobile-dark) .list-fab,
+html:not(.dark-mode):not(.mobile-dark) #listItemButton {
   background: #FFC900 !important;
   color: #08090B !important;
   border: 1px solid #E5B500 !important;
   font-weight: 800 !important;
-  box-shadow: 0 8px 26px rgba(255, 201, 0, 0.42), 0 2px 6px rgba(0, 0, 0, 0.08) !important;
+  box-shadow: 0 8px 26px rgba(255, 201, 0, 0.45), 0 2px 6px rgba(0, 0, 0, 0.2) !important;
   transition: all 0.22s cubic-bezier(0.16, 1, 0.3, 1) !important;
 }
 
-.list-fab:hover, #listItemButton:hover {
+.list-fab:hover,
+#listItemButton:hover,
+html.dark-mode .list-fab:hover,
+html.dark-mode #listItemButton:hover,
+html.mobile-dark .list-fab:hover,
+html.mobile-dark #listItemButton:hover,
+html:not(.dark-mode):not(.mobile-dark) .list-fab:hover,
+html:not(.dark-mode):not(.mobile-dark) #listItemButton:hover {
   background: #FFD21E !important;
-  box-shadow: 0 12px 32px rgba(255, 201, 0, 0.58), 0 4px 10px rgba(0, 0, 0, 0.12) !important;
-  transform: translateY(-3px) scale(1.02) !important;
+  color: #08090B !important;
+  border-color: #FFD21E !important;
+  box-shadow: 0 12px 34px rgba(255, 201, 0, 0.6), 0 4px 12px rgba(0, 0, 0, 0.25) !important;
+  transform: translateY(-3px) scale(1.03) !important;
 }
 
-.list-fab svg, #listItemButton svg {
+.list-fab svg,
+#listItemButton svg,
+html.dark-mode .list-fab svg,
+html.dark-mode #listItemButton svg,
+html.mobile-dark .list-fab svg,
+html.mobile-dark #listItemButton svg,
+html:not(.dark-mode):not(.mobile-dark) .list-fab svg,
+html:not(.dark-mode):not(.mobile-dark) #listItemButton svg {
   stroke: #08090B !important;
 }
 
