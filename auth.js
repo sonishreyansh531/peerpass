@@ -173,8 +173,9 @@
   // -------------------------------------------------------------
   // 2. MODAL CONTROLS & DIALOG WRAPPER
   // -------------------------------------------------------------
-  function openDialog(html) {
+  function openDialog(html, isMandatory = false) {
     if (!dialog || !content) return;
+    dialog._isMandatory = Boolean(isMandatory);
     content.innerHTML = html;
     dialog.classList.add('is-auth-mode');
     if (!dialog.open) {
@@ -182,12 +183,15 @@
     }
     // Bind all close buttons inside the active auth card
     content.querySelectorAll('[data-auth-close], .dialog-close').forEach(btn => {
-      btn.addEventListener('click', closeDialog);
+      btn.addEventListener('click', () => {
+        if (!dialog._isMandatory) closeDialog();
+      });
     });
   }
 
   function closeDialog() {
     if (!dialog) return;
+    if (dialog._isMandatory) return; // Strictly block dismissal while mandatory details pending!
     dialog.close();
     dialog.classList.remove('is-auth-mode');
     clearInterval(otpTimerInterval);
@@ -196,11 +200,20 @@
   // Bind dialog close button
   const dialogCloseBtn = document.getElementById('dialogClose');
   if (dialogCloseBtn) {
-    dialogCloseBtn.addEventListener('click', closeDialog);
+    dialogCloseBtn.addEventListener('click', () => {
+      if (!dialog?._isMandatory) closeDialog();
+    });
   }
   if (dialog) {
     dialog.addEventListener('click', e => {
-      if (e.target === dialog) closeDialog();
+      if (e.target === dialog) {
+        if (!dialog._isMandatory) closeDialog();
+      }
+    });
+    dialog.addEventListener('cancel', e => {
+      if (dialog._isMandatory) {
+        e.preventDefault(); // Prevent Escape key from bypassing mandatory profile setup!
+      }
     });
   }
 
@@ -218,7 +231,7 @@
         <button type="button" class="dialog-close" data-auth-close aria-label="Close modal"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg></button>
 
         <div style="text-align: center; margin-bottom: 18px;">
-          <div style="display: inline-flex; align-items: center; gap: 6px; padding: 4px 12px; background: rgba(245, 243, 239, 0.08); border: 1px solid rgba(245, 243, 239, 0.2); border-radius: 999px; font-size: 11px; font-weight: 700; color: #F5F3EF; margin-bottom: 10px;">
+          <div class="auth-campus-badge" style="display: inline-flex; align-items: center; gap: 6px; padding: 4px 12px; background: rgba(245, 243, 239, 0.08); border: 1px solid rgba(245, 243, 239, 0.2); border-radius: 999px; font-size: 11px; font-weight: 700; color: #F5F3EF; margin-bottom: 10px;">
             <span>MANIT BHOPAL CAMPUS</span>
             <span style="opacity: 0.6;">·</span>
             <span>SECURE ACCESS</span>
@@ -229,10 +242,10 @@
 
         <!-- Mode Switcher: Sign In vs Create Account -->
         <div class="auth-mode-toggle" style="display: flex; gap: 6px; background: rgba(0, 0, 0, 0.25); padding: 4px; border-radius: 12px; margin-bottom: 18px;">
-          <button type="button" id="tabSignIn" style="flex: 1; padding: 10px; border: none; border-radius: 8px; font-weight: 700; font-size: 13px; background: transparent; color: var(--muted); cursor: pointer; transition: all 0.2s;">
+          <button type="button" id="tabSignIn" class="auth-mode-tab" style="flex: 1; padding: 10px; border: none; border-radius: 8px; font-weight: 700; font-size: 13px; background: transparent; color: var(--muted); cursor: pointer; transition: all 0.2s;">
             Sign In
           </button>
-          <button type="button" id="tabSignUp" style="flex: 1; padding: 10px; border: none; border-radius: 8px; font-weight: 800; font-size: 13px; background: #F5F3EF; color: #08090B; cursor: pointer; box-shadow: 0 4px 14px rgba(245, 243, 239, 0.25);">
+          <button type="button" id="tabSignUp" class="auth-mode-tab active" style="flex: 1; padding: 10px; border: none; border-radius: 8px; font-weight: 800; font-size: 13px; background: #F5F3EF; color: #08090B; cursor: pointer; box-shadow: 0 4px 14px rgba(245, 243, 239, 0.25);">
             Create Account
           </button>
         </div>
@@ -273,7 +286,7 @@
               >
             </div>
             <div style="margin-top: 8px;">
-              <button type="button" id="chipAddDomain" style="background: rgba(245, 243, 239, 0.08); border: 1px solid rgba(245, 243, 239, 0.25); color: #F5F3EF; font-size: 11px; font-weight: 700; padding: 4px 10px; border-radius: 6px; cursor: pointer; transition: background 0.2s;">
+              <button type="button" id="chipAddDomain" class="domain-quick-chip-btn" style="background: rgba(245, 243, 239, 0.08); border: 1px solid rgba(245, 243, 239, 0.25); color: #F5F3EF; font-size: 11px; font-weight: 700; padding: 4px 10px; border-radius: 6px; cursor: pointer; transition: background 0.2s;">
                 + Add @stu.manit.ac.in
               </button>
             </div>
@@ -291,7 +304,7 @@
 
         <div style="margin-top: 18px; text-align: center; font-size: 12px; color: var(--muted);">
           Already have an account? 
-          <a href="#" id="linkSwitchToSignIn" style="color: #F5F3EF; font-weight: 700; text-decoration: underline;">Sign in here</a>
+          <a href="#" id="linkSwitchToSignIn" class="auth-link-highlight" style="color: #F5F3EF; font-weight: 700; text-decoration: underline;">Sign in here</a>
         </div>
       </div>
     `;
@@ -637,22 +650,33 @@
    */
   function renderSignUpStep2(email, sessionMeta = {}) {
     clearInterval(otpTimerInterval);
+    const isMandatory = sessionMeta.isMandatory !== false;
 
     const html = `
       <div class="auth-card" style="padding: 24px 20px; max-height: 88vh; overflow-y: auto; position: relative;">
-        <!-- Top-Right Close Button -->
-        <button type="button" class="dialog-close" data-auth-close aria-label="Close modal"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg></button>
+        <!-- Top-Right Close Button (Hidden if mandatory setup) -->
+        ${!isMandatory ? `
+          <button type="button" class="dialog-close" data-auth-close aria-label="Close modal"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg></button>
+        ` : ''}
 
         <div style="text-align: center; margin-bottom: 16px;">
-          <div style="display: inline-flex; align-items: center; gap: 6px; padding: 4px 12px; background: rgba(34, 197, 94, 0.12); border: 1px solid rgba(34, 197, 94, 0.3); border-radius: 999px; font-size: 11px; font-weight: 700; color: #22c55e; margin-bottom: 10px;">
+          <div style="display: inline-flex; align-items: center; gap: 6px; padding: 4px 12px; background: rgba(34, 197, 94, 0.12); border: 1px solid rgba(34, 197, 94, 0.3); border-radius: 999px; font-size: 11px; font-weight: 700; color: #16a34a; margin-bottom: 10px;">
             <span>EMAIL VERIFIED: ${esc(email)}</span>
           </div>
           <h2 style="font-size: 21px; font-weight: 800; margin: 0 0 6px; color: var(--ink);">Complete Student Profile</h2>
-          <p style="font-size: 12.5px; color: var(--muted); margin: 0;">Step 2 of 2: Set up your verified MANIT identity & create your password.</p>
+          <p style="font-size: 12.5px; color: var(--muted); margin: 0;">Step 2 of 2: Set up your verified MANIT identity &amp; create your password.</p>
         </div>
 
         <!-- Inline Alert Message Box -->
         <div id="authAlertBox" style="display: none;"></div>
+
+        <!-- Official College Verification Notice -->
+        <div class="student-details-verification-notice" style="margin-bottom: 16px; padding: 12px 14px; background: rgba(255, 201, 0, 0.12); border: 1px solid rgba(255, 201, 0, 0.38); border-radius: 10px; display: flex; align-items: flex-start; gap: 10px;">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#FFC900" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" style="flex-shrink: 0; margin-top: 1px;"><circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="12"/><line x1="12" y1="16" x2="12.01" y2="16"/></svg>
+          <div style="font-size: 12px; line-height: 1.45; color: var(--ink); font-weight: 600;">
+            Please enter valid and verified information, as your details will be matched with official college data.
+          </div>
+        </div>
 
         <form id="signUpStep2Form">
           <!-- Full Name -->
@@ -694,21 +718,21 @@
               required
             >
               <option value="" disabled selected>Select your engineering branch</option>
-              <option value="Computer Science & Engineering">Computer Science & Engineering (CSE)</option>
-              <option value="Electronics & Communication">Electronics & Communication (ECE)</option>
+              <option value="Computer Science & Engineering">Computer Science &amp; Engineering (CSE)</option>
+              <option value="Electronics & Communication">Electronics &amp; Communication (ECE)</option>
               <option value="Electrical Engineering">Electrical Engineering (EE)</option>
               <option value="Mechanical Engineering">Mechanical Engineering (ME)</option>
               <option value="Civil Engineering">Civil Engineering (CE)</option>
               <option value="Chemical Engineering">Chemical Engineering (CHE)</option>
-              <option value="Materials & Metallurgical">Materials & Metallurgical (MSME)</option>
-              <option value="Architecture & Planning">Architecture & Planning (B.Arch / B.Plan)</option>
-              <option value="Mathematics & Data Science">Mathematics & Data Science</option>
-              <option value="Energy & AI">Energy & Artificial Intelligence</option>
+              <option value="Materials & Metallurgical">Materials &amp; Metallurgical (MSME)</option>
+              <option value="Architecture & Planning">Architecture &amp; Planning (B.Arch / B.Plan)</option>
+              <option value="Mathematics & Data Science">Mathematics &amp; Data Science</option>
+              <option value="Energy & AI">Energy &amp; Artificial Intelligence</option>
               <option value="Management Studies">Management Studies (MBA / Other)</option>
             </select>
           </div>
 
-          <!-- Year of Study -->
+          <!-- Year of Study (Standardized Non-US Labels) -->
           <div style="margin-bottom: 14px;">
             <label for="profYear" style="display: block; font-size: 12px; font-weight: 700; margin-bottom: 5px; color: var(--ink);">
               Year of Study *
@@ -718,12 +742,12 @@
               class="auth-select"
               required
             >
-              <option value="1">1st Year (Freshman)</option>
-              <option value="2">2nd Year (Sophomore)</option>
-              <option value="3" selected>3rd Year (Junior)</option>
-              <option value="4">4th Year (Senior)</option>
-              <option value="5">5th Year (Architecture / Dual Degree)</option>
-              <option value="6">Post Graduate / M.Tech / PhD</option>
+              <option value="1">1st Year</option>
+              <option value="2">2nd Year</option>
+              <option value="3" selected>3rd Year</option>
+              <option value="4">4th Year</option>
+              <option value="5">5th Year</option>
+              <option value="Senior Program (MBA/PhD)">Senior Program (MBA/PhD)</option>
             </select>
           </div>
 
@@ -764,6 +788,9 @@
                 placeholder="e.g. 214" 
                 required
               >
+              <div style="font-size: 10.5px; line-height: 1.35; color: var(--muted); margin-top: 5px; font-weight: 500;">
+                Confidential: Your room number is stored for verification only and is never publicly visible.
+              </div>
             </div>
           </div>
 
@@ -797,14 +824,14 @@
             id="submitStep2Btn" 
             style="width: 100%; padding: 13px; background: #F5F3EF; border: 1px solid #F5F3EF; border-radius: 10px; color: #08090B; font-size: 14px; font-weight: 800; cursor: pointer; box-shadow: 0 4px 18px rgba(245, 243, 239, 0.25); display: flex; align-items: center; justify-content: center; gap: 8px;"
           >
-            <span>Complete Setup & Enter Hub</span>
-            <div style="display:inline-flex; align-items:center; justify-content:center; width:44px; height:44px; border-radius:50%; background:rgba(34,197,94,0.12); color:#22c55e; margin:0 auto 10px;"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><polyline points="16 10 11 15 8 12"/></svg></div>
+            <span>Complete Setup &amp; Enter Hub</span>
+            <div style="display:inline-flex; align-items:center; justify-content:center; width:22px; height:22px; border-radius:50%; background:rgba(34,197,94,0.15); color:#16a34a; margin-left:6px;"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg></div>
           </button>
         </form>
       </div>
     `;
 
-    openDialog(html);
+    openDialog(html, isMandatory);
 
     const form = document.getElementById('signUpStep2Form');
     const submitBtn = document.getElementById('submitStep2Btn');
@@ -826,7 +853,8 @@
       const fullName = document.getElementById('profFullName')?.value.trim();
       const scholarNo = document.getElementById('profScholarNo')?.value.trim();
       const branch = document.getElementById('profBranch')?.value;
-      const year = parseInt(document.getElementById('profYear')?.value) || 1;
+      const rawYear = document.getElementById('profYear')?.value || '1';
+      const year = isNaN(Number(rawYear)) ? rawYear : Number(rawYear);
       const hostel = document.getElementById('profHostel')?.value;
       const room = document.getElementById('profRoom')?.value.trim();
       const password = pwdInput?.value;
@@ -901,6 +929,7 @@
         } catch (e) {}
 
         setButtonLoading(submitBtn, null);
+        if (dialog) dialog._isMandatory = false;
         closeDialog();
 
         // Broadcast successful auth event to marketplace and hub
@@ -941,7 +970,7 @@
         <button type="button" class="dialog-close" data-auth-close aria-label="Close modal"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg></button>
 
         <div style="text-align: center; margin-bottom: 18px;">
-          <div style="display: inline-flex; align-items: center; gap: 6px; padding: 4px 12px; background: rgba(245, 243, 239, 0.08); border: 1px solid rgba(245, 243, 239, 0.2); border-radius: 999px; font-size: 11px; font-weight: 700; color: #F5F3EF; margin-bottom: 10px;">
+          <div class="auth-campus-badge" style="display: inline-flex; align-items: center; gap: 6px; padding: 4px 12px; background: rgba(245, 243, 239, 0.08); border: 1px solid rgba(245, 243, 239, 0.2); border-radius: 999px; font-size: 11px; font-weight: 700; color: #F5F3EF; margin-bottom: 10px;">
             <span>MANIT BHOPAL CAMPUS</span>
             <span style="opacity: 0.6;">·</span>
             <span>SECURE ACCESS</span>
@@ -952,10 +981,10 @@
 
         <!-- Mode Switcher -->
         <div class="auth-mode-toggle" style="display: flex; gap: 6px; background: rgba(0, 0, 0, 0.25); padding: 4px; border-radius: 12px; margin-bottom: 18px;">
-          <button type="button" id="tabSignIn" style="flex: 1; padding: 10px; border: none; border-radius: 8px; font-weight: 800; font-size: 13px; background: #F5F3EF; color: #08090B; cursor: pointer; box-shadow: 0 4px 14px rgba(245, 243, 239, 0.25);">
+          <button type="button" id="tabSignIn" class="auth-mode-tab active" style="flex: 1; padding: 10px; border: none; border-radius: 8px; font-weight: 800; font-size: 13px; background: #F5F3EF; color: #08090B; cursor: pointer; box-shadow: 0 4px 14px rgba(245, 243, 239, 0.25);">
             Sign In
           </button>
-          <button type="button" id="tabSignUp" style="flex: 1; padding: 10px; border: none; border-radius: 8px; font-weight: 700; font-size: 13px; background: transparent; color: var(--muted); cursor: pointer; transition: all 0.2s;">
+          <button type="button" id="tabSignUp" class="auth-mode-tab" style="flex: 1; padding: 10px; border: none; border-radius: 8px; font-weight: 700; font-size: 13px; background: transparent; color: var(--muted); cursor: pointer; transition: all 0.2s;">
             Create Account
           </button>
         </div>
@@ -964,20 +993,30 @@
         <div id="authAlertBox" style="display: none;"></div>
 
         <form id="signInForm" autocomplete="on">
-          <!-- Student Email -->
+          <!-- Student Email with @stu.manit.ac.in Option & Quick Fill -->
           <div style="margin-bottom: 14px;">
-            <label for="loginEmail" style="display: block; font-size: 12.5px; font-weight: 700; margin-bottom: 5px; color: var(--ink);">
-              College Student Email
-            </label>
-            <input 
-              type="email" 
-              id="loginEmail" 
-              class="auth-input no-icon"
-              placeholder="211112045@stu.manit.ac.in" 
-              required
-              autocomplete="email"
-              style="text-transform: lowercase !important;"
-            >
+            <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 6px;">
+              <label for="loginEmail" style="font-size: 12.5px; font-weight: 700; color: var(--ink);">
+                College Student Email
+              </label>
+              <span style="font-size: 11px; color: #FFC900; font-weight: 600;">Official @stu.manit.ac.in</span>
+            </div>
+            <div style="position: relative;">
+              <input 
+                type="email" 
+                id="loginEmail" 
+                class="auth-input no-icon"
+                placeholder="211112045@stu.manit.ac.in" 
+                required
+                autocomplete="email"
+                style="text-transform: lowercase !important;"
+              >
+            </div>
+            <div style="margin-top: 8px;">
+              <button type="button" id="chipAddDomainLogin" class="domain-quick-chip-btn" style="background: rgba(245, 243, 239, 0.08); border: 1px solid rgba(245, 243, 239, 0.25); color: #F5F3EF; font-size: 11px; font-weight: 700; padding: 4px 10px; border-radius: 6px; cursor: pointer; transition: background 0.2s;">
+                + Add @stu.manit.ac.in
+              </button>
+            </div>
           </div>
 
           <!-- Password -->
@@ -986,7 +1025,7 @@
               <label for="loginPassword" style="font-size: 12.5px; font-weight: 700; color: var(--ink);">
                 Password
               </label>
-              <a href="#" id="linkForgotPassword" style="font-size: 11.5px; color: var(--ink); font-weight: 600; text-decoration: underline;">Forgot password?</a>
+              <a href="#" id="linkForgotPassword" class="auth-link-highlight" style="font-size: 11.5px; color: var(--ink); font-weight: 600; text-decoration: underline;">Forgot password?</a>
             </div>
             <div style="position: relative;">
               <input 
@@ -1017,14 +1056,14 @@
 
         <!-- Alternative 1-Click OTP Login -->
         <div style="margin-top: 14px; text-align: center;">
-          <button type="button" id="btnQuickOtpSignIn" style="background: none; border: none; color: var(--ink); font-size: 12px; font-weight: 600; cursor: pointer; text-decoration: underline;">
+          <button type="button" id="btnQuickOtpSignIn" class="auth-secondary-link" style="background: none; border: none; color: var(--ink); font-size: 12px; font-weight: 600; cursor: pointer; text-decoration: underline;">
             Or sign in using 1-Click Email OTP code
           </button>
         </div>
 
         <div style="margin-top: 18px; text-align: center; font-size: 12px; color: var(--muted);">
           Don't have an account? 
-          <a href="#" id="linkSwitchToSignUp" style="color: #F5F3EF; font-weight: 700; text-decoration: underline;">Create verified account</a>
+          <a href="#" id="linkSwitchToSignUp" class="auth-link-highlight" style="color: #F5F3EF; font-weight: 700; text-decoration: underline;">Create verified account</a>
         </div>
       </div>
     `;
@@ -1032,6 +1071,7 @@
     openDialog(html);
 
     const emailInput = document.getElementById('loginEmail');
+    const chipDomainBtn = document.getElementById('chipAddDomainLogin');
     const pwdInput = document.getElementById('loginPassword');
     const form = document.getElementById('signInForm');
     const submitBtn = document.getElementById('signInSubmitBtn');
@@ -1043,6 +1083,22 @@
       const end = e.target.selectionEnd;
       e.target.value = e.target.value.toLowerCase();
       e.target.setSelectionRange(start, end);
+    });
+
+    // Domain helper chip (replicated from Create Account)
+    chipDomainBtn?.addEventListener('click', () => {
+      if (!emailInput) return;
+      let val = cleanEmail(emailInput.value);
+      if (!val) {
+        emailInput.value = `@${MANIT_DOMAIN}`;
+        emailInput.focus();
+        emailInput.setSelectionRange(0, 0);
+      } else if (!val.includes('@')) {
+        emailInput.value = `${val}@${MANIT_DOMAIN}`;
+      } else if (!val.endsWith(`@${MANIT_DOMAIN}`)) {
+        const username = val.split('@')[0];
+        emailInput.value = `${username}@${MANIT_DOMAIN}`;
+      }
     });
 
     // Eye toggle
@@ -1066,7 +1122,7 @@
       }
 
       if (!isManitEmail(email)) {
-        renderInlineAlert('PeerPass is exclusive to MANIT students. Please use your official @stu.manit.ac.in email address.');
+        renderInlineAlert(`Access restricted to MANIT students. Email must end with @${MANIT_DOMAIN}`);
         return;
       }
 
@@ -1078,7 +1134,25 @@
           // Preview login
           setTimeout(() => {
             setButtonLoading(submitBtn, null);
-            handleSuccessfulLogin({ id: 'local_' + Date.now(), email }, { full_name: email.split('@')[0], manit_email: email });
+            let existingProfile = null;
+            try {
+              const stored = localStorage.getItem(STORAGE_PROFILE_KEY);
+              if (stored) existingProfile = JSON.parse(stored);
+            } catch (e) {}
+
+            const mockUser = { id: 'local_' + Date.now(), email };
+            const isProfileComplete = existingProfile &&
+              (existingProfile.scholar_number || existingProfile.student_id) &&
+              existingProfile.branch &&
+              existingProfile.hostel;
+
+            if (!isProfileComplete) {
+              currentUser = mockUser;
+              renderSignUpStep2(email, { user: mockUser, isMandatory: true });
+              return;
+            }
+
+            handleSuccessfulLogin(mockUser, existingProfile);
           }, 600);
           return;
         }
@@ -1098,12 +1172,15 @@
             profile = pData;
           } catch (pErr) {}
 
-          if (!profile) {
-            profile = {
-              full_name: data.user.email.split('@')[0],
-              manit_email: data.user.email,
-              verification_status: 'verified'
-            };
+          const isProfileComplete = profile &&
+            (profile.scholar_number || profile.student_id) &&
+            profile.branch &&
+            profile.hostel;
+
+          if (!isProfileComplete) {
+            currentUser = data.user;
+            renderSignUpStep2(data.user.email, { user: data.user, isMandatory: true });
+            return;
           }
 
           handleSuccessfulLogin(data.user, profile);
@@ -1284,6 +1361,27 @@
   }
 
   /**
+   * Helper: Formats academic study year cleanly without US terminology.
+   * Enforces standard year labels: 1st Year, 2nd Year, 3rd Year, 4th Year, 5th Year, Senior Program (MBA/PhD).
+   */
+  function formatStudyYearLabel(val) {
+    if (!val) return 'Student';
+    const str = String(val).trim();
+    if (str === '1' || str.toLowerCase().includes('1st')) return '1st Year';
+    if (str === '2' || str.toLowerCase().includes('2nd')) return '2nd Year';
+    if (str === '3' || str.toLowerCase().includes('3rd')) return '3rd Year';
+    if (str === '4' || str.toLowerCase().includes('4th')) return '4th Year';
+    if (str === '5' || str.toLowerCase().includes('5th')) return '5th Year';
+    if (str.toLowerCase().includes('mba') || str.toLowerCase().includes('phd') || str.toLowerCase().includes('senior') || str.toLowerCase().includes('post') || str === '6') {
+      return 'Senior Program (MBA/PhD)';
+    }
+    return str.replace(/freshman/gi, '1st Year')
+              .replace(/sophomore/gi, '2nd Year')
+              .replace(/junior/gi, '3rd Year')
+              .replace(/senior(?!\s*program)/gi, '4th Year');
+  }
+
+  /**
    * Opens the account profile dialog for signed-in students.
    * Features a clean, prominent close button at top-right and bottom.
    */
@@ -1298,7 +1396,7 @@
     const name = esc(rawName);
     const scholar = esc(prof.scholar_number || prof.student_id || 'MANIT Peer');
     const branch = esc(prof.branch || 'Engineering Department');
-    const year = esc(prof.study_year ? `${prof.study_year} Year` : 'Student');
+    const year = esc(formatStudyYearLabel(prof.study_year));
     const hostel = esc(prof.hostel || 'MANIT Campus');
     const displayEmail = esc(currentUser.email || prof.manit_email || '');
 
@@ -1312,12 +1410,12 @@
             ${rawName[0]?.toUpperCase() || 'S'}
           </div>
           <h2 style="font-size: 20px; font-weight: 800; margin: 0 0 4px; color: var(--ink);">${name}</h2>
-          <div style="display: inline-flex; align-items: center; gap: 4px; padding: 3px 10px; background: rgba(34, 197, 94, 0.12); border: 1px solid rgba(34, 197, 94, 0.3); border-radius: 999px; font-size: 11px; font-weight: 700; color: #22c55e;">
+          <div style="display: inline-flex; align-items: center; gap: 4px; padding: 3px 10px; background: rgba(34, 197, 94, 0.12); border: 1px solid rgba(34, 197, 94, 0.3); border-radius: 999px; font-size: 11px; font-weight: 700; color: #16a34a;">
             <span>VERIFIED MANIT PEER</span>
           </div>
         </div>
 
-        <div style="background: rgba(0, 0, 0, 0.25); border: 1px solid rgba(255, 255, 255, 0.08); border-radius: 14px; padding: 14px; margin-bottom: 20px;">
+        <div class="auth-profile-details-box" style="background: rgba(0, 0, 0, 0.25); border: 1px solid rgba(255, 255, 255, 0.08); border-radius: 14px; padding: 14px; margin-bottom: 20px;">
           <div style="display: flex; justify-content: space-between; padding: 8px 0; border-bottom: 1px solid rgba(255, 255, 255, 0.06); font-size: 12.5px;">
             <span style="color: var(--muted);">Scholar No:</span>
             <span style="font-weight: 700; color: var(--ink);">${scholar}</span>
@@ -1356,15 +1454,15 @@
       </div>
     `;
 
-    openDialog(html);
+    openDialog(html, false);
 
     // Bind Close Buttons
     document.getElementById('profileCloseBtnTop')?.addEventListener('click', closeDialog);
     document.getElementById('profileCloseBtnBottom')?.addEventListener('click', closeDialog);
 
-    // Edit profile opens Step 2
+    // Edit profile opens Step 2 (non-mandatory edit mode)
     document.getElementById('btnEditProfile')?.addEventListener('click', () => {
-      renderSignUpStep2(currentUser.email, { user: currentUser });
+      renderSignUpStep2(currentUser.email, { user: currentUser, isMandatory: false });
     });
 
     // Sign out
@@ -1535,6 +1633,16 @@
     });
   }
 
+  function hasCompleteStudentProfile(prof) {
+    return Boolean(
+      prof &&
+      prof.full_name &&
+      (prof.scholar_number || prof.student_id) &&
+      prof.branch &&
+      prof.hostel
+    );
+  }
+
   // -------------------------------------------------------------
   // 10. SESSION RESTORATION ON LOAD
   // -------------------------------------------------------------
@@ -1568,6 +1676,12 @@
           window.dispatchEvent(new CustomEvent('peerpass:auth-state-changed', {
             detail: { user: currentUser, profile: currentProfile }
           }));
+
+          // Mandatory post-verification check: Block access if student details incomplete
+          if (!hasCompleteStudentProfile(currentProfile)) {
+            renderSignUpStep2(session.user.email, { user: session.user, isMandatory: true });
+            return;
+          }
         }
 
         // Listen for Supabase session changes
@@ -1579,6 +1693,10 @@
               if (pData) currentProfile = pData;
             } catch (err) {}
             updateAccountButtonUI();
+
+            if (!hasCompleteStudentProfile(currentProfile)) {
+              renderSignUpStep2(session.user.email, { user: session.user, isMandatory: true });
+            }
           } else if (event === 'SIGNED_OUT') {
             currentUser = null;
             currentProfile = null;
@@ -1588,6 +1706,9 @@
       } catch (err) {
         console.warn('Session restoration notice:', err);
       }
+    } else if (currentUser && !hasCompleteStudentProfile(currentProfile)) {
+      // Local / preview mode mandatory route guard
+      renderSignUpStep2(currentUser.email || '', { user: currentUser, isMandatory: true });
     }
   }
 
@@ -1598,7 +1719,11 @@
   window.peerPassGetCurrentProfile = () => currentProfile;
   window.peerPassOpenAuth = (mode = 'signup') => {
     if (currentUser) {
-      openAccountModal();
+      if (!hasCompleteStudentProfile(currentProfile)) {
+        renderSignUpStep2(currentUser.email, { user: currentUser, isMandatory: true });
+      } else {
+        openAccountModal();
+      }
     } else if (mode === 'signin') {
       renderSignInScreen();
     } else {
@@ -1606,7 +1731,13 @@
     }
   };
   window.peerPassRequireAuth = callback => {
-    if (currentUser) return callback();
+    if (currentUser) {
+      if (!hasCompleteStudentProfile(currentProfile)) {
+        renderSignUpStep2(currentUser.email, { user: currentUser, isMandatory: true });
+        return;
+      }
+      return callback();
+    }
     afterLoginCallback = callback;
     renderSignUpStep1();
   };

@@ -8,14 +8,14 @@
     --paper: #F8FAFC;
     --bg-main: #F8FAFC;
     --surface: #FFFFFF;
-    --line: #E2E8F0;
-    --surface-border: #E2E8F0;
+    --line: #CBD5E1;
+    --surface-border: #CBD5E1;
 
-    /* 30% Text & UI: Deep Slate Black */
-    --ink: #0F172A;
-    --text-main: #0F172A;
-    --muted: #64748B;
-    --text-muted: #64748B;
+    /* 30% Text & UI: Midnight Black & Slate Grey */
+    --ink: #08090B;
+    --text-main: #08090B;
+    --muted: #475569;
+    --text-muted: #475569;
 
     /* 10% Accent: Rich Burnt Orange */
     --green: #0F172A;
@@ -148,7 +148,7 @@ html.mobile-dark .campus-select small {
 
 html.dark-mode .searchbar,
 html.mobile-dark .searchbar {
-    background: #101216;
+    background: #08090B !important;
     border-color: #1F2229;
     box-shadow: 0 6px 18px rgba(0, 0, 0, 0.5);
 }
@@ -9350,3 +9350,147 @@ html:not(.dark-mode):not(.mobile-dark) .card-3d-tilt:hover {
   outline-offset: -1px !important;
   box-shadow: 0 14px 30px rgba(15, 23, 42, 0.08), 0 0 0 2.5px rgba(255, 201, 0, 0.38) !important;
 }
+
+/* ====================================================================
+   SETTINGS MENU COMPONENT - THEME & READABILITY STYLING
+   ==================================================================== */
+.settings-modal-wrap {
+  padding: 22px 20px;
+  max-height: 88vh;
+  overflow-y: auto;
+  position: relative;
+}
+
+.settings-section-card {
+  border-radius: 12px;
+  padding: 14px;
+  margin-bottom: 14px;
+  transition: all 0.2s ease;
+}
+
+.settings-section-title {
+  font-size: 12px;
+  font-weight: 800;
+  text-transform: uppercase;
+  letter-spacing: 0.5px;
+  margin-bottom: 8px;
+}
+
+.settings-theme-btn {
+  padding: 6px 14px;
+  border-radius: 8px;
+  font-weight: 800;
+  font-size: 12px;
+  cursor: pointer;
+  transition: all 0.18s ease;
+}
+
+/* Settings in Dark Mode (Preserved) */
+html.dark-mode .settings-section-card,
+html.mobile-dark .settings-section-card {
+  background: rgba(0, 0, 0, 0.28);
+  border: 1px solid rgba(255, 255, 255, 0.08);
+}
+
+html.dark-mode .settings-section-title,
+html.mobile-dark .settings-section-title {
+  color: #F5F3EF;
+}
+
+html.dark-mode .settings-theme-btn,
+html.mobile-dark .settings-theme-btn {
+  background: rgba(245, 243, 239, 0.08);
+  border: 1px solid rgba(245, 243, 239, 0.25);
+  color: #F5F3EF;
+}
+
+/* Settings in Light Mode (High Contrast Readability) */
+html:not(.dark-mode):not(.mobile-dark) .settings-section-card {
+  background: #F8FAFC !important;
+  border: 1.5px solid #CBD5E1 !important;
+}
+
+html:not(.dark-mode):not(.mobile-dark) .settings-section-title {
+  color: #08090B !important;
+}
+
+html:not(.dark-mode):not(.mobile-dark) .settings-item-title {
+  color: #08090B !important;
+}
+
+html:not(.dark-mode):not(.mobile-dark) .settings-item-desc {
+  color: #475569 !important;
+}
+
+html:not(.dark-mode):not(.mobile-dark) .settings-theme-btn {
+  background: #FFFFFF !important;
+  border: 1.5px solid #CBD5E1 !important;
+  color: #08090B !important;
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.06) !important;
+}
+
+html:not(.dark-mode):not(.mobile-dark) .settings-theme-btn:hover {
+  background: #F1F5F9 !important;
+  border-color: #94A3B8 !important;
+}
+
+html:not(.dark-mode):not(.mobile-dark) .settings-icon-bubble {
+  background: #F1F5F9 !important;
+  border: 1.5px solid #CBD5E1 !important;
+  color: #08090B !important;
+}
+
+html:not(.dark-mode):not(.mobile-dark) .settings-checkbox {
+  accent-color: #08090B !important;
+}
+
+/* ====================================================================
+   Multi-Photo Item Gallery & Lightbox Styles
+   ==================================================================== */
+.item-gallery-wrap {
+  user-select: none;
+}
+
+.gallery-thumb-item:hover {
+  opacity: 0.9 !important;
+  transform: scale(1.06) !important;
+}
+
+.gallery-thumb-item:focus-visible {
+  outline: 2px solid #FFC900 !important;
+  outline-offset: 1px;
+}
+
+#btnGalleryPrev:hover,
+#btnGalleryNext:hover {
+  background: rgba(255, 201, 0, 0.9) !important;
+  color: #08090B !important;
+  transform: translateY(-50%) scale(1.1) !important;
+}
+
+#lbCloseBtn:hover,
+#lbPrevBtn:hover,
+#lbNextBtn:hover {
+  background: rgba(255, 201, 0, 0.9) !important;
+  color: #08090B !important;
+  transform: scale(1.1) !important;
+}
+
+#galleryThumbnailsBar::-webkit-scrollbar {
+  height: 5px;
+}
+
+#galleryThumbnailsBar::-webkit-scrollbar-track {
+  background: rgba(0, 0, 0, 0.2);
+}
+
+#galleryThumbnailsBar::-webkit-scrollbar-thumb {
+  background: rgba(245, 243, 239, 0.25);
+  border-radius: 4px;
+}
+
+#galleryThumbnailsBar::-webkit-scrollbar-thumb:hover {
+  background: #FFC900;
+}
+
+

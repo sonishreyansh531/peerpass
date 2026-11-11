@@ -5,22 +5,22 @@
 @import url('https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=Manrope:wght@500;600;700;800&family=DM+Sans:wght@400;500;600;700&display=swap');
 
 :root {
-  --pp-primary: #0F172A;
+  --pp-primary: #08090B;
   --pp-primary-hover: #000000;
   --pp-primary-light: #F1F5F9;
-  --pp-accent: #334155;
-  --pp-accent-glow: rgba(15, 23, 42, 0.15);
-  --pp-emerald: #22c55e;
-  --pp-emerald-glow: rgba(34, 197, 94, 0.25);
-  --pp-surface: rgba(255, 255, 255, 0.94);
+  --pp-accent: #1E293B;
+  --pp-accent-glow: rgba(8, 9, 11, 0.15);
+  --pp-emerald: #16a34a;
+  --pp-emerald-glow: rgba(22, 163, 74, 0.25);
+  --pp-surface: rgba(255, 255, 255, 0.98);
   --pp-surface-card: #ffffff;
-  --pp-border: rgba(15, 23, 42, 0.12);
-  --pp-border-focus: #0F172A;
-  --pp-text-main: #0f172a;
-  --pp-text-muted: #64748b;
-  --pp-text-light: #94a3b8;
+  --pp-border: #CBD5E1;
+  --pp-border-focus: #08090B;
+  --pp-text-main: #08090B;
+  --pp-text-muted: #475569;
+  --pp-text-light: #64748B;
   --pp-danger: #ef4444;
-  --pp-success: #22c55e;
+  --pp-success: #16a34a;
   --pp-shadow-glow: 0 20px 60px -15px rgba(0, 0, 0, 0.12), 0 0 0 1px rgba(255, 255, 255, 0.8) inset;
   --pp-radius-card: 24px;
   --pp-radius-sm: 10px;
@@ -469,14 +469,14 @@
   align-items: center;
   font-family: var(--pp-font-display);
   font-size: 12px;
-  font-weight: 600;
-  color: #334155;
+  font-weight: 700;
+  color: #08090B;
 }
 
 .auth-label-hint {
   font-size: 11px;
-  font-weight: 500;
-  color: var(--pp-text-light);
+  font-weight: 600;
+  color: var(--pp-text-muted);
 }
 
 .auth-input-wrap {
@@ -490,7 +490,7 @@
   left: 14px;
   width: 17px;
   height: 17px;
-  color: #94a3b8;
+  color: #475569;
   pointer-events: none;
   transition: color 0.2s ease;
 }
@@ -500,7 +500,7 @@
   height: 45px;
   padding: 0 14px 0 42px;
   background: #ffffff;
-  border: 1.5px solid #e2e8f0;
+  border: 1.5px solid #CBD5E1;
   border-radius: 12px;
   color: var(--pp-text-main);
   font-family: var(--pp-font-body);
@@ -525,7 +525,7 @@
 }
 
 .auth-input::placeholder {
-  color: #94a3b8;
+  color: #64748B;
   font-size: 13px;
 }
 
@@ -535,7 +535,7 @@
   right: 12px;
   background: transparent;
   border: none;
-  color: #94a3b8;
+  color: #475569;
   cursor: pointer;
   padding: 6px;
   border-radius: 6px;
@@ -545,7 +545,7 @@
 }
 
 .auth-pwd-toggle:hover {
-  color: var(--pp-text-main);
+  color: #08090B;
 }
 
 .auth-pwd-toggle svg {
@@ -1703,10 +1703,10 @@ html.dark-mode .category-pill.active,
 html.mobile-dark .category-pill.active,
 html.dark-mode .filter-pill.active,
 html.mobile-dark .filter-pill.active,
-html.dark-mode #tabSignUp,
-html.dark-mode #tabSignIn,
-html.mobile-dark #tabSignUp,
-html.mobile-dark #tabSignIn,
+html.dark-mode #tabSignUp.active,
+html.dark-mode #tabSignIn.active,
+html.mobile-dark #tabSignUp.active,
+html.mobile-dark #tabSignIn.active,
 html.dark-mode .nav-drawer-item.active,
 html.mobile-dark .nav-drawer-item.active,
 html.dark-mode .hub-tab-btn.active,
@@ -1739,3 +1739,82 @@ html.mobile-dark .campus-badge-verified {
   border-color: rgba(255, 201, 0, 0.35) !important;
   color: #FFC900 !important;
 }
+
+/* ====================================================================
+   HIGH-CONTRAST LIGHT MODE: SIGN-IN & AUTH VIEWS
+   ==================================================================== */
+html:not(.dark-mode):not(.mobile-dark) .auth-campus-badge {
+  background: #F1F5F9 !important;
+  border: 1px solid #CBD5E1 !important;
+  color: #08090B !important;
+}
+
+html:not(.dark-mode):not(.mobile-dark) .auth-mode-toggle {
+  background: #F1F5F9 !important;
+  border: 1px solid #CBD5E1 !important;
+}
+
+html:not(.dark-mode):not(.mobile-dark) #tabSignIn.active,
+html:not(.dark-mode):not(.mobile-dark) #tabSignUp.active {
+  background: #08090B !important;
+  color: #FFFFFF !important;
+  box-shadow: 0 2px 8px rgba(8, 9, 11, 0.25) !important;
+}
+
+html:not(.dark-mode):not(.mobile-dark) #tabSignIn:not(.active),
+html:not(.dark-mode):not(.mobile-dark) #tabSignUp:not(.active) {
+  background: transparent !important;
+  color: #475569 !important;
+}
+
+html:not(.dark-mode):not(.mobile-dark) .domain-quick-chip-btn {
+  background: #F1F5F9 !important;
+  border: 1.5px solid #CBD5E1 !important;
+  color: #08090B !important;
+  font-weight: 700 !important;
+}
+
+html:not(.dark-mode):not(.mobile-dark) .domain-quick-chip-btn:hover {
+  background: #E2E8F0 !important;
+  border-color: #94A3B8 !important;
+  color: #000000 !important;
+}
+
+html:not(.dark-mode):not(.mobile-dark) .auth-link-highlight {
+  color: #08090B !important;
+  font-weight: 700 !important;
+  text-decoration: underline !important;
+}
+
+html:not(.dark-mode):not(.mobile-dark) .auth-link-highlight:hover {
+  color: #000000 !important;
+}
+
+html:not(.dark-mode):not(.mobile-dark) .auth-secondary-link {
+  color: #475569 !important;
+}
+
+html:not(.dark-mode):not(.mobile-dark) .auth-secondary-link:hover {
+  color: #08090B !important;
+}
+
+html:not(.dark-mode):not(.mobile-dark) .auth-card {
+  background: #FFFFFF !important;
+  border: 1px solid #CBD5E1 !important;
+  color: #08090B !important;
+  box-shadow: 0 25px 70px -15px rgba(15, 23, 42, 0.18), 0 0 0 1px rgba(15, 23, 42, 0.05) !important;
+}
+
+html:not(.dark-mode):not(.mobile-dark) .auth-card .dialog-close,
+html:not(.dark-mode):not(.mobile-dark) .auth-card .dialog-card-close-x {
+  color: #08090B !important;
+  background: #F1F5F9 !important;
+  border: 1px solid #CBD5E1 !important;
+}
+
+html:not(.dark-mode):not(.mobile-dark) .auth-card .dialog-close:hover,
+html:not(.dark-mode):not(.mobile-dark) .auth-card .dialog-card-close-x:hover {
+  background: #E2E8F0 !important;
+  color: #000000 !important;
+}
+

@@ -62,23 +62,50 @@
   function normalizeListing(row) {
     if (!row) return null;
     const priceNum = Number(row.price) || 0;
-      let cleanOwner = row.owner_name || 'Verified Student';
-      if (/^\d+$/.test(String(cleanOwner).trim())) {
-        cleanOwner = 'Verified Student';
+    let cleanOwner = row.owner_name || 'Verified Student';
+    if (/^\d+$/.test(String(cleanOwner).trim())) {
+      cleanOwner = 'Verified Student';
+    }
+
+    // Robust multi-photo extraction (supports array, JSON string, or single image_url)
+    let images = [];
+    if (Array.isArray(row.images) && row.images.length > 0) {
+      images = row.images.filter(Boolean);
+    } else if (typeof row.images === 'string' && row.images.trim().startsWith('[')) {
+      try {
+        const parsed = JSON.parse(row.images);
+        if (Array.isArray(parsed)) images = parsed.filter(Boolean);
+      } catch (e) {}
+    }
+
+    if (images.length === 0 && row.image_url) {
+      const rawUrl = String(row.image_url).trim();
+      if (rawUrl.startsWith('[') && rawUrl.endsWith(']')) {
+        try {
+          const parsed = JSON.parse(rawUrl);
+          if (Array.isArray(parsed)) images = parsed.filter(Boolean);
+        } catch (e) {}
+      } else if (rawUrl) {
+        images = [rawUrl];
       }
-      return {
-        id: String(row.id),
-        user_id: row.user_id ? String(row.user_id) : null,
-        title: row.title || 'Campus Item',
-        category: row.category || 'Study',
-        tag: row.tag || (row.category === 'Free' ? 'FREE TO BORROW' : `${row.category?.toUpperCase() || 'GEAR'}`),
-        emoji: row.emoji || getCategoryEmoji(row.category),
-        price: priceNum,
-        deposit: Number(row.deposit) || 0,
-        original_price: Number(row.original_price) || 0,
-        image_url: row.image_url || '',
-        owner_name: cleanOwner,
-        owner_initial: (cleanOwner[0] || 'S').toUpperCase(),
+    }
+
+    const primaryImage = images[0] || (typeof row.image_url === 'string' ? row.image_url : '');
+
+    return {
+      id: String(row.id),
+      user_id: row.user_id ? String(row.user_id) : null,
+      title: row.title || 'Campus Item',
+      category: row.category || 'Study',
+      tag: row.tag || (row.category === 'Free' ? 'FREE TO BORROW' : `${row.category?.toUpperCase() || 'GEAR'}`),
+      emoji: row.emoji || getCategoryEmoji(row.category),
+      price: priceNum,
+      deposit: Number(row.deposit) || 0,
+      original_price: Number(row.original_price) || 0,
+      image_url: primaryImage,
+      images: images.length > 0 ? images : (primaryImage ? [primaryImage] : []),
+      owner_name: cleanOwner,
+      owner_initial: (cleanOwner[0] || 'S').toUpperCase(),
       rating: row.rating ? Number(row.rating).toFixed(1) : '5.0',
       bg: row.bg || '#fff7ed',
       condition: row.condition || 'Verified student item',
@@ -333,7 +360,7 @@
           <p style="font-size: 13px; margin: 0 0 16px;">${isZeroListings ? 'Have a calculator, lab coat, cycle, or drafter? Be the first to list it!' : 'Try adjusting your search query or switch categories.'}</p>
           <div style="display: flex; gap: 10px; justify-content: center; align-items: center; flex-wrap: wrap;">
             <button type="button" id="btnListEmptyState" style="padding: 10px 18px; background: #FFC900; border: 1px solid #E5B500; border-radius: 8px; color: #08090B; font-weight: 800; font-size: 13px; cursor: pointer; display: inline-flex; align-items: center; gap: 6px; box-shadow: 0 2px 8px rgba(255, 201, 0, 0.3);">
-              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg> List an Item
+              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg> List items
             </button>
             ${!isZeroListings ? `
               <button type="button" id="btnResetFilters" style="padding: 10px 18px; background: var(--surface, #FFFFFF); border: 1px solid var(--line, #CBD5E1); border-radius: 8px; color: var(--ink, #08090B); font-weight: 700; font-size: 13px; cursor: pointer;">
@@ -373,6 +400,13 @@
             ${item.image_url ? `
               <img src="${item.image_url}" alt="${item.title}" class="item-card-photo" loading="lazy" style="width: 100%; height: 180px; object-fit: cover;">
             ` : getItemPlaceholderSvg(item.category)}
+
+            ${item.images && item.images.length > 1 ? `
+              <div style="position: absolute; bottom: 10px; right: 10px; background: rgba(8, 9, 11, 0.78); backdrop-filter: blur(6px); color: #F5F3EF; font-size: 10.5px; font-weight: 700; padding: 2.5px 7.5px; border-radius: 6px; display: flex; align-items: center; gap: 4px; border: 1px solid rgba(245, 243, 239, 0.2); box-shadow: 0 2px 6px rgba(0,0,0,0.35);">
+                <svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M14.5 4h-5L7 7H4a2 2 0 0 0-2 2v9a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2V9a2 2 0 0 0-2-2h-3l-2.5-3z"/><circle cx="12" cy="13" r="3"/></svg>
+                ${item.images.length}
+              </div>
+            ` : ''}
 
             <button class="fav-heart-btn ${isFav ? 'is-fav' : ''}" data-fav-id="${item.id}" type="button" aria-label="Save to favorites" style="position: absolute; top: 10px; right: 10px; background: rgba(0,0,0,0.5); border: none; border-radius: 50%; width: 34px; height: 34px; display: flex; align-items: center; justify-content: center; cursor: pointer; color: ${isFav ? '#ef4444' : '#fff'}; transition: transform 0.15s;">
               <svg width="18" height="18" viewBox="0 0 24 24" fill="${isFav ? '#ef4444' : 'none'}" stroke="currentColor" stroke-width="2"><path d="M20.84 4.61a5.5 5.5 0 0 0-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 0 0-7.78 7.78l1.06 1.06L12 21.23l7.78-7.78 1.06-1.06a5.5 5.5 0 0 0 0-7.78z"/></svg>
@@ -601,10 +635,86 @@
     }));
 
     if (typeof window.toast === 'function') {
-      window.toast(`"${item.title}" was permanently deleted from the server and marketplace.`, 'success');
+      window.toast('Item Removed', 'info');
     }
 
     return true;
+  }
+
+  // -------------------------------------------------------------
+  // 6B. FULL PHOTO LIGHTBOX
+  // -------------------------------------------------------------
+  function openPhotoLightbox(photoList, startIdx = 0) {
+    if (!photoList || !photoList.length) return;
+    let currIdx = Math.max(0, Math.min(startIdx, photoList.length - 1));
+
+    const existing = document.getElementById('peerPassPhotoLightbox');
+    if (existing) existing.remove();
+
+    const overlay = document.createElement('div');
+    overlay.id = 'peerPassPhotoLightbox';
+    overlay.style.cssText = 'position: fixed; inset: 0; background: rgba(0, 0, 0, 0.94); z-index: 100000; display: flex; flex-direction: column; align-items: center; justify-content: center; backdrop-filter: blur(14px); -webkit-backdrop-filter: blur(14px); padding: 16px; user-select: none;';
+    overlay.innerHTML = `
+      <button type="button" id="lbCloseBtn" aria-label="Close" style="position: absolute; top: 16px; right: 18px; width: 42px; height: 42px; border-radius: 50%; background: rgba(255,255,255,0.15); border: 1px solid rgba(255,255,255,0.25); color: #fff; cursor: pointer; display: flex; align-items: center; justify-content: center; z-index: 100002; transition: all 0.2s;">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+      </button>
+
+      ${photoList.length > 1 ? `
+        <button type="button" id="lbPrevBtn" aria-label="Previous photo" style="position: absolute; left: 16px; top: 50%; transform: translateY(-50%); width: 46px; height: 46px; border-radius: 50%; background: rgba(255,255,255,0.15); border: 1px solid rgba(255,255,255,0.25); color: #fff; cursor: pointer; display: flex; align-items: center; justify-content: center; z-index: 100002; transition: all 0.2s;">
+          <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"><polyline points="15 18 9 12 15 6"/></svg>
+        </button>
+        <button type="button" id="lbNextBtn" aria-label="Next photo" style="position: absolute; right: 16px; top: 50%; transform: translateY(-50%); width: 46px; height: 46px; border-radius: 50%; background: rgba(255,255,255,0.15); border: 1px solid rgba(255,255,255,0.25); color: #fff; cursor: pointer; display: flex; align-items: center; justify-content: center; z-index: 100002; transition: all 0.2s;">
+          <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"><polyline points="9 18 15 12 9 6"/></svg>
+        </button>
+      ` : ''}
+
+      <div style="max-width: 92vw; max-height: 82vh; display: flex; align-items: center; justify-content: center; overflow: hidden;">
+        <img id="lbMainImg" src="${photoList[currIdx]}" alt="Full photo view" style="max-width: 92vw; max-height: 82vh; object-fit: contain; border-radius: 12px; box-shadow: 0 16px 50px rgba(0,0,0,0.85); transition: opacity 0.15s ease;">
+      </div>
+
+      ${photoList.length > 1 ? `
+        <div id="lbCounter" style="margin-top: 14px; font-size: 13px; font-weight: 700; color: #fff; background: rgba(255,255,255,0.15); border: 1px solid rgba(255,255,255,0.25); padding: 4px 14px; border-radius: 999px;">
+          ${currIdx + 1} / ${photoList.length}
+        </div>
+      ` : ''}
+    `;
+
+    document.body.appendChild(overlay);
+
+    function updateLb(newIdx) {
+      if (newIdx < 0) newIdx = photoList.length - 1;
+      if (newIdx >= photoList.length) newIdx = 0;
+      currIdx = newIdx;
+      const img = overlay.querySelector('#lbMainImg');
+      if (img) {
+        img.style.opacity = '0.35';
+        setTimeout(() => {
+          img.src = photoList[currIdx];
+          img.style.opacity = '1';
+        }, 80);
+      }
+      const counter = overlay.querySelector('#lbCounter');
+      if (counter) counter.textContent = `${currIdx + 1} / ${photoList.length}`;
+    }
+
+    const cleanup = () => {
+      overlay.remove();
+      window.removeEventListener('keydown', keyListener);
+    };
+
+    const keyListener = e => {
+      if (e.key === 'Escape') cleanup();
+      else if (e.key === 'ArrowLeft') updateLb(currIdx - 1);
+      else if (e.key === 'ArrowRight') updateLb(currIdx + 1);
+    };
+    window.addEventListener('keydown', keyListener);
+
+    overlay.querySelector('#lbCloseBtn')?.addEventListener('click', cleanup);
+    overlay.querySelector('#lbPrevBtn')?.addEventListener('click', e => { e.stopPropagation(); updateLb(currIdx - 1); });
+    overlay.querySelector('#lbNextBtn')?.addEventListener('click', e => { e.stopPropagation(); updateLb(currIdx + 1); });
+    overlay.addEventListener('click', e => {
+      if (e.target === overlay || e.target.id === 'peerPassPhotoLightbox') cleanup();
+    });
   }
 
   // -------------------------------------------------------------
@@ -619,11 +729,59 @@
     const isFree = item.category === 'Free' || item.price === 0;
     const priceDisplay = isFree ? 'Free to Borrow' : `₹${item.price} / day`;
 
+    // Extract all photos
+    const photos = Array.isArray(item.images) && item.images.length > 0
+      ? item.images
+      : (item.image_url ? [item.image_url] : []);
+    const hasMultiplePhotos = photos.length > 1;
+
     content.innerHTML = `
-      <div style="padding: 20px 18px; max-height: 88vh; overflow-y: auto;">
-        ${item.image_url ? `
-          <div style="margin: -20px -18px 16px; border-radius: 20px 20px 0 0; overflow: hidden; max-height: 260px;">
-            <img src="${item.image_url}" alt="${item.title}" style="width: 100%; height: 260px; object-fit: cover;">
+      <div style="padding: 20px 18px; max-height: 88vh; overflow-y: auto; position: relative;">
+        <!-- Close button if no photo header -->
+        ${photos.length === 0 ? `
+          <button type="button" class="dialog-card-close-x" id="itemDetailCloseBtn" aria-label="Close modal"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg></button>
+        ` : ''}
+
+        ${photos.length > 0 ? `
+          <div class="item-gallery-wrap" style="margin: -20px -18px 16px; position: relative; border-radius: 20px 20px 0 0; overflow: hidden; background: #08090B;">
+            <!-- Main Photo Viewport -->
+            <div style="position: relative; width: 100%; height: 270px; background: #000000; display: flex; align-items: center; justify-content: center; overflow: hidden;">
+              <img id="galleryMainPhoto" src="${photos[0]}" alt="${item.title}" style="width: 100%; height: 100%; object-fit: cover; transition: opacity 0.18s ease; cursor: zoom-in;" title="Click to view full-size photo">
+
+              <!-- Close button over photo -->
+              <button type="button" class="dialog-card-close-x" id="itemDetailCloseBtn" aria-label="Close modal" style="position: absolute; top: 12px; right: 12px; z-index: 10; background: rgba(8, 9, 11, 0.72); backdrop-filter: blur(8px); border: 1px solid rgba(245, 243, 239, 0.25); color: #F5F3EF; width: 34px; height: 34px; border-radius: 50%; display: flex; align-items: center; justify-content: center; cursor: pointer; transition: all 0.2s;">
+                <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+              </button>
+
+              ${hasMultiplePhotos ? `
+                <!-- Left Nav Arrow -->
+                <button type="button" id="btnGalleryPrev" aria-label="Previous photo" style="position: absolute; left: 10px; top: 50%; transform: translateY(-50%); width: 36px; height: 36px; border-radius: 50%; background: rgba(8, 9, 11, 0.72); backdrop-filter: blur(8px); border: 1px solid rgba(245, 243, 239, 0.25); color: #F5F3EF; display: flex; align-items: center; justify-content: center; cursor: pointer; transition: all 0.15s; z-index: 8; box-shadow: 0 4px 14px rgba(0,0,0,0.45);">
+                  <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="15 18 9 12 15 6"></polyline></svg>
+                </button>
+
+                <!-- Right Nav Arrow -->
+                <button type="button" id="btnGalleryNext" aria-label="Next photo" style="position: absolute; right: 10px; top: 50%; transform: translateY(-50%); width: 36px; height: 36px; border-radius: 50%; background: rgba(8, 9, 11, 0.72); backdrop-filter: blur(8px); border: 1px solid rgba(245, 243, 239, 0.25); color: #F5F3EF; display: flex; align-items: center; justify-content: center; cursor: pointer; transition: all 0.15s; z-index: 8; box-shadow: 0 4px 14px rgba(0,0,0,0.45);">
+                  <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="9 18 15 12 9 6"></polyline></svg>
+                </button>
+
+                <!-- Photo Counter Badge -->
+                <div id="galleryCounterBadge" style="position: absolute; bottom: 12px; right: 12px; background: rgba(8, 9, 11, 0.78); backdrop-filter: blur(8px); color: #F5F3EF; font-size: 11px; font-weight: 700; padding: 3px 9px; border-radius: 999px; border: 1px solid rgba(245, 243, 239, 0.2); display: flex; align-items: center; gap: 5px; z-index: 8;">
+                  <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M14.5 4h-5L7 7H4a2 2 0 0 0-2 2v9a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2V9a2 2 0 0 0-2-2h-3l-2.5-3z"/><circle cx="12" cy="13" r="3"/></svg>
+                  <span id="galleryCounterText">1 / ${photos.length}</span>
+                </div>
+              ` : ''}
+            </div>
+
+            <!-- Thumbnail Strip -->
+            ${hasMultiplePhotos ? `
+              <div id="galleryThumbnailsBar" style="display: flex; gap: 8px; padding: 10px 14px; background: #0c0e12; border-top: 1px solid rgba(245, 243, 239, 0.08); overflow-x: auto; scrollbar-width: thin;">
+                ${photos.map((src, idx) => `
+                  <button type="button" class="gallery-thumb-item" data-idx="${idx}" style="position: relative; width: 52px; height: 52px; border-radius: 8px; overflow: hidden; padding: 0; cursor: pointer; flex-shrink: 0; border: 2px solid ${idx === 0 ? '#FFC900' : 'rgba(245, 243, 239, 0.18)'}; opacity: ${idx === 0 ? '1' : '0.55'}; background: #000; transition: all 0.18s; transform: ${idx === 0 ? 'scale(1.04)' : 'scale(1)'};" aria-label="Select photo ${idx + 1}">
+                    <img src="${src}" alt="Thumbnail ${idx + 1}" style="width: 100%; height: 100%; object-fit: cover; display: block;">
+                  </button>
+                `).join('')}
+              </div>
+            ` : ''}
           </div>
         ` : ''}
 
@@ -680,7 +838,7 @@
             </div>
             <button type="button" id="btnDeleteThisListing" style="width: 100%; padding: 12px; background: #fee2e2; border: 1px solid #fca5a5; border-radius: 10px; color: #b91c1c; font-size: 13.5px; font-weight: 800; cursor: pointer; display: flex; align-items: center; justify-content: center; gap: 6px; transition: all 0.2s; box-shadow: 0 2px 8px rgba(185, 28, 28, 0.15);">
               <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 6h18"/><path d="M19 6v14c0 1-1 2-2 2H7c-1 0-2-1-2-2V6"/><path d="M8 6V4c0-1 1-2 2-2h4c1 0 2 1 2 2v2"/><line x1="10" y1="11" x2="10" y2="17"/><line x1="14" y1="11" x2="14" y2="17"/></svg>
-              Delete Listing from Server &amp; Database
+              Delete
             </button>
           </div>
         ` : `
@@ -695,6 +853,84 @@
 
     dialog.classList.remove('is-auth-mode');
     if (!dialog.open) dialog.showModal();
+
+    // Modal Close Button
+    document.getElementById('itemDetailCloseBtn')?.addEventListener('click', () => dialog.close());
+
+    // Photo Gallery Controls
+    let activePhotoIdx = 0;
+    const photoCount = photos.length;
+    const mainImg = content.querySelector('#galleryMainPhoto');
+    const counterText = content.querySelector('#galleryCounterText');
+    const thumbBtns = content.querySelectorAll('.gallery-thumb-item');
+
+    function showPhoto(idx) {
+      if (!mainImg || photoCount <= 1) return;
+      if (idx < 0) idx = photoCount - 1;
+      if (idx >= photoCount) idx = 0;
+      activePhotoIdx = idx;
+
+      mainImg.style.opacity = '0.35';
+      setTimeout(() => {
+        mainImg.src = photos[activePhotoIdx];
+        mainImg.style.opacity = '1';
+      }, 90);
+
+      if (counterText) {
+        counterText.textContent = `${activePhotoIdx + 1} / ${photoCount}`;
+      }
+
+      thumbBtns.forEach((btn, i) => {
+        if (i === activePhotoIdx) {
+          btn.style.borderColor = '#FFC900';
+          btn.style.opacity = '1';
+          btn.style.transform = 'scale(1.04)';
+          btn.style.boxShadow = '0 0 10px rgba(255, 201, 0, 0.4)';
+          btn.scrollIntoView({ behavior: 'smooth', inline: 'nearest', block: 'nearest' });
+        } else {
+          btn.style.borderColor = 'rgba(245, 243, 239, 0.18)';
+          btn.style.opacity = '0.55';
+          btn.style.transform = 'scale(1)';
+          btn.style.boxShadow = 'none';
+        }
+      });
+    }
+
+    if (hasMultiplePhotos) {
+      document.getElementById('btnGalleryPrev')?.addEventListener('click', e => {
+        e.stopPropagation();
+        showPhoto(activePhotoIdx - 1);
+      });
+      document.getElementById('btnGalleryNext')?.addEventListener('click', e => {
+        e.stopPropagation();
+        showPhoto(activePhotoIdx + 1);
+      });
+      thumbBtns.forEach(btn => {
+        btn.addEventListener('click', e => {
+          e.stopPropagation();
+          const i = parseInt(btn.getAttribute('data-idx'), 10);
+          if (!isNaN(i)) showPhoto(i);
+        });
+      });
+
+      // Touch swiping support
+      let touchStartX = 0;
+      mainImg?.addEventListener('touchstart', e => {
+        touchStartX = e.changedTouches[0].screenX;
+      }, { passive: true });
+      mainImg?.addEventListener('touchend', e => {
+        const touchEndX = e.changedTouches[0].screenX;
+        if (touchStartX - touchEndX > 40) showPhoto(activePhotoIdx + 1);
+        else if (touchEndX - touchStartX > 40) showPhoto(activePhotoIdx - 1);
+      }, { passive: true });
+    }
+
+    // Lightbox zoom on clicking main image
+    if (photos.length > 0) {
+      mainImg?.addEventListener('click', () => {
+        openPhotoLightbox(photos, activePhotoIdx);
+      });
+    }
 
     // Owner Delete Handler
     document.getElementById('btnDeleteThisListing')?.addEventListener('click', async () => {
@@ -817,7 +1053,8 @@
     getListings: () => listings,
     getSeedItems: () => DEFAULT_CAMPUS_ITEMS,
     isItemOwner,
-    deleteListing
+    deleteListing,
+    openItemDetailsModal
   };
 
   // Listen for listing created event to sync immediately

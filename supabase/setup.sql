@@ -82,6 +82,7 @@ create table if not exists public.listings (
   rating numeric default 5.0,
   campus text not null default 'MANIT Bhopal',
   image_url text,
+  images jsonb,
   created_at timestamptz not null default now(),
   updated_at timestamptz not null default now()
 );
@@ -89,6 +90,7 @@ create table if not exists public.listings (
 -- Ensure column exists if table was already created
 alter table public.listings add column if not exists original_price numeric default 0;
 alter table public.listings add column if not exists image_url text;
+alter table public.listings add column if not exists images jsonb;
 
 create index if not exists idx_listings_status on public.listings (status);
 create index if not exists idx_listings_category on public.listings (category);

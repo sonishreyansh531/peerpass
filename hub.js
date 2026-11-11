@@ -87,66 +87,66 @@
     const isDark = window.PeerPassTheme ? window.PeerPassTheme.isDarkMode() : true;
 
     content.innerHTML = `
-      <div style="padding: 22px 20px; max-height: 88vh; overflow-y: auto; position: relative;">
+      <div class="settings-modal-wrap">
         <button type="button" id="settingsCloseBtn" class="dialog-card-close-x" aria-label="Close Settings"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg></button>
 
         <div style="text-align: center; margin-bottom: 20px; padding-top: 4px;">
-          <div style="width: 48px; height: 48px; margin: 0 auto 10px; background: var(--mint); border: 1px solid var(--line); border-radius: 50%; display: flex; align-items: center; justify-content: center; color: var(--ink);"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1 0 2.83 2 2 0 0 1-2.83 0l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-2 2 2 2 0 0 1-2-2v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83 0 2 2 0 0 1 0-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1-2-2 2 2 0 0 1 2-2h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 0-2.83 2 2 0 0 1 2.83 0l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 2-2 2 2 0 0 1 2 2v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 0 2 2 0 0 1 0 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 2 2 2 2 0 0 1-2 2h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg></div>
+          <div class="settings-icon-bubble" style="width: 48px; height: 48px; margin: 0 auto 10px; background: var(--mint); border: 1px solid var(--line); border-radius: 50%; display: flex; align-items: center; justify-content: center; color: var(--ink);"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1 0 2.83 2 2 0 0 1-2.83 0l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-2 2 2 2 0 0 1-2-2v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83 0 2 2 0 0 1 0-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1-2-2 2 2 0 0 1 2-2h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 0-2.83 2 2 0 0 1 2.83 0l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 2-2 2 2 0 0 1 2 2v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 0 2 2 0 0 1 0 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 2 2 2 2 0 0 1-2 2h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg></div>
           <h2 style="font-size: 21px; font-weight: 800; color: var(--ink); margin: 0 0 4px;">Settings</h2>
           <p style="font-size: 12.5px; color: var(--muted); margin: 0;">Campus preferences, notifications, and security</p>
         </div>
 
         <!-- Campus Configuration -->
-        <div style="background: rgba(0, 0, 0, 0.22); border: 1px solid rgba(255, 255, 255, 0.08); border-radius: 12px; padding: 14px; margin-bottom: 14px;">
-          <div style="font-size: 12px; font-weight: 800; color: #F5F3EF; text-transform: uppercase; letter-spacing: 0.5px; margin-bottom: 8px;">
+        <div class="settings-section-card">
+          <div class="settings-section-title">
             Active Campus
           </div>
           <div style="display: flex; justify-content: space-between; align-items: center;">
             <div>
-              <div style="font-size: 14px; font-weight: 700; color: var(--ink);">MANIT Bhopal</div>
-              <div style="font-size: 11.5px; color: var(--muted);">Maulana Azad National Institute of Technology</div>
+              <div class="settings-item-title" style="font-size: 14px; font-weight: 700; color: var(--ink);">MANIT Bhopal</div>
+              <div class="settings-item-desc" style="font-size: 11.5px; color: var(--muted);">Maulana Azad National Institute of Technology</div>
             </div>
-            <span style="font-size: 11px; padding: 3px 8px; background: rgba(34, 197, 94, 0.12); border: 1px solid rgba(34, 197, 94, 0.3); border-radius: 6px; color: #22c55e; font-weight: 700;">
+            <span style="font-size: 11px; padding: 3px 8px; background: rgba(34, 197, 94, 0.12); border: 1px solid rgba(34, 197, 94, 0.3); border-radius: 6px; color: #16a34a; font-weight: 700;">
               Active Hub
             </span>
           </div>
         </div>
 
         <!-- Appearance -->
-        <div style="background: rgba(0, 0, 0, 0.22); border: 1px solid rgba(255, 255, 255, 0.08); border-radius: 12px; padding: 14px; margin-bottom: 14px;">
-          <div style="font-size: 12px; font-weight: 800; color: #F5F3EF; text-transform: uppercase; letter-spacing: 0.5px; margin-bottom: 8px;">
-            Appearance & Animations
+        <div class="settings-section-card">
+          <div class="settings-section-title">
+            Appearance &amp; Animations
           </div>
           <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 10px;">
             <div>
-              <div style="font-size: 13.5px; font-weight: 700; color: var(--ink);">Dark Theme</div>
-              <div style="font-size: 11.5px; color: var(--muted);">Midnight campus mode</div>
+              <div class="settings-item-title" style="font-size: 13.5px; font-weight: 700; color: var(--ink);">Dark Theme</div>
+              <div class="settings-item-desc" style="font-size: 11.5px; color: var(--muted);">Midnight campus mode</div>
             </div>
-            <button type="button" id="btnToggleSettingsTheme" style="padding: 6px 14px; background: rgba(245, 243, 239, 0.08); border: 1px solid rgba(245, 243, 239, 0.25); border-radius: 8px; color: #F5F3EF; font-weight: 800; font-size: 12px; cursor: pointer;">
+            <button type="button" id="btnToggleSettingsTheme" class="settings-theme-btn">
               ${isDark ? 'Switch to Light' : 'Switch to Dark'}
             </button>
           </div>
           <div style="display: flex; justify-content: space-between; align-items: center;">
             <div>
-              <div style="font-size: 13.5px; font-weight: 700; color: var(--ink);">3D Plate Tilt Physics</div>
-              <div style="font-size: 11.5px; color: var(--muted);">Tactile card animations on hover</div>
+              <div class="settings-item-title" style="font-size: 13.5px; font-weight: 700; color: var(--ink);">3D Plate Tilt Physics</div>
+              <div class="settings-item-desc" style="font-size: 11.5px; color: var(--muted);">Tactile card animations on hover</div>
             </div>
-            <span style="font-size: 11.5px; color: #22c55e; font-weight: 700;">Enabled</span>
+            <span style="font-size: 11.5px; color: #16a34a; font-weight: 700;">Enabled</span>
           </div>
         </div>
 
         <!-- Notifications -->
-        <div style="background: rgba(0, 0, 0, 0.22); border: 1px solid rgba(255, 255, 255, 0.08); border-radius: 12px; padding: 14px; margin-bottom: 14px;">
-          <div style="font-size: 12px; font-weight: 800; color: #F5F3EF; text-transform: uppercase; letter-spacing: 0.5px; margin-bottom: 8px;">
+        <div class="settings-section-card">
+          <div class="settings-section-title">
             Notification Alerts
           </div>
           <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 8px;">
-            <span style="font-size: 13px; color: var(--ink);">WhatsApp Handover Ping</span>
-            <input type="checkbox" checked style="accent-color: #F5F3EF; transform: scale(1.15);">
+            <span class="settings-item-title" style="font-size: 13px; color: var(--ink); font-weight: 600;">WhatsApp Handover Ping</span>
+            <input type="checkbox" checked class="settings-checkbox" style="transform: scale(1.15); cursor: pointer;">
           </div>
           <div style="display: flex; justify-content: space-between; align-items: center;">
-            <span style="font-size: 13px; color: var(--ink);">Return Due Date Reminders</span>
-            <input type="checkbox" checked style="accent-color: #F5F3EF; transform: scale(1.15);">
+            <span class="settings-item-title" style="font-size: 13px; color: var(--ink); font-weight: 600;">Return Due Date Reminders</span>
+            <input type="checkbox" checked class="settings-checkbox" style="transform: scale(1.15); cursor: pointer;">
           </div>
         </div>
 
@@ -531,23 +531,33 @@
             <p style="font-size: 12px; color: var(--muted); margin: 0;">Gear and items you have published to campus</p>
           </div>
           <button type="button" id="btnListNewFromModal" style="padding: 8px 14px; background: #FFC900; border: 1px solid #E5B500; border-radius: 8px; color: #08090B; font-size: 12px; font-weight: 800; cursor: pointer; box-shadow: 0 2px 8px rgba(255, 201, 0, 0.3); flex-shrink: 0;">
-            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="margin-right:4px; vertical-align:middle;"><path d="M5 12h14M12 5v14"/></svg>List Item
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="margin-right:4px; vertical-align:middle;"><path d="M5 12h14M12 5v14"/></svg>List items
           </button>
         </div>
 
         ${hasItems ? `
           <div style="display: flex; flex-direction: column; gap: 10px; margin-bottom: 16px;">
             ${myListings.map(item => `
-              <div style="display: flex; align-items: center; justify-content: space-between; padding: 12px 14px; background: var(--mint, #F1F5F9); border: 1px solid var(--line, #E2E8F0); border-radius: 12px; gap: 10px;">
-                <div style="overflow: hidden; flex: 1;">
-                  <strong style="display: block; font-size: 13.5px; color: var(--ink); margin-bottom: 2px; text-overflow: ellipsis; overflow: hidden; white-space: nowrap;">${esc(item.title)}</strong>
-                  <span style="font-size: 11px; color: var(--muted); font-weight: 700;">₹${esc(item.price)}/day • ${esc(item.category)}</span>
+              <div class="my-listing-row" data-listing-id="${esc(item.id)}" style="display: flex; align-items: center; justify-content: space-between; padding: 12px 14px; background: var(--mint, #F1F5F9); border: 1px solid var(--line, #E2E8F0); border-radius: 12px; gap: 10px; cursor: pointer; transition: all 0.2s;">
+                <div style="display: flex; align-items: center; gap: 10px; overflow: hidden; flex: 1;">
+                  ${item.image_url ? `
+                    <div style="position: relative; width: 44px; height: 44px; border-radius: 8px; overflow: hidden; flex-shrink: 0; border: 1px solid var(--line, #E2E8F0); background: #000;">
+                      <img src="${esc(item.image_url)}" alt="${esc(item.title)}" style="width: 100%; height: 100%; object-fit: cover;">
+                      ${item.images && item.images.length > 1 ? `
+                        <span style="position: absolute; bottom: 2px; right: 2px; background: rgba(0,0,0,0.75); color: #fff; font-size: 8.5px; font-weight: 800; padding: 1px 3px; border-radius: 3px;">+${item.images.length - 1}</span>
+                      ` : ''}
+                    </div>
+                  ` : ''}
+                  <div style="overflow: hidden; flex: 1;">
+                    <strong style="display: block; font-size: 13.5px; color: var(--ink); margin-bottom: 2px; text-overflow: ellipsis; overflow: hidden; white-space: nowrap;">${esc(item.title)}</strong>
+                    <span style="font-size: 11px; color: var(--muted); font-weight: 700;">₹${esc(item.price)}/day • ${esc(item.category)} ${item.images && item.images.length > 1 ? `• ${item.images.length} photos` : ''}</span>
+                  </div>
                 </div>
                 <div style="display: flex; align-items: center; gap: 8px; flex-shrink: 0;">
                   <span style="padding: 3px 8px; background: rgba(34, 197, 94, 0.12); border: 1px solid rgba(34, 197, 94, 0.3); border-radius: 6px; font-size: 10.5px; font-weight: 700; color: #22c55e;">
                     Active
                   </span>
-                  <button type="button" class="btn-delete-listing" data-delete-id="${esc(item.id)}" title="Delete listing from server and database" style="display: inline-flex; align-items: center; gap: 4px; padding: 6px 11px; background: #fee2e2; border: 1px solid #fca5a5; border-radius: 6px; color: #b91c1c; font-size: 11.5px; font-weight: 700; cursor: pointer; transition: all 0.15s;">
+                  <button type="button" class="btn-delete-listing" data-delete-id="${esc(item.id)}" title="Delete" style="display: inline-flex; align-items: center; gap: 4px; padding: 6px 11px; background: #fee2e2; border: 1px solid #fca5a5; border-radius: 6px; color: #b91c1c; font-size: 11.5px; font-weight: 700; cursor: pointer; transition: all 0.15s;">
                     <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 6h18"/><path d="M19 6v14c0 1-1 2-2 2H7c-1 0-2-1-2-2V6"/><path d="M8 6V4c0-1 1-2 2-2h4c1 0 2 1 2 2v2"/><line x1="10" y1="11" x2="10" y2="17"/><line x1="14" y1="11" x2="14" y2="17"/></svg>
                     Delete
                   </button>
@@ -561,7 +571,7 @@
             <h4 style="font-size: 15px; font-weight: 700; color: var(--ink); margin: 0 0 4px;">No gear listed yet</h4>
             <p style="font-size: 12px; color: var(--muted); margin: 0 0 16px;">Have a calculator, lab coat, cycle, or drafter? List it to help batchmates save money!</p>
             <button type="button" id="btnListFirstItem" style="padding: 10px 20px; background: #FFC900; border: 1px solid #E5B500; border-radius: 10px; color: #08090B; font-size: 13px; font-weight: 800; cursor: pointer; box-shadow: 0 4px 16px rgba(255, 201, 0, 0.35);">
-              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="margin-right:4px; vertical-align:middle;"><path d="M5 12h14M12 5v14"/></svg>Publish Your First Item
+              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="margin-right:4px; vertical-align:middle;"><path d="M5 12h14M12 5v14"/></svg>List items
             </button>
           </div>
         `}
@@ -583,6 +593,18 @@
           if (success) {
             openMyListingsModal(); // Re-render My Listings modal immediately
           }
+        }
+      });
+    });
+
+    // Clicking a listing row opens its full details and photo gallery
+    content.querySelectorAll('.my-listing-row').forEach(row => {
+      row.addEventListener('click', e => {
+        if (e.target.closest('.btn-delete-listing')) return;
+        const id = row.dataset.listingId;
+        const item = myListings.find(x => String(x.id) === String(id));
+        if (item && window.PeerPassMarketplace?.openItemDetailsModal) {
+          window.PeerPassMarketplace.openItemDetailsModal(item);
         }
       });
     });
