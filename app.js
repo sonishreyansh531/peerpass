@@ -157,7 +157,12 @@
           e.preventDefault();
           appDialog.close();
           appDialog.classList.remove('is-auth-mode');
+          appDialog.classList.remove('is-item-detail-mode');
         }
+      });
+      appDialog.addEventListener('close', () => {
+        appDialog.classList.remove('is-auth-mode');
+        appDialog.classList.remove('is-item-detail-mode');
       });
     }
 

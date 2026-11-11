@@ -9547,4 +9547,421 @@ html:not(.dark-mode):not(.mobile-dark) .settings-checkbox {
   background: #FFC900;
 }
 
+/* ============================================================
+   ITEM DETAIL MODAL - GOLDEN YELLOW CLOSE BUTTON & COMPONENT SCALE
+   ============================================================ */
+
+/* High-visibility golden yellow close button */
+#itemDetailCloseBtn,
+.item-detail-close-btn,
+button#itemDetailCloseBtn.dialog-card-close-x,
+html:not(.dark-mode) #itemDetailCloseBtn,
+html:not(.dark-mode) .item-detail-close-btn {
+  position: absolute !important;
+  top: max(14px, env(safe-area-inset-top, 14px)) !important;
+  right: 14px !important;
+  z-index: 1000 !important;
+  width: 40px !important;
+  height: 40px !important;
+  border-radius: 50% !important;
+  background: #FFC900 !important;
+  color: #08090B !important;
+  border: 2px solid #08090B !important;
+  box-shadow: 0 4px 18px rgba(0, 0, 0, 0.65), 0 0 0 2px rgba(255, 201, 0, 0.45) !important;
+  display: flex !important;
+  align-items: center !important;
+  justify-content: center !important;
+  cursor: pointer !important;
+  opacity: 1 !important;
+  visibility: visible !important;
+  transition: transform 0.18s cubic-bezier(0.16, 1, 0.3, 1), background-color 0.18s ease, box-shadow 0.18s ease !important;
+}
+
+#itemDetailCloseBtn svg,
+.item-detail-close-btn svg,
+html:not(.dark-mode) #itemDetailCloseBtn svg,
+html:not(.dark-mode) .item-detail-close-btn svg {
+  width: 18px !important;
+  height: 18px !important;
+  stroke: #08090B !important;
+  stroke-width: 3px !important;
+  stroke-linecap: round !important;
+  stroke-linejoin: round !important;
+}
+
+#itemDetailCloseBtn:hover,
+#itemDetailCloseBtn:active,
+.item-detail-close-btn:hover,
+.item-detail-close-btn:active,
+html:not(.dark-mode) #itemDetailCloseBtn:hover,
+html:not(.dark-mode) .item-detail-close-btn:hover {
+  background: #FFE066 !important;
+  color: #08090B !important;
+  border-color: #08090B !important;
+  transform: scale(1.08) !important;
+  box-shadow: 0 6px 22px rgba(0, 0, 0, 0.75), 0 0 0 3px rgba(255, 201, 0, 0.6) !important;
+}
+
+#itemDetailCloseBtn:hover svg,
+#itemDetailCloseBtn:active svg,
+.item-detail-close-btn:hover svg,
+.item-detail-close-btn:active svg {
+  stroke: #08090B !important;
+}
+
+/* Lightbox close button visibility */
+#lbCloseBtn {
+  background: #FFC900 !important;
+  color: #08090B !important;
+  border: 2px solid #08090B !important;
+  box-shadow: 0 4px 18px rgba(0, 0, 0, 0.65) !important;
+}
+#lbCloseBtn svg {
+  stroke: #08090B !important;
+  stroke-width: 3px !important;
+}
+
+/* Gallery Container */
+.item-gallery-wrap {
+  position: relative;
+  overflow: hidden;
+  background: #08090B;
+  border-radius: 20px 20px 0 0;
+  margin: 0 0 16px 0;
+}
+
+.item-gallery-wrap .gallery-viewport {
+  position: relative;
+  width: 100%;
+  height: 280px;
+  background: #000000;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  overflow: hidden;
+}
+
+.gallery-nav-btn {
+  position: absolute;
+  top: 50%;
+  transform: translateY(-50%);
+  width: 38px;
+  height: 38px;
+  border-radius: 50%;
+  background: rgba(8, 9, 11, 0.78);
+  backdrop-filter: blur(8px);
+  -webkit-backdrop-filter: blur(8px);
+  border: 1px solid rgba(245, 243, 239, 0.25);
+  color: #F5F3EF;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  transition: all 0.15s ease;
+  z-index: 8;
+  box-shadow: 0 4px 14px rgba(0, 0, 0, 0.5);
+}
+
+.gallery-nav-btn:hover {
+  background: #FFC900;
+  color: #08090B;
+  border-color: #FFC900;
+}
+
+.gallery-nav-prev { left: 12px; }
+.gallery-nav-next { right: 12px; }
+
+.gallery-counter-badge {
+  position: absolute;
+  bottom: 12px;
+  right: 12px;
+  background: rgba(8, 9, 11, 0.82);
+  backdrop-filter: blur(8px);
+  -webkit-backdrop-filter: blur(8px);
+  color: #F5F3EF;
+  font-size: 11px;
+  font-weight: 700;
+  padding: 3px 10px;
+  border-radius: 999px;
+  border: 1px solid rgba(245, 243, 239, 0.2);
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  z-index: 8;
+}
+
+.gallery-thumbnails-bar {
+  display: flex;
+  gap: 8px;
+  padding: 10px 14px;
+  background: #0C0E12;
+  border-top: 1px solid rgba(245, 243, 239, 0.08);
+  overflow-x: auto;
+  scrollbar-width: thin;
+}
+
+/* Modal Content & Body Layout */
+.item-detail-modal-body {
+  padding: 0;
+  max-height: 88vh;
+  overflow-y: auto;
+  position: relative;
+  -webkit-overflow-scrolling: touch;
+}
+
+.item-detail-content-body {
+  padding: 0 20px 24px;
+}
+
+.item-detail-tag-pill {
+  display: inline-block;
+  padding: 4px 10px;
+  background: rgba(255, 201, 0, 0.14);
+  border: 1px solid rgba(255, 201, 0, 0.35);
+  border-radius: 999px;
+  font-size: 11px;
+  font-weight: 800;
+  color: #FFC900;
+  letter-spacing: 0.3px;
+}
+
+.item-detail-location-text {
+  font-size: 12.5px;
+  color: var(--muted);
+  font-weight: 600;
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+}
+
+.item-detail-title {
+  font-size: 22px;
+  font-weight: 800;
+  color: var(--ink);
+  margin: 0 0 14px 0;
+  line-height: 1.3;
+  letter-spacing: -0.2px;
+}
+
+/* Scaled Owner Profile Card */
+.item-detail-owner-card {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 14px;
+  padding: 14px 16px;
+  border-radius: 14px;
+  margin: 16px 0 18px 0;
+  background: #F8FAFC;
+  border: 1px solid #E2E8F0;
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.04);
+}
+
+html.dark-mode .item-detail-owner-card,
+html.mobile-dark .item-detail-owner-card {
+  background: #11141A !important;
+  border: 1px solid #1F2229 !important;
+  box-shadow: 0 2px 10px rgba(0, 0, 0, 0.3) !important;
+}
+
+.item-detail-owner-avatar {
+  width: 48px;
+  height: 48px;
+  border-radius: 50%;
+  background: #08090B;
+  border: 2px solid #FFC900;
+  color: #FFC900;
+  font-size: 19px;
+  font-weight: 800;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.25);
+}
+
+.item-detail-owner-name {
+  font-size: 16px;
+  font-weight: 800;
+  color: var(--ink);
+  line-height: 1.25;
+  margin-bottom: 3px;
+  letter-spacing: -0.2px;
+}
+
+.item-detail-owner-verified {
+  font-size: 12px;
+  color: #10B981;
+  font-weight: 700;
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  white-space: nowrap;
+}
+
+.item-detail-rating-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 4px 10px;
+  border-radius: 999px;
+  background: rgba(255, 201, 0, 0.14);
+  border: 1px solid rgba(255, 201, 0, 0.35);
+  color: #FFC900;
+  font-size: 12.5px;
+  font-weight: 800;
+}
+
+.item-detail-rating-subtext {
+  font-size: 10px;
+  color: var(--muted);
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+/* Pricing Breakdown Grid */
+.item-detail-price-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 12px;
+  margin-bottom: 18px;
+}
+
+.item-detail-stat-card {
+  padding: 13px 14px;
+  border-radius: 12px;
+  text-align: center;
+  background: #F8FAFC;
+  border: 1px solid #E2E8F0;
+}
+
+html.dark-mode .item-detail-stat-card,
+html.mobile-dark .item-detail-stat-card {
+  background: #11141A !important;
+  border: 1px solid #1F2229 !important;
+}
+
+.stat-card-label {
+  font-size: 11px;
+  color: var(--muted);
+  font-weight: 600;
+  margin-bottom: 3px;
+}
+
+.stat-card-value {
+  font-size: 18px;
+  font-weight: 800;
+  color: var(--ink);
+}
+
+.item-detail-guarantee-box {
+  font-size: 12.5px;
+  color: var(--muted);
+  line-height: 1.55;
+  margin-bottom: 20px;
+}
+
+/* Dialog Shell Reset for Item Details */
+.app-dialog.is-item-detail-mode .dialog-shell,
+.app-dialog:has(.item-detail-modal-body) .dialog-shell {
+  padding: 0 !important;
+  overflow: hidden !important;
+  border-radius: 24px !important;
+}
+
+@media (min-width: 641px) {
+  .app-dialog.is-item-detail-mode,
+  .app-dialog:has(.item-detail-modal-body) {
+    width: min(520px, calc(100vw - 32px)) !important;
+    max-height: 90vh !important;
+    border-radius: 24px !important;
+    overflow: hidden !important;
+  }
+}
+
+/* ============================================================
+   MOBILE VIEW (max-width: 640px): FULLSCREEN ITEM DETAIL MODAL
+   ============================================================ */
+@media (max-width: 640px) {
+  .app-dialog.is-item-detail-mode,
+  .app-dialog.is-item-detail-mode[open],
+  .app-dialog:has(.item-detail-modal-body),
+  .app-dialog:has(.item-detail-modal-body)[open] {
+    position: fixed !important;
+    top: 0 !important;
+    left: 0 !important;
+    right: 0 !important;
+    bottom: 0 !important;
+    inset: 0 !important;
+    width: 100vw !important;
+    max-width: 100vw !important;
+    height: 100vh !important;
+    height: 100dvh !important;
+    max-height: 100dvh !important;
+    margin: 0 !important;
+    padding: 0 !important;
+    border: none !important;
+    border-radius: 0 !important;
+    box-shadow: none !important;
+    background: #08090B !important;
+    overflow-y: auto !important;
+    -webkit-overflow-scrolling: touch !important;
+    z-index: 99999 !important;
+  }
+
+  html:not(.dark-mode):not(.mobile-dark) .app-dialog.is-item-detail-mode,
+  html:not(.dark-mode):not(.mobile-dark) .app-dialog.is-item-detail-mode[open],
+  html:not(.dark-mode):not(.mobile-dark) .app-dialog:has(.item-detail-modal-body),
+  html:not(.dark-mode):not(.mobile-dark) .app-dialog:has(.item-detail-modal-body)[open] {
+    background: #FFFFFF !important;
+  }
+
+  .app-dialog.is-item-detail-mode .dialog-shell,
+  .app-dialog:has(.item-detail-modal-body) .dialog-shell {
+    width: 100% !important;
+    max-width: 100% !important;
+    min-height: 100% !important;
+    min-height: 100dvh !important;
+    margin: 0 !important;
+    padding: 0 !important;
+    border: none !important;
+    border-radius: 0 !important;
+    box-shadow: none !important;
+    background: transparent !important;
+  }
+
+  .app-dialog.is-item-detail-mode #dialogContent,
+  .app-dialog:has(.item-detail-modal-body) #dialogContent {
+    width: 100% !important;
+    min-height: 100% !important;
+    min-height: 100dvh !important;
+    padding: 0 !important;
+    margin: 0 !important;
+  }
+
+  .item-detail-modal-body {
+    width: 100% !important;
+    min-height: 100% !important;
+    min-height: 100dvh !important;
+    max-height: none !important;
+    padding: 0 0 calc(36px + env(safe-area-inset-bottom, 20px)) 0 !important;
+  }
+
+  .item-gallery-wrap {
+    margin: 0 0 16px 0 !important;
+    border-radius: 0 !important;
+    width: 100% !important;
+  }
+
+  .item-gallery-wrap .gallery-viewport {
+    height: min(340px, 46vh) !important;
+    border-radius: 0 !important;
+  }
+
+  .item-detail-content-body {
+    padding: 0 18px !important;
+  }
+}
+
+
 

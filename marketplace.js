@@ -735,37 +735,44 @@
       : (item.image_url ? [item.image_url] : []);
     const hasMultiplePhotos = photos.length > 1;
 
+    // Clean campus location for student privacy & neat UI
+    let displayCampus = item.campus || 'MANIT Bhopal';
+    displayCampus = displayCampus.replace(/,\s*Room\s*[\w@.-]+/i, '').replace(/@[\w.-]+/g, '').trim();
+    if (!displayCampus || displayCampus === 'MANIT') displayCampus = 'MANIT Bhopal';
+
     content.innerHTML = `
-      <div style="padding: 20px 18px; max-height: 88vh; overflow-y: auto; position: relative;">
+      <div class="item-detail-modal-body">
         <!-- Close button if no photo header -->
         ${photos.length === 0 ? `
-          <button type="button" class="dialog-card-close-x" id="itemDetailCloseBtn" aria-label="Close modal"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg></button>
+          <button type="button" class="dialog-card-close-x item-detail-close-btn" id="itemDetailCloseBtn" aria-label="Close modal">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#08090B" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+          </button>
         ` : ''}
 
         ${photos.length > 0 ? `
-          <div class="item-gallery-wrap" style="margin: -20px -18px 16px; position: relative; border-radius: 20px 20px 0 0; overflow: hidden; background: #08090B;">
+          <div class="item-gallery-wrap">
             <!-- Main Photo Viewport -->
-            <div style="position: relative; width: 100%; height: 270px; background: #000000; display: flex; align-items: center; justify-content: center; overflow: hidden;">
+            <div class="gallery-viewport">
               <img id="galleryMainPhoto" src="${photos[0]}" alt="${item.title}" style="width: 100%; height: 100%; object-fit: cover; transition: opacity 0.18s ease; cursor: zoom-in;" title="Click to view full-size photo">
 
-              <!-- Close button over photo -->
-              <button type="button" class="dialog-card-close-x" id="itemDetailCloseBtn" aria-label="Close modal" style="position: absolute; top: 12px; right: 12px; z-index: 10; background: rgba(8, 9, 11, 0.72); backdrop-filter: blur(8px); border: 1px solid rgba(245, 243, 239, 0.25); color: #F5F3EF; width: 34px; height: 34px; border-radius: 50%; display: flex; align-items: center; justify-content: center; cursor: pointer; transition: all 0.2s;">
-                <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+              <!-- Golden Yellow Close button over photo -->
+              <button type="button" class="dialog-card-close-x item-detail-close-btn" id="itemDetailCloseBtn" aria-label="Close modal">
+                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#08090B" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
               </button>
 
               ${hasMultiplePhotos ? `
                 <!-- Left Nav Arrow -->
-                <button type="button" id="btnGalleryPrev" aria-label="Previous photo" style="position: absolute; left: 10px; top: 50%; transform: translateY(-50%); width: 36px; height: 36px; border-radius: 50%; background: rgba(8, 9, 11, 0.72); backdrop-filter: blur(8px); border: 1px solid rgba(245, 243, 239, 0.25); color: #F5F3EF; display: flex; align-items: center; justify-content: center; cursor: pointer; transition: all 0.15s; z-index: 8; box-shadow: 0 4px 14px rgba(0,0,0,0.45);">
+                <button type="button" id="btnGalleryPrev" class="gallery-nav-btn gallery-nav-prev" aria-label="Previous photo">
                   <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="15 18 9 12 15 6"></polyline></svg>
                 </button>
 
                 <!-- Right Nav Arrow -->
-                <button type="button" id="btnGalleryNext" aria-label="Next photo" style="position: absolute; right: 10px; top: 50%; transform: translateY(-50%); width: 36px; height: 36px; border-radius: 50%; background: rgba(8, 9, 11, 0.72); backdrop-filter: blur(8px); border: 1px solid rgba(245, 243, 239, 0.25); color: #F5F3EF; display: flex; align-items: center; justify-content: center; cursor: pointer; transition: all 0.15s; z-index: 8; box-shadow: 0 4px 14px rgba(0,0,0,0.45);">
+                <button type="button" id="btnGalleryNext" class="gallery-nav-btn gallery-nav-next" aria-label="Next photo">
                   <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="9 18 15 12 9 6"></polyline></svg>
                 </button>
 
                 <!-- Photo Counter Badge -->
-                <div id="galleryCounterBadge" style="position: absolute; bottom: 12px; right: 12px; background: rgba(8, 9, 11, 0.78); backdrop-filter: blur(8px); color: #F5F3EF; font-size: 11px; font-weight: 700; padding: 3px 9px; border-radius: 999px; border: 1px solid rgba(245, 243, 239, 0.2); display: flex; align-items: center; gap: 5px; z-index: 8;">
+                <div id="galleryCounterBadge" class="gallery-counter-badge">
                   <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M14.5 4h-5L7 7H4a2 2 0 0 0-2 2v9a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2V9a2 2 0 0 0-2-2h-3l-2.5-3z"/><circle cx="12" cy="13" r="3"/></svg>
                   <span id="galleryCounterText">1 / ${photos.length}</span>
                 </div>
@@ -774,9 +781,9 @@
 
             <!-- Thumbnail Strip -->
             ${hasMultiplePhotos ? `
-              <div id="galleryThumbnailsBar" style="display: flex; gap: 8px; padding: 10px 14px; background: #0c0e12; border-top: 1px solid rgba(245, 243, 239, 0.08); overflow-x: auto; scrollbar-width: thin;">
+              <div id="galleryThumbnailsBar" class="gallery-thumbnails-bar">
                 ${photos.map((src, idx) => `
-                  <button type="button" class="gallery-thumb-item" data-idx="${idx}" style="position: relative; width: 52px; height: 52px; border-radius: 8px; overflow: hidden; padding: 0; cursor: pointer; flex-shrink: 0; border: 2px solid ${idx === 0 ? '#FFC900' : 'rgba(245, 243, 239, 0.18)'}; opacity: ${idx === 0 ? '1' : '0.55'}; background: #000; transition: all 0.18s; transform: ${idx === 0 ? 'scale(1.04)' : 'scale(1)'};" aria-label="Select photo ${idx + 1}">
+                  <button type="button" class="gallery-thumb-item" data-idx="${idx}" style="position: relative; width: 54px; height: 54px; border-radius: 9px; overflow: hidden; padding: 0; cursor: pointer; flex-shrink: 0; border: 2px solid ${idx === 0 ? '#FFC900' : 'rgba(245, 243, 239, 0.18)'}; opacity: ${idx === 0 ? '1' : '0.55'}; background: #000; transition: all 0.18s; transform: ${idx === 0 ? 'scale(1.04)' : 'scale(1)'};" aria-label="Select photo ${idx + 1}">
                     <img src="${src}" alt="Thumbnail ${idx + 1}" style="width: 100%; height: 100%; object-fit: cover; display: block;">
                   </button>
                 `).join('')}
@@ -785,77 +792,104 @@
           </div>
         ` : ''}
 
-        <div style="display: flex; align-items: center; justify-content: space-between; margin-bottom: 10px;">
-          <span style="display: inline-block; padding: 4px 10px; background: rgba(245, 243, 239, 0.08); border: 1px solid rgba(245, 243, 239, 0.2); border-radius: 999px; font-size: 11px; font-weight: 700; color: #F5F3EF;">
-            ${item.tag}
-          </span>
-          <span style="font-size: 12px; color: var(--muted); font-weight: 600; display: inline-flex; align-items: center; gap: 4px;"><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M20 10c0 6-8 12-8 12s-8-6-8-12a8 8 0 0 1 16 0Z"/><circle cx="12" cy="10" r="3"/></svg> ${item.campus}</span>
-        </div>
-
-        <h2 style="font-size: 20px; font-weight: 800; color: var(--ink); margin: 0 0 10px; line-height: 1.35;">
-          ${item.title}
-        </h2>
-
-        <!-- Owner Card -->
-        <div style="display: flex; align-items: center; gap: 10px; padding: 10px 14px; background: var(--mint); border: 1px solid var(--line); border-radius: 12px; margin-bottom: 16px;">
-          <div style="width: 38px; height: 38px; border-radius: 50%; background: var(--ink); color: var(--surface); font-size: 16px; font-weight: 800; display: flex; align-items: center; justify-content: center;">
-            ${item.owner_initial}
+        <div class="item-detail-content-body">
+          <div style="display: flex; align-items: center; justify-content: space-between; gap: 8px; flex-wrap: wrap; margin-bottom: 12px;">
+            <span class="item-detail-tag-pill">
+              ${item.tag}
+            </span>
+            <span class="item-detail-location-text">
+              <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M20 10c0 6-8 12-8 12s-8-6-8-12a8 8 0 0 1 16 0Z"/><circle cx="12" cy="10" r="3"/></svg>
+              ${displayCampus}
+            </span>
           </div>
-          <div>
-            <div style="font-size: 13px; font-weight: 700; color: var(--ink);">${item.owner_name}</div>
-            <div style="font-size: 11px; color: #22c55e; font-weight: 600; display: inline-flex; align-items: center; gap: 4px;"><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="#22c55e" stroke-width="2.5"><polyline points="20 6 9 17 4 12"/></svg> Verified MANIT Student</div>
-          </div>
-          <div style="margin-left: auto; text-align: right;">
-            <div style="font-size: 12px; font-weight: 700; color: #eab308; display: inline-flex; align-items: center; gap: 4px;"><svg width="12" height="12" viewBox="0 0 24 24" fill="#eab308" stroke="#eab308" stroke-width="1"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/></svg> ${item.rating} Rating</div>
-            <div style="font-size: 10px; color: var(--muted);">100% On-Time Returns</div>
-          </div>
-        </div>
 
-        <!-- Pricing Breakdown -->
-        <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-bottom: 16px;">
-          <div style="padding: 12px; background: var(--mint); border: 1px solid var(--line); border-radius: 10px; text-align: center;">
-            <div style="font-size: 11px; color: var(--muted); font-weight: 600;">Rental Price</div>
-            <div style="font-size: 18px; font-weight: 800; color: var(--ink);">${priceDisplay}</div>
-          </div>
-          <div style="padding: 12px; background: var(--mint); border: 1px solid var(--line); border-radius: 10px; text-align: center;">
-            <div style="font-size: 11px; color: var(--muted); font-weight: 600;">Refundable Deposit</div>
-            <div style="font-size: 18px; font-weight: 800; color: var(--ink);">₹${item.deposit}</div>
-          </div>
-        </div>
+          <h2 class="item-detail-title">
+            ${item.title}
+          </h2>
 
-        <!-- Condition & Guarantee -->
-        <div style="font-size: 12.5px; color: var(--muted); line-height: 1.5; margin-bottom: 20px;">
-          <p style="margin: 0 0 6px;"><strong>Condition:</strong> ${item.condition}</p>
-          <p style="margin: 0; font-size: 11.5px; opacity: 0.85;"><span style="display:inline-flex; align-items:center; vertical-align:middle; margin-right:3px;"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg></span> <strong>PeerPass Guarantee:</strong> Security deposit is held safely and fully refunded upon item return in its original condition.</p>
-        </div>
-
-        <!-- Action Buttons -->
-        ${isOwner ? `
-          <div style="display: flex; flex-direction: column; gap: 8px; margin-top: 10px;">
-            <div style="display: flex; align-items: center; justify-content: center; gap: 6px; padding: 7px 12px; background: rgba(234, 88, 12, 0.1); border: 1px solid rgba(234, 88, 12, 0.25); border-radius: 8px; font-size: 11.5px; font-weight: 700; color: #ea580c;">
-              <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M19 21v-2a4 4 0 0 0-4-4H9a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg>
-              You listed this campus gear
+          <!-- Owner Profile Card with Scaled User Name & Badges -->
+          <div class="item-detail-owner-card">
+            <div style="display: flex; align-items: center; gap: 12px; min-width: 0;">
+              <div class="item-detail-owner-avatar">
+                ${item.owner_initial}
+              </div>
+              <div style="min-width: 0;">
+                <div class="item-detail-owner-name">
+                  ${item.owner_name}
+                </div>
+                <div class="item-detail-owner-verified">
+                  <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="#10b981" stroke-width="2.5"><polyline points="20 6 9 17 4 12"/></svg>
+                  Verified MANIT Student
+                </div>
+              </div>
             </div>
-            <button type="button" id="btnDeleteThisListing" style="width: 100%; padding: 12px; background: #fee2e2; border: 1px solid #fca5a5; border-radius: 10px; color: #b91c1c; font-size: 13.5px; font-weight: 800; cursor: pointer; display: flex; align-items: center; justify-content: center; gap: 6px; transition: all 0.2s; box-shadow: 0 2px 8px rgba(185, 28, 28, 0.15);">
-              <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 6h18"/><path d="M19 6v14c0 1-1 2-2 2H7c-1 0-2-1-2-2V6"/><path d="M8 6V4c0-1 1-2 2-2h4c1 0 2 1 2 2v2"/><line x1="10" y1="11" x2="10" y2="17"/><line x1="14" y1="11" x2="14" y2="17"/></svg>
-              Delete
-            </button>
+
+            <div style="display: flex; flex-direction: column; align-items: flex-end; gap: 4px; flex-shrink: 0;">
+              <div class="item-detail-rating-pill">
+                <svg width="12" height="12" viewBox="0 0 24 24" fill="#FFC900" stroke="#FFC900" stroke-width="1"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/></svg>
+                ${item.rating}
+              </div>
+              <div class="item-detail-rating-subtext">100% On-Time</div>
+            </div>
           </div>
-        ` : `
-          <div style="display: flex; gap: 10px;">
-            <button type="button" id="btnRequestBorrow" style="flex: 1; padding: 13px; background: #0F172A; border: 1px solid #0F172A; border-radius: 10px; color: #FFFFFF; font-size: 14px; font-weight: 800; cursor: pointer; box-shadow: 0 4px 18px rgba(15, 23, 42, 0.25);">
-              Request to Borrow <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" style="margin-left:4px; vertical-align:middle;"><line x1="5" y1="12" x2="19" y2="12"></line><polyline points="12 5 19 12 12 19"></polyline></svg>
-            </button>
+
+          <!-- Pricing Breakdown Cards -->
+          <div class="item-detail-price-grid">
+            <div class="item-detail-stat-card">
+              <div class="stat-card-label">Rental Price</div>
+              <div class="stat-card-value">${priceDisplay}</div>
+            </div>
+            <div class="item-detail-stat-card">
+              <div class="stat-card-label">Refundable Deposit</div>
+              <div class="stat-card-value">₹${item.deposit}</div>
+            </div>
           </div>
-        `}
+
+          <!-- Condition & Guarantee -->
+          <div class="item-detail-guarantee-box">
+            <p style="margin: 0 0 8px;"><strong>Condition:</strong> ${item.condition}</p>
+            <p style="margin: 0; font-size: 11.5px; opacity: 0.88; line-height: 1.5;">
+              <span style="display:inline-flex; align-items:center; vertical-align:middle; margin-right:4px;"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg></span>
+              <strong>PeerPass Guarantee:</strong> Security deposit is held safely and fully refunded upon item return in its original condition.
+            </p>
+          </div>
+
+          <!-- Action Buttons -->
+          ${isOwner ? `
+            <div style="display: flex; flex-direction: column; gap: 10px; margin-top: 14px;">
+              <div style="display: flex; align-items: center; justify-content: center; gap: 6px; padding: 8px 12px; background: rgba(234, 88, 12, 0.12); border: 1px solid rgba(234, 88, 12, 0.3); border-radius: 9px; font-size: 12px; font-weight: 700; color: #ea580c;">
+                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M19 21v-2a4 4 0 0 0-4-4H9a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg>
+                You listed this campus gear
+              </div>
+              <button type="button" id="btnDeleteThisListing" style="width: 100%; padding: 13px; background: #fee2e2; border: 1px solid #fca5a5; border-radius: 12px; color: #b91c1c; font-size: 14px; font-weight: 800; cursor: pointer; display: flex; align-items: center; justify-content: center; gap: 6px; transition: all 0.2s; box-shadow: 0 2px 8px rgba(185, 28, 28, 0.15);">
+                <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 6h18"/><path d="M19 6v14c0 1-1 2-2 2H7c-1 0-2-1-2-2V6"/><path d="M8 6V4c0-1 1-2 2-2h4c1 0 2 1 2 2v2"/><line x1="10" y1="11" x2="10" y2="17"/><line x1="14" y1="11" x2="14" y2="17"/></svg>
+                Delete
+              </button>
+            </div>
+          ` : `
+            <div style="display: flex; gap: 10px; margin-top: 14px;">
+              <button type="button" id="btnRequestBorrow" style="flex: 1; padding: 14px; background: #0F172A; border: 1px solid #0F172A; border-radius: 12px; color: #FFFFFF; font-size: 14.5px; font-weight: 800; cursor: pointer; box-shadow: 0 4px 18px rgba(15, 23, 42, 0.25);">
+                Request to Borrow <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" style="margin-left:4px; vertical-align:middle;"><line x1="5" y1="12" x2="19" y2="12"></line><polyline points="12 5 19 12 12 19"></polyline></svg>
+              </button>
+            </div>
+          `}
+        </div>
       </div>
     `;
 
     dialog.classList.remove('is-auth-mode');
+    dialog.classList.add('is-item-detail-mode');
     if (!dialog.open) dialog.showModal();
 
     // Modal Close Button
-    document.getElementById('itemDetailCloseBtn')?.addEventListener('click', () => dialog.close());
+    const closeDetailModal = () => {
+      dialog.close();
+      dialog.classList.remove('is-item-detail-mode');
+    };
+    document.getElementById('itemDetailCloseBtn')?.addEventListener('click', closeDetailModal);
+    dialog.addEventListener('close', () => {
+      dialog.classList.remove('is-item-detail-mode');
+    }, { once: true });
 
     // Photo Gallery Controls
     let activePhotoIdx = 0;
