@@ -192,20 +192,43 @@
       return;
     }
 
+    // Helper to get deleted IDs tombstone
+    const getDeletedIds = () => {
+      if (window.PeerPassMarketplace && typeof window.PeerPassMarketplace.getDeletedListingIds === 'function') {
+        return window.PeerPassMarketplace.getDeletedListingIds();
+      }
+      try {
+        const raw = localStorage.getItem('peerpass_deleted_listings');
+        return raw ? new Set(JSON.parse(raw).map(String)) : new Set();
+      } catch (e) {
+        return new Set();
+      }
+    };
+    const deletedIds = getDeletedIds();
+
     // Read real dynamic listings for current student
     let myListings = [];
     try {
       const raw = localStorage.getItem('peerpass_custom_listings');
-      if (raw) myListings = JSON.parse(raw);
+      if (raw) {
+        const parsed = JSON.parse(raw);
+        if (Array.isArray(parsed)) {
+          myListings = parsed.filter(x => x && !deletedIds.has(String(x.id)) && x.status !== 'archived');
+        }
+      }
     } catch (e) {}
 
     if (window.PeerPassMarketplace && typeof window.PeerPassMarketplace.getListings === 'function') {
       try {
         const allListings = window.PeerPassMarketplace.getListings();
         if (Array.isArray(allListings)) {
-          const userListings = allListings.filter(l => l.user_id === user.id || (profile?.full_name && l.owner_name === profile.full_name));
+          const userListings = allListings.filter(l => 
+            (l.user_id === user.id || (profile?.full_name && l.owner_name === profile.full_name)) &&
+            !deletedIds.has(String(l.id)) &&
+            l.status !== 'archived'
+          );
           userListings.forEach(ul => {
-            if (!myListings.some(ml => ml.id === ul.id)) {
+            if (!myListings.some(ml => String(ml.id) === String(ul.id))) {
               myListings.push(ul);
             }
           });
@@ -503,17 +526,36 @@
     const content = document.getElementById('dialogContent');
     if (!dialog || !content) return;
 
+    const getDeletedIds = () => {
+      if (window.PeerPassMarketplace && typeof window.PeerPassMarketplace.getDeletedListingIds === 'function') {
+        return window.PeerPassMarketplace.getDeletedListingIds();
+      }
+      try {
+        const raw = localStorage.getItem('peerpass_deleted_listings');
+        return raw ? new Set(JSON.parse(raw).map(String)) : new Set();
+      } catch (e) {
+        return new Set();
+      }
+    };
+    const deletedIds = getDeletedIds();
+
     let myListings = [];
     try {
       const raw = localStorage.getItem('peerpass_custom_listings');
-      if (raw) myListings = JSON.parse(raw);
+      if (raw) {
+        const parsed = JSON.parse(raw);
+        if (Array.isArray(parsed)) {
+          myListings = parsed.filter(x => x && !deletedIds.has(String(x.id)) && x.status !== 'archived');
+        }
+      }
     } catch (e) {}
 
     // Synchronize with active marketplace listings owned by current user
     if (window.PeerPassMarketplace && typeof window.PeerPassMarketplace.isItemOwner === 'function') {
       const allMarketListings = window.PeerPassMarketplace.getListings() || [];
       allMarketListings.forEach(it => {
-        if (window.PeerPassMarketplace.isItemOwner(it) && !myListings.some(x => String(x.id) === String(it.id))) {
+        const sId = String(it.id);
+        if (window.PeerPassMarketplace.isItemOwner(it) && !deletedIds.has(sId) && it.status !== 'archived' && !myListings.some(x => String(x.id) === sId)) {
           myListings.push(it);
         }
       });
@@ -686,8 +728,19 @@
     });
   }
   // -------------------------------------------------------------
-  // 6. GLOBAL EVENT BINDINGS
+  // 6. GLOBAL EVENT BINDINGS & SIDEBAR TAB CONTROLLER
   // -------------------------------------------------------------
+  function setActiveDrawerTab(activeId) {
+    const allTabs = document.querySelectorAll('.nav-drawer-item');
+    allTabs.forEach(t => {
+      if (activeId && (t.id === activeId || t.getAttribute('data-tab') === activeId)) {
+        t.classList.add('active');
+      } else {
+        t.classList.remove('active');
+      }
+    });
+  }
+
   function bindHubTriggers() {
     // Campus Selector ("Campus" button)
     document.querySelectorAll('#campusSelect, .campus-select').forEach(btn => {
@@ -697,29 +750,76 @@
       });
     });
 
-    // Drawer Tab 2: My Listings
+    // Drawer Tab: Messages (Real-Time Chat)
+    document.getElementById('drawerTabMessages')?.addEventListener('click', e => {
+      e.preventDefault();
+      setActiveDrawerTab('drawerTabMessages');
+      if (window.PeerPassChat && typeof window.PeerPassChat.openChatModal === 'function') {
+        window.PeerPassChat.openChatModal();
+      }
+    });
+
+    // Drawer Tab: Favourites
+    document.querySelectorAll('#drawerTabFavorites, #topLinkFavorites').forEach(btn => {
+      btn.addEventListener('click', e => {
+        e.preventDefault();
+        setActiveDrawerTab('drawerTabFavorites');
+        if (window.PeerPassMarketplace && typeof window.PeerPassMarketplace.openFavoritesModal === 'function') {
+          window.PeerPassMarketplace.openFavoritesModal();
+        }
+      });
+    });
+
+    // Drawer Tab: My Listings (Fixed highlight bug: only active when activeTab === 'my-listings')
     document.querySelectorAll('#drawerTabListings, #topLinkListings, #myListings').forEach(btn => {
       btn.addEventListener('click', e => {
         e.preventDefault();
+        setActiveDrawerTab('drawerTabListings');
         openMyListingsModal();
       });
     });
 
-    // Drawer Tab 3: My Bookings
+    // Drawer Tab: Incoming Requests
+    document.querySelectorAll('#drawerTabIncoming').forEach(btn => {
+      btn.addEventListener('click', () => {
+        setActiveDrawerTab('drawerTabIncoming');
+      });
+    });
+
+    // Drawer Tab: My Bookings
     document.querySelectorAll('#drawerTabBookings, #topLinkBookings, #myBookings').forEach(btn => {
       btn.addEventListener('click', e => {
         e.preventDefault();
+        setActiveDrawerTab('drawerTabBookings');
         openMyBookingsModal();
       });
     });
 
-    // Drawer Tab 4 & Navbar: Settings ("settind")
+    // Drawer Tab: Credits
+    document.querySelectorAll('#drawerTabCredits, #creditsButton').forEach(btn => {
+      btn.addEventListener('click', e => {
+        e.preventDefault();
+        setActiveDrawerTab('drawerTabCredits');
+        openHubModal();
+      });
+    });
+
+    // Drawer Tab & Navbar: Settings ("settind")
     document.querySelectorAll('#navSettings, #footerNavSettings, #drawerTabSettings, [data-menu="settind"], .top-settings-link, #navSettingsLink, [data-action="settings"]').forEach(btn => {
       btn.addEventListener('click', e => {
         e.preventDefault();
+        setActiveDrawerTab('drawerTabSettings');
         openSettingsModal();
       });
     });
+
+    // Reset active sidebar tabs when appDialog closes
+    const appDialog = document.getElementById('appDialog');
+    if (appDialog) {
+      appDialog.addEventListener('close', () => {
+        setActiveDrawerTab(null);
+      });
+    }
 
     // Campus Hub trigger
     document.querySelectorAll('#campusHubButton, .campus-hub-link, [data-action="hub"]').forEach(btn => {
@@ -754,7 +854,8 @@
     openZeficatesModal,
     openCampusSelectModal,
     openMyListingsModal,
-    openMyBookingsModal
+    openMyBookingsModal,
+    setActiveDrawerTab
   };
 
   if (document.readyState === 'loading') {

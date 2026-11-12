@@ -9963,5 +9963,803 @@ html.mobile-dark .item-detail-stat-card {
   }
 }
 
+/* ====================================================================
+   PEERPASS BUY / SELL MARKETPLACE, REAL-TIME CHAT & FAVOURITES STYLES
+   ==================================================================== */
+
+/* --- 1. "LIST AN ITEM" ENTRY SELECTOR MODAL (3-OPTION SELECTOR) --- */
+.listing-entry-selector-card {
+  animation: ppModalFadeIn 0.22s cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+@keyframes ppModalFadeIn {
+  from { opacity: 0; transform: scale(0.96) translateY(6px); }
+  to { opacity: 1; transform: scale(1) translateY(0); }
+}
+
+.listing-selector-grid {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: 12px;
+}
+
+.btn-selector-choice {
+  transition: all 0.2s cubic-bezier(0.16, 1, 0.3, 1);
+  outline: none;
+}
+
+.btn-selector-choice:hover {
+  transform: translateY(-2px);
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.12) !important;
+}
+
+.btn-choice-rent:hover,
+.btn-choice-sell:hover {
+  border-color: #cbd5e1 !important;
+}
+
+.btn-choice-both:hover {
+  background: #f59e0b !important;
+  box-shadow: 0 8px 24px rgba(245, 158, 11, 0.38) !important;
+}
+
+html.dark-mode .btn-choice-rent,
+html.dark-mode .btn-choice-sell,
+html.mobile-dark .btn-choice-rent,
+html.mobile-dark .btn-choice-sell {
+  background: #13171f !important;
+  color: #F5F3EF !important;
+  border-color: rgba(255, 255, 255, 0.12) !important;
+}
+
+html.dark-mode .btn-choice-rent strong,
+html.dark-mode .btn-choice-sell strong,
+html.mobile-dark .btn-choice-rent strong,
+html.mobile-dark .btn-choice-sell strong {
+  color: #F5F3EF !important;
+}
+
+html.dark-mode .btn-choice-rent div div,
+html.dark-mode .btn-choice-sell div div,
+html.mobile-dark .btn-choice-rent div div,
+html.mobile-dark .btn-choice-sell div div {
+  background: rgba(255, 255, 255, 0.08) !important;
+  color: #FFC900 !important;
+}
+
+/* --- 2. MOBILE FULLSCREEN RULE FOR LISTING FORMS --- */
+.listing-modal-sticky-header {
+  position: sticky;
+  top: 0;
+  z-index: 30;
+  background: var(--surface, #0d0f12);
+  border-bottom: 1px solid var(--line, rgba(255,255,255,0.08));
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 12px 18px;
+  backdrop-filter: blur(10px);
+  -webkit-backdrop-filter: blur(10px);
+}
+
+html:not(.dark-mode):not(.mobile-dark) .listing-modal-sticky-header {
+  background: #FFFFFF;
+  border-bottom: 1px solid #E2E8F0;
+}
+
+@media (max-width: 640px) {
+  .app-dialog.is-listing-form-mode,
+  .app-dialog.is-listing-form-mode[open] {
+    position: fixed !important;
+    top: 0 !important;
+    left: 0 !important;
+    right: 0 !important;
+    bottom: 0 !important;
+    inset: 0 !important;
+    width: 100vw !important;
+    max-width: 100vw !important;
+    height: 100vh !important;
+    height: 100dvh !important;
+    max-height: 100dvh !important;
+    margin: 0 !important;
+    padding: 0 !important;
+    border: none !important;
+    border-radius: 0 !important;
+    box-shadow: none !important;
+    background: var(--bg, #08090B) !important;
+    overflow-y: auto !important;
+    -webkit-overflow-scrolling: touch !important;
+    z-index: 99999 !important;
+  }
+
+  html:not(.dark-mode):not(.mobile-dark) .app-dialog.is-listing-form-mode,
+  html:not(.dark-mode):not(.mobile-dark) .app-dialog.is-listing-form-mode[open] {
+    background: #FFFFFF !important;
+  }
+
+  .app-dialog.is-listing-form-mode .dialog-shell {
+    width: 100% !important;
+    max-width: 100% !important;
+    min-height: 100% !important;
+    margin: 0 !important;
+    padding: 0 !important;
+    border: none !important;
+    border-radius: 0 !important;
+    box-shadow: none !important;
+    background: transparent !important;
+  }
+
+  .app-dialog.is-listing-form-mode #dialogContent {
+    width: 100% !important;
+    min-height: 100% !important;
+    padding: 0 !important;
+    margin: 0 !important;
+  }
+}
+
+/* --- 3. MARKETPLACE CARDS SIDE-BY-SIDE ACTION BUTTONS --- */
+.card-action-buttons {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+}
+
+.btn-buy-card {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 5px;
+  font-family: inherit;
+  cursor: pointer;
+  outline: none;
+  border: none;
+  background: #fbbf24;
+  color: #08090B;
+  border: 1px solid #f59e0b;
+  font-weight: 700;
+  transition: all 0.18s ease;
+}
+
+.btn-buy-card:not(.is-disabled):hover {
+  background: #f59e0b !important;
+  transform: translateY(-1px);
+  box-shadow: 0 4px 12px rgba(251, 191, 36, 0.35) !important;
+}
+
+.btn-buy-card:not(.is-disabled):active {
+  transform: translateY(1px);
+}
+
+.btn-buy-card.is-disabled,
+.btn-borrow-card.is-disabled,
+button[disabled].btn-buy-card,
+button[disabled].btn-borrow-card {
+  opacity: 0.4 !important;
+  cursor: not-allowed !important;
+  pointer-events: none !important;
+}
+
+/* "Your Listing" Neutral Non-Interactive Badge */
+.btn-your-listing {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  padding: 9px 12px;
+  background: rgba(255, 255, 255, 0.06);
+  border: 1.5px solid var(--line, rgba(255, 255, 255, 0.12));
+  border-radius: 9px;
+  color: var(--muted, #94a3b8);
+  font-size: 12.5px;
+  font-weight: 700;
+  cursor: default;
+  user-select: none;
+  box-shadow: none;
+}
+
+html:not(.dark-mode):not(.mobile-dark) .btn-your-listing {
+  background: #F1F5F9;
+  border: 1.5px solid #CBD5E1;
+  color: #64748B;
+}
+
+/* Top-Left Listing Type Badges */
+.listing-type-badge {
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
+}
+
+.listing-type-badge.sell-badge {
+  background: #fbbf24 !important;
+  color: #08090B !important;
+  border: 1px solid #f59e0b;
+}
+
+.listing-type-badge.both-badge {
+  background: #fbbf24 !important;
+  color: #08090B !important;
+  border: 1px solid #f59e0b;
+}
+
+.listing-type-badge.rent-badge {
+  background: rgba(15, 23, 42, 0.78) !important;
+  color: #FFFFFF !important;
+  border: 1px solid rgba(255, 255, 255, 0.15);
+}
+
+/* Top-Right Heart Button */
+.fav-heart-btn {
+  transition: transform 0.18s cubic-bezier(0.175, 0.885, 0.32, 1.275), color 0.15s ease;
+}
+
+.fav-heart-btn:hover {
+  transform: scale(1.15);
+}
+
+.fav-heart-btn:active {
+  transform: scale(0.9);
+}
+
+.fav-heart-btn.is-fav {
+  color: #ef4444 !important;
+}
+
+/* --- 4. REAL-TIME CHAT ("MESSAGES" TAB - WHATSAPP / INSTAGRAM DIRECT STYLE) --- */
+.app-dialog.is-chat-mode {
+  width: min(880px, calc(100vw - 32px)) !important;
+  height: min(640px, 86vh) !important;
+  max-height: 86vh !important;
+  padding: 0 !important;
+  border-radius: 20px !important;
+  overflow: hidden !important;
+}
+
+.app-dialog.is-chat-mode .dialog-shell {
+  width: 100% !important;
+  height: 100% !important;
+  max-width: 100% !important;
+  padding: 0 !important;
+  margin: 0 !important;
+  border-radius: 20px !important;
+  overflow: hidden !important;
+  background: transparent !important;
+}
+
+.app-dialog.is-chat-mode #dialogContent {
+  width: 100% !important;
+  height: 100% !important;
+  padding: 0 !important;
+  margin: 0 !important;
+}
+
+.peerpass-chat-modal {
+  display: grid;
+  grid-template-columns: 320px 1fr;
+  height: 100%;
+  width: 100%;
+  background: var(--surface, #0c0e12);
+  overflow: hidden;
+}
+
+html:not(.dark-mode):not(.mobile-dark) .peerpass-chat-modal {
+  background: #FFFFFF;
+}
+
+/* Left Sidebar (Conversations List) */
+.chat-sidebar {
+  border-right: 1px solid var(--line, rgba(255, 255, 255, 0.08));
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+  overflow: hidden;
+  background: var(--mint, rgba(255, 255, 255, 0.02));
+}
+
+html:not(.dark-mode):not(.mobile-dark) .chat-sidebar {
+  border-right: 1px solid #E2E8F0;
+  background: #F8FAFC;
+}
+
+.chat-sidebar-header {
+  padding: 16px 14px 12px;
+  border-bottom: 1px solid var(--line, rgba(255, 255, 255, 0.06));
+}
+
+html:not(.dark-mode):not(.mobile-dark) .chat-sidebar-header {
+  border-bottom: 1px solid #E2E8F0;
+}
+
+.chat-conversations-list {
+  flex: 1;
+  overflow-y: auto;
+  -webkit-overflow-scrolling: touch;
+}
+
+.chat-conv-item {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 12px 14px;
+  cursor: pointer;
+  transition: background 0.15s ease;
+  border-bottom: 1px solid var(--line, rgba(255, 255, 255, 0.04));
+  position: relative;
+}
+
+html:not(.dark-mode):not(.mobile-dark) .chat-conv-item {
+  border-bottom: 1px solid #F1F5F9;
+}
+
+.chat-conv-item:hover {
+  background: rgba(255, 255, 255, 0.05);
+}
+
+html:not(.dark-mode):not(.mobile-dark) .chat-conv-item:hover {
+  background: #F1F5F9;
+}
+
+.chat-conv-item.active {
+  background: rgba(251, 191, 36, 0.12) !important;
+  border-left: 3px solid #fbbf24;
+}
+
+.conv-item-avatar {
+  position: relative;
+  width: 44px;
+  height: 44px;
+  border-radius: 10px;
+  overflow: hidden;
+  flex-shrink: 0;
+  border: 1px solid var(--line);
+  background: #000;
+}
+
+.conv-online-dot {
+  position: absolute;
+  bottom: -1px;
+  right: -1px;
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+  background: #10b981;
+  border: 2px solid var(--surface, #0c0e12);
+}
+
+.conv-item-content {
+  flex: 1;
+  overflow: hidden;
+  min-width: 0;
+}
+
+.conv-user-name {
+  font-size: 13.5px;
+  font-weight: 700;
+  color: var(--ink);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.conv-year-tag {
+  font-size: 11px;
+  font-weight: 600;
+  color: var(--muted);
+  margin-left: 2px;
+}
+
+.conv-time {
+  font-size: 11px;
+  color: var(--muted);
+  flex-shrink: 0;
+}
+
+.conv-item-tag-line {
+  margin: 2px 0;
+}
+
+.conv-item-badge {
+  display: inline-block;
+  font-size: 10.5px;
+  font-weight: 700;
+  color: var(--ink);
+  background: rgba(255, 255, 255, 0.08);
+  padding: 1.5px 6px;
+  border-radius: 4px;
+  max-width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+html:not(.dark-mode):not(.mobile-dark) .conv-item-badge {
+  background: #E2E8F0;
+  color: #0f172a;
+}
+
+.conv-last-message {
+  font-size: 12px;
+  color: var(--muted);
+  margin: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  line-height: 1.35;
+}
+
+.conv-unread-dot {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: #fbbf24;
+  flex-shrink: 0;
+}
+
+/* Right Chat Pane */
+.chat-main-pane {
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+  overflow: hidden;
+  position: relative;
+}
+
+.chat-thread-wrapper {
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+  overflow: hidden;
+}
+
+.chat-thread-header {
+  padding: 12px 16px;
+  border-bottom: 1px solid var(--line, rgba(255, 255, 255, 0.08));
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  background: var(--surface, #0c0e12);
+  flex-shrink: 0;
+}
+
+html:not(.dark-mode):not(.mobile-dark) .chat-thread-header {
+  border-bottom: 1px solid #E2E8F0;
+  background: #FFFFFF;
+}
+
+.chat-mobile-back-btn {
+  display: none;
+  background: none;
+  border: none;
+  color: var(--ink);
+  padding: 4px;
+  cursor: pointer;
+  border-radius: 6px;
+}
+
+.chat-header-avatar {
+  width: 38px;
+  height: 38px;
+  border-radius: 50%;
+  background: linear-gradient(135deg, #fbbf24, #f59e0b);
+  color: #08090B;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 15px;
+  font-weight: 800;
+  flex-shrink: 0;
+}
+
+.chat-header-name {
+  font-size: 14.5px;
+  font-weight: 800;
+  color: var(--ink);
+  margin: 0 0 2px;
+}
+
+.chat-header-sub {
+  font-size: 11.5px;
+  color: var(--muted);
+  display: flex;
+  align-items: center;
+  gap: 5px;
+}
+
+.chat-dot-sep {
+  opacity: 0.5;
+}
+
+/* Pinned Item Context Banner in Chat Header */
+.chat-pinned-item-bar {
+  padding: 10px 16px;
+  background: rgba(251, 191, 36, 0.08);
+  border-bottom: 1px solid rgba(251, 191, 36, 0.2);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-shrink: 0;
+  cursor: pointer;
+  transition: background 0.15s ease;
+  user-select: none;
+}
+
+.chat-pinned-item-bar:hover {
+  background: rgba(251, 191, 36, 0.15);
+}
+
+html:not(.dark-mode):not(.mobile-dark) .chat-pinned-item-bar {
+  background: #FFFBEB;
+  border-bottom: 1px solid #FDE68A;
+}
+
+html:not(.dark-mode):not(.mobile-dark) .chat-pinned-item-bar:hover {
+  background: #FEF3C7;
+}
+
+.pinned-item-photo {
+  width: 40px;
+  height: 40px;
+  border-radius: 8px;
+  overflow: hidden;
+  flex-shrink: 0;
+  border: 1px solid var(--line, rgba(255, 255, 255, 0.12));
+}
+
+.pinned-item-photo img {
+  width: 40px;
+  height: 40px;
+  object-fit: cover;
+  display: block;
+}
+
+.pinned-condition-badge {
+  display: inline-block;
+  padding: 1.5px 6px;
+  border-radius: 4px;
+  font-size: 10px;
+  font-weight: 700;
+  background: rgba(251, 191, 36, 0.2);
+  color: #d97706;
+  border: 1px solid rgba(251, 191, 36, 0.4);
+}
+
+html:not(.dark-mode):not(.mobile-dark) .pinned-condition-badge {
+  background: #FEF3C7;
+  color: #B45309;
+  border: 1px solid #FCD34D;
+}
+
+.pinned-item-title {
+  font-size: 13px;
+  font-weight: 800;
+  color: var(--ink);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.pinned-item-price {
+  font-size: 12px;
+  font-weight: 800;
+  color: var(--ink);
+}
+
+/* Message Stream */
+.chat-messages-stream {
+  flex: 1;
+  overflow-y: auto;
+  padding: 16px;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  background: var(--bg, #08090B);
+  -webkit-overflow-scrolling: touch;
+}
+
+html:not(.dark-mode):not(.mobile-dark) .chat-messages-stream {
+  background: #F8FAFC;
+}
+
+.chat-message-row {
+  display: flex;
+  width: 100%;
+}
+
+.chat-message-row.outgoing {
+  justify-content: flex-end;
+}
+
+.chat-message-row.incoming {
+  justify-content: flex-start;
+}
+
+.chat-message-bubble {
+  max-width: 78%;
+  padding: 10px 14px;
+  border-radius: 16px;
+  position: relative;
+  word-break: break-word;
+  line-height: 1.45;
+  font-size: 13.5px;
+  box-shadow: 0 1px 4px rgba(0,0,0,0.08);
+}
+
+.chat-message-row.outgoing .chat-message-bubble {
+  background: #fbbf24;
+  color: #08090B;
+  border-bottom-right-radius: 4px;
+  font-weight: 500;
+}
+
+.chat-message-row.incoming .chat-message-bubble {
+  background: var(--surface, #1e222a);
+  color: var(--ink);
+  border-bottom-left-radius: 4px;
+  border: 1px solid var(--line, rgba(255,255,255,0.08));
+}
+
+html:not(.dark-mode):not(.mobile-dark) .chat-message-row.incoming .chat-message-bubble {
+  background: #FFFFFF;
+  border: 1px solid #E2E8F0;
+  color: #0f172a;
+}
+
+.chat-message-meta {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 4px;
+  margin-top: 4px;
+  font-size: 10.5px;
+  opacity: 0.72;
+}
+
+.chat-tick {
+  color: #08090B;
+  font-weight: 800;
+}
+
+/* Chat Input Bar */
+.chat-input-bar {
+  padding: 12px 14px;
+  background: var(--surface, #0c0e12);
+  border-top: 1px solid var(--line, rgba(255, 255, 255, 0.08));
+  display: flex;
+  gap: 8px;
+  align-items: center;
+  flex-shrink: 0;
+}
+
+html:not(.dark-mode):not(.mobile-dark) .chat-input-bar {
+  background: #FFFFFF;
+  border-top: 1px solid #E2E8F0;
+}
+
+.chat-input-bar input {
+  flex: 1;
+  padding: 11px 14px;
+  border-radius: 999px;
+  border: 1px solid var(--line, rgba(255, 255, 255, 0.12));
+  background: var(--mint, rgba(255, 255, 255, 0.04));
+  color: var(--ink);
+  font-size: 13.5px;
+  outline: none;
+  font-family: inherit;
+}
+
+html:not(.dark-mode):not(.mobile-dark) .chat-input-bar input {
+  background: #F1F5F9;
+  border: 1px solid #CBD5E1;
+}
+
+.chat-input-bar button {
+  width: 42px;
+  height: 42px;
+  border-radius: 50%;
+  background: #fbbf24;
+  border: 1px solid #f59e0b;
+  color: #08090B;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  flex-shrink: 0;
+  transition: all 0.15s ease;
+  box-shadow: 0 2px 8px rgba(251, 191, 36, 0.3);
+}
+
+.chat-input-bar button:hover {
+  background: #f59e0b;
+  transform: scale(1.05);
+}
+
+/* --- MOBILE VIEW: FULLSCREEN STACKED CHAT NAVIGATION --- */
+@media (max-width: 640px) {
+  .app-dialog.is-chat-mode,
+  .app-dialog.is-chat-mode[open] {
+    position: fixed !important;
+    top: 0 !important;
+    left: 0 !important;
+    right: 0 !important;
+    bottom: 0 !important;
+    inset: 0 !important;
+    width: 100vw !important;
+    max-width: 100vw !important;
+    height: 100vh !important;
+    height: 100dvh !important;
+    max-height: 100dvh !important;
+    margin: 0 !important;
+    padding: 0 !important;
+    border: none !important;
+    border-radius: 0 !important;
+    box-shadow: none !important;
+    background: var(--bg, #08090B) !important;
+    z-index: 99999 !important;
+  }
+
+  html:not(.dark-mode):not(.mobile-dark) .app-dialog.is-chat-mode,
+  html:not(.dark-mode):not(.mobile-dark) .app-dialog.is-chat-mode[open] {
+    background: #FFFFFF !important;
+  }
+
+  .peerpass-chat-modal {
+    grid-template-columns: 100% !important;
+    position: relative !important;
+    height: 100vh !important;
+    height: 100dvh !important;
+  }
+
+  /* Stacked screen logic: When conversation selected, hide left pane and show right pane */
+  .peerpass-chat-modal .chat-sidebar {
+    display: flex;
+    width: 100%;
+    height: 100%;
+  }
+
+  .peerpass-chat-modal .chat-main-pane {
+    display: none;
+    width: 100%;
+    height: 100%;
+  }
+
+  .peerpass-chat-modal.has-active-thread .chat-sidebar {
+    display: none;
+  }
+
+  .peerpass-chat-modal.has-active-thread .chat-main-pane {
+    display: flex;
+  }
+
+  .chat-mobile-back-btn {
+    display: flex !important;
+  }
+}
+
+/* --- 5. FAVOURITES SCREEN STYLING --- */
+.app-dialog.is-favorites-mode {
+  width: min(720px, calc(100vw - 32px)) !important;
+  max-height: 88vh !important;
+  border-radius: 20px !important;
+  overflow: hidden !important;
+}
+
+.fav-card {
+  transition: transform 0.18s ease, box-shadow 0.18s ease;
+}
+
+.fav-card:hover {
+  transform: translateY(-2px);
+  box-shadow: 0 6px 18px rgba(0,0,0,0.1);
+}
+
+/* Header & Drawer Unread Badges */
+.drawer-msg-badge,
+.messages-pill .hub-badge {
+  background: #fbbf24 !important;
+  color: #08090B !important;
+  font-weight: 900 !important;
+}
+
+
 
 

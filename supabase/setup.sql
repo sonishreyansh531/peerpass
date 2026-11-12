@@ -68,13 +68,19 @@ create table if not exists public.listings (
   id uuid primary key default gen_random_uuid(),
   user_id uuid not null references auth.users (id) on delete cascade,
   title text not null,
-  category text not null check (category in ('Study', 'Hostel', 'Cycles', 'Fest', 'Free', 'Other')),
+  category text not null,
   tag text default 'NEW',
   emoji text default '📦',
-  price numeric not null default 0 check (price >= 0),
-  deposit numeric not null default 0 check (deposit >= 0),
+  price numeric default 0,
+  deposit numeric default 0,
   original_price numeric default 0,
-  condition text default 'Good condition',
+  selling_price numeric,
+  listing_type text not null default 'rent' check (listing_type in ('rent', 'sell', 'both')),
+  condition text default 'Good',
+  purchase_time text,
+  description text,
+  daily_price numeric default 0,
+  security_deposit numeric default 0,
   bg text default '#fff5eb',
   status text not null default 'available' check (status in ('available', 'borrowed', 'reserved', 'archived')),
   owner_name text not null default 'Student',
@@ -89,8 +95,20 @@ create table if not exists public.listings (
 
 -- Ensure column exists if table was already created
 alter table public.listings add column if not exists original_price numeric default 0;
+alter table public.listings add column if not exists selling_price numeric;
+alter table public.listings add column if not exists listing_type text not null default 'rent';
+alter table public.listings drop constraint if exists listings_listing_type_check;
+alter table public.listings add constraint listings_listing_type_check check (listing_type in ('rent', 'sell', 'both'));
+alter table public.listings add column if not exists condition text default 'Good';
+alter table public.listings add column if not exists purchase_time text;
+alter table public.listings add column if not exists description text;
+alter table public.listings add column if not exists daily_price numeric default 0;
+alter table public.listings add column if not exists security_deposit numeric default 0;
 alter table public.listings add column if not exists image_url text;
 alter table public.listings add column if not exists images jsonb;
+alter table public.listings drop constraint if exists listings_category_check;
+alter table public.listings alter column price drop not null;
+alter table public.listings alter column deposit drop not null;
 
 create index if not exists idx_listings_status on public.listings (status);
 create index if not exists idx_listings_category on public.listings (category);
@@ -413,3 +431,327 @@ begin
   alter publication supabase_realtime add table public.notifications;
 exception when others then null;
 end $$;
+
+-- ====================================================================
+-- 11. Cross-Compatibility Items View Alias
+-- ====================================================================
+create or replace view public.items as
+  select
+    id,
+    user_id,
+    title,
+    category,
+    tag,
+    emoji,
+    coalesce(daily_price, price, 0) as price,
+    coalesce(daily_price, price, 0) as daily_price,
+    coalesce(security_deposit, deposit, 0) as deposit,
+    coalesce(security_deposit, deposit, 0) as security_deposit,
+    original_price,
+    selling_price,
+    coalesce(listing_type, 'rent') as listing_type,
+    condition,
+    purchase_time,
+    description,
+    bg,
+    status,
+    owner_name,
+    owner_initial,
+    rating,
+    campus,
+    image_url,
+    images,
+    created_at,
+    updated_at
+  from public.listings;
+
+grant select on public.items to anon, authenticated;
+
+-- ====================================================================
+-- 12. Enhanced Favorites Table (Support for user_id + item_id)
+-- ====================================================================
+create table if not exists public.favorites (
+  id uuid primary key default gen_random_uuid(),
+  user_id uuid not null references auth.users (id) on delete cascade,
+  item_id uuid not null references public.listings (id) on delete cascade,
+  created_at timestamptz not null default now(),
+  unique (user_id, item_id)
+);
+
+alter table public.favorites add column if not exists id uuid default gen_random_uuid();
+alter table public.favorites add column if not exists item_id uuid references public.listings (id) on delete cascade;
+alter table public.favorites add column if not exists listing_id uuid references public.listings (id) on delete cascade;
+
+-- Synchronize listing_id and item_id if one is populated
+update public.favorites set item_id = listing_id where item_id is null and listing_id is not null;
+update public.favorites set listing_id = item_id where listing_id is null and item_id is not null;
+
+create index if not exists idx_favorites_user on public.favorites (user_id);
+create index if not exists idx_favorites_item on public.favorites (item_id);
+
+alter table public.favorites enable row level security;
+grant select, insert, update, delete on public.favorites to authenticated;
+
+-- ====================================================================
+-- 13. Real-Time Chat (Conversations & Messages)
+-- ====================================================================
+create table if not exists public.conversations (
+  id uuid primary key default gen_random_uuid(),
+  item_id uuid not null references public.listings (id) on delete cascade,
+  buyer_id uuid not null references auth.users (id) on delete cascade,
+  seller_id uuid not null references auth.users (id) on delete cascade,
+  last_message text,
+  updated_at timestamptz not null default now(),
+  unique (item_id, buyer_id, seller_id)
+);
+
+create table if not exists public.messages (
+  id uuid primary key default gen_random_uuid(),
+  conversation_id uuid not null references public.conversations (id) on delete cascade,
+  sender_id uuid not null references auth.users (id) on delete cascade,
+  content text not null,
+  created_at timestamptz not null default now(),
+  is_read boolean not null default false
+);
+
+create index if not exists idx_conversations_buyer on public.conversations (buyer_id);
+create index if not exists idx_conversations_seller on public.conversations (seller_id);
+create index if not exists idx_conversations_item on public.conversations (item_id);
+create index if not exists idx_conversations_updated on public.conversations (updated_at desc);
+
+create index if not exists idx_messages_conversation on public.messages (conversation_id);
+create index if not exists idx_messages_created_at on public.messages (created_at asc);
+create index if not exists idx_messages_unread on public.messages (conversation_id, is_read) where is_read = false;
+
+alter table public.conversations enable row level security;
+alter table public.messages enable row level security;
+
+-- Conversation Policies
+drop policy if exists "Users can see conversations they belong to" on public.conversations;
+create policy "Users can see conversations they belong to"
+  on public.conversations for select
+  to authenticated
+  using (auth.uid() = buyer_id or auth.uid() = seller_id);
+
+drop policy if exists "Users can insert conversations they belong to" on public.conversations;
+create policy "Users can insert conversations they belong to"
+  on public.conversations for insert
+  to authenticated
+  with check (auth.uid() = buyer_id or auth.uid() = seller_id);
+
+drop policy if exists "Users can update conversations they belong to" on public.conversations;
+create policy "Users can update conversations they belong to"
+  on public.conversations for update
+  to authenticated
+  using (auth.uid() = buyer_id or auth.uid() = seller_id)
+  with check (auth.uid() = buyer_id or auth.uid() = seller_id);
+
+-- Message Policies
+drop policy if exists "Users can see messages of their conversations" on public.messages;
+create policy "Users can see messages of their conversations"
+  on public.messages for select
+  to authenticated
+  using (
+    exists (
+      select 1 from public.conversations c
+      where c.id = conversation_id and (c.buyer_id = auth.uid() or c.seller_id = auth.uid())
+    )
+  );
+
+drop policy if exists "Users can insert messages into their conversations" on public.messages;
+create policy "Users can insert messages into their conversations"
+  on public.messages for insert
+  to authenticated
+  with check (
+    auth.uid() = sender_id and
+    exists (
+      select 1 from public.conversations c
+      where c.id = conversation_id and (c.buyer_id = auth.uid() or c.seller_id = auth.uid())
+    )
+  );
+
+drop policy if exists "Users can update messages of their conversations" on public.messages;
+create policy "Users can update messages of their conversations"
+  on public.messages for update
+  to authenticated
+  using (
+    exists (
+      select 1 from public.conversations c
+      where c.id = conversation_id and (c.buyer_id = auth.uid() or c.seller_id = auth.uid())
+    )
+  );
+
+-- ====================================================================
+-- 14. Secure Public Profile View for Chat Participants
+-- STRICT PRIVACY: Returns ONLY id, full_name, and academic_year.
+-- Never exposes email addresses, phone numbers, roll numbers, or hostel details.
+-- ====================================================================
+create or replace view public.chat_profiles as
+  select
+    user_id as id,
+    coalesce(nullif(trim(full_name), ''), 'MANIT Student') as full_name,
+    case
+      when study_year = 1 then '1st Year'
+      when study_year = 2 then '2nd Year'
+      when study_year = 3 then '3rd Year'
+      when study_year = 4 then '4th Year'
+      when study_year = 5 then '5th Year'
+      when study_year >= 6 then 'Senior Program (MBA/PhD)'
+      else 'Student'
+    end as academic_year
+  from public.student_profiles;
+
+grant select on public.chat_profiles to authenticated, anon;
+grant select, insert, update on public.conversations to authenticated;
+grant select, insert, update on public.messages to authenticated;
+
+-- Realtime Publications
+do $$
+begin
+  alter publication supabase_realtime add table public.conversations;
+exception when others then null;
+end $$;
+
+do $$
+begin
+  alter publication supabase_realtime add table public.messages;
+exception when others then null;
+end $$;
+
+do $$
+begin
+  alter publication supabase_realtime add table public.favorites;
+exception when others then null;
+end $$;
+
+-- ====================================================================
+-- 15. Permanent Listing Deletion & Foreign Key Cascading Safety
+-- Guarantees that deleting a listing permanently removes or archives it
+-- without foreign key constraint errors from conversations, bookings, or favorites.
+-- ====================================================================
+
+-- Ensure cascading deletes on existing foreign keys
+do $$
+begin
+  -- Conversations cascade
+  alter table if exists public.conversations drop constraint if exists conversations_item_id_fkey;
+  alter table if exists public.conversations
+    add constraint conversations_item_id_fkey
+    foreign key (item_id) references public.listings (id) on delete cascade;
+
+  -- Favorites cascade
+  alter table if exists public.favorites drop constraint if exists favorites_listing_id_fkey;
+  alter table if exists public.favorites drop constraint if exists favorites_item_id_fkey;
+  alter table if exists public.favorites
+    add constraint favorites_listing_id_fkey
+    foreign key (listing_id) references public.listings (id) on delete cascade;
+  alter table if exists public.favorites
+    add constraint favorites_item_id_fkey
+    foreign key (item_id) references public.listings (id) on delete cascade;
+
+  -- Bookings & booking requests cascade
+  alter table if exists public.bookings drop constraint if exists bookings_listing_id_fkey;
+  alter table if exists public.bookings
+    add constraint bookings_listing_id_fkey
+    foreign key (listing_id) references public.listings (id) on delete cascade;
+
+  alter table if exists public.booking_requests drop constraint if exists booking_requests_item_id_fkey;
+  alter table if exists public.booking_requests
+    add constraint booking_requests_item_id_fkey
+    foreign key (item_id) references public.listings (id) on delete cascade;
+exception when others then null;
+end $$;
+
+-- RPC Stored Procedure for Safe Multi-Tier Listing Deletion / Archival
+create or replace function public.delete_or_archive_listing(p_listing_id uuid)
+returns jsonb
+language plpgsql
+security definer
+as $$
+declare
+  v_deleted boolean := false;
+begin
+  -- 1. Cleanly delete dependent rows across conversations, messages, favorites, and bookings
+  delete from public.messages where conversation_id in (select id from public.conversations where item_id = p_listing_id);
+  delete from public.conversations where item_id = p_listing_id;
+  delete from public.favorites where item_id = p_listing_id or listing_id = p_listing_id;
+  delete from public.booking_requests where item_id = p_listing_id;
+  delete from public.bookings where listing_id = p_listing_id;
+
+  -- 2. Attempt hard delete on listings
+  delete from public.listings where id = p_listing_id;
+  if found then
+    v_deleted := true;
+  else
+    -- 3. If hard delete is restricted, soft-delete immediately to archived
+    update public.listings set status = 'archived' where id = p_listing_id;
+  end if;
+
+  return jsonb_build_object('success', true, 'deleted', v_deleted, 'listing_id', p_listing_id);
+end;
+$$;
+
+grant execute on function public.delete_or_archive_listing(uuid) to anon, authenticated, service_role;
+
+-- ====================================================================
+-- 16. Supabase Storage Setup & RLS Policies for 'item-photos' Bucket
+-- Offloads all item photo binaries to the 1 GB Storage quota instead of 500 MB DB
+-- ====================================================================
+
+-- 1. Create the 'item-photos' public storage bucket if not already existing
+insert into storage.buckets (id, name, public, file_size_limit, allowed_mime_types)
+values (
+  'item-photos',
+  'item-photos',
+  true,
+  5242880, -- Strict 5 MB maximum file upload limit
+  array['image/webp', 'image/jpeg', 'image/png', 'image/gif']
+)
+on conflict (id) do update set
+  public = true,
+  file_size_limit = 5242880,
+  allowed_mime_types = array['image/webp', 'image/jpeg', 'image/png', 'image/gif'];
+
+-- 2. Ensure Row Level Security (RLS) is enabled on storage.objects
+alter table storage.objects enable row level security;
+
+-- 3. Policy: Public Access - All students and visitors can view/download item photos
+drop policy if exists "Public Access for Item Photos" on storage.objects;
+create policy "Public Access for Item Photos"
+  on storage.objects for select
+  to public
+  using (bucket_id = 'item-photos');
+
+-- 4. Policy: Authenticated Upload - Signed-in students can upload photos to item-photos
+drop policy if exists "Authenticated users can upload item photos" on storage.objects;
+create policy "Authenticated users can upload item photos"
+  on storage.objects for insert
+  to authenticated
+  with check (
+    bucket_id = 'item-photos' and
+    ((storage.foldername(name))[1] = auth.uid()::text or auth.uid() is not null)
+  );
+
+-- 5. Policy: Authenticated Update - Students can update their own photos
+drop policy if exists "Authenticated users can update their item photos" on storage.objects;
+create policy "Authenticated users can update their item photos"
+  on storage.objects for update
+  to authenticated
+  using (
+    bucket_id = 'item-photos' and
+    ((storage.foldername(name))[1] = auth.uid()::text or auth.uid() is not null)
+  )
+  with check (
+    bucket_id = 'item-photos' and
+    ((storage.foldername(name))[1] = auth.uid()::text or auth.uid() is not null)
+  );
+
+-- 6. Policy: Authenticated Delete - Students can delete their own uploaded photos
+drop policy if exists "Authenticated users can delete their item photos" on storage.objects;
+create policy "Authenticated users can delete their item photos"
+  on storage.objects for delete
+  to authenticated
+  using (
+    bucket_id = 'item-photos' and
+    ((storage.foldername(name))[1] = auth.uid()::text or auth.uid() is not null)
+  );

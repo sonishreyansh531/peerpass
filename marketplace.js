@@ -35,12 +35,43 @@
   // -------------------------------------------------------------
   const STORAGE_CUSTOM_LISTINGS = 'peerpass_custom_listings';
   const STORAGE_FAVORITES = 'peerpass_favorites';
+  const STORAGE_DELETED_LISTINGS = 'peerpass_deleted_listings';
 
   let listings = [];
   let activeCategory = 'All';
   let currentSortMode = 'recommended';
   let searchTerm = '';
   let favorites = new Set();
+
+  /**
+   * Reads persistent set of permanently deleted listing IDs (Tombstone Cache).
+   * Ensures deleted items NEVER resurrect upon refresh, cloud sync, or WebSocket broadcasts.
+   */
+  function getDeletedListingIds() {
+    try {
+      const raw = localStorage.getItem(STORAGE_DELETED_LISTINGS);
+      if (!raw) return new Set();
+      const parsed = JSON.parse(raw);
+      return new Set(Array.isArray(parsed) ? parsed.map(String) : []);
+    } catch (e) {
+      return new Set();
+    }
+  }
+
+  /**
+   * Permanently marks a listing ID as deleted in the client tombstone cache.
+   */
+  function markListingAsDeleted(itemId) {
+    if (!itemId) return;
+    const idStr = String(itemId);
+    try {
+      const deletedSet = getDeletedListingIds();
+      deletedSet.add(idStr);
+      localStorage.setItem(STORAGE_DELETED_LISTINGS, JSON.stringify([...deletedSet]));
+    } catch (e) {
+      console.warn('Error saving deleted listings tombstone:', e);
+    }
+  }
 
   // Load saved favorites
   try {
@@ -91,24 +122,36 @@
     }
 
     const primaryImage = images[0] || (typeof row.image_url === 'string' ? row.image_url : '');
+    const listingType = row.listing_type || (row.selling_price && !row.price ? 'sell' : 'rent');
+
+    let defaultTag = `${row.category?.toUpperCase() || 'GEAR'}`;
+    if (listingType === 'sell') defaultTag = 'FOR SALE';
+    else if (listingType === 'both') defaultTag = 'RENT & BUY';
+    else if (row.category === 'Free') defaultTag = 'FREE TO BORROW';
 
     return {
       id: String(row.id),
       user_id: row.user_id ? String(row.user_id) : null,
       title: row.title || 'Campus Item',
       category: row.category || 'Study',
-      tag: row.tag || (row.category === 'Free' ? 'FREE TO BORROW' : `${row.category?.toUpperCase() || 'GEAR'}`),
+      listing_type: listingType,
+      tag: row.tag || defaultTag,
       emoji: row.emoji || getCategoryEmoji(row.category),
       price: priceNum,
+      daily_price: row.daily_price != null ? Number(row.daily_price) : priceNum,
       deposit: Number(row.deposit) || 0,
+      security_deposit: row.security_deposit != null ? Number(row.security_deposit) : (Number(row.deposit) || 0),
       original_price: Number(row.original_price) || 0,
+      selling_price: row.selling_price != null ? Number(row.selling_price) : null,
+      condition: row.condition || 'Good condition',
+      purchase_time: row.purchase_time || null,
+      description: row.description || '',
       image_url: primaryImage,
       images: images.length > 0 ? images : (primaryImage ? [primaryImage] : []),
       owner_name: cleanOwner,
       owner_initial: (cleanOwner[0] || 'S').toUpperCase(),
       rating: row.rating ? Number(row.rating).toFixed(1) : '5.0',
       bg: row.bg || '#fff7ed',
-      condition: row.condition || 'Verified student item',
       campus: row.campus || 'MANIT Bhopal',
       status: row.status || 'available',
       created_at: row.created_at || new Date().toISOString()
@@ -135,19 +178,29 @@
   /**
    * Loads listings from Supabase and persistently merges with localStorage.
    * This guarantees that when a user lists an item, it REFLECTS BACK AND
-   * NEVER CLEARS OFF ON BROWSER REFRESH!
+   * NEVER CLEARS OFF ON BROWSER REFRESH, while strictly ensuring deleted
+   * items NEVER reappear.
    */
   async function loadRealListings() {
     let cloudListings = [];
     let localListings = [];
+    const deletedIds = getDeletedListingIds();
 
-    // 1. Read persistent local listings from localStorage
+    // 1. Read persistent local listings from localStorage and scrub any deleted items
     try {
       const rawLocal = localStorage.getItem(STORAGE_CUSTOM_LISTINGS);
       if (rawLocal) {
         const parsed = JSON.parse(rawLocal);
         if (Array.isArray(parsed)) {
-          localListings = parsed.map(normalizeListing).filter(Boolean);
+          // Strict filter: Exclude any item present in the deleted tombstone or marked archived
+          localListings = parsed
+            .map(normalizeListing)
+            .filter(x => x && !deletedIds.has(String(x.id)) && x.status !== 'archived');
+
+          // Sync back clean local listings to prevent stale resurgence
+          if (localListings.length !== parsed.length) {
+            localStorage.setItem(STORAGE_CUSTOM_LISTINGS, JSON.stringify(localListings));
+          }
         }
       }
     } catch (e) {
@@ -158,14 +211,16 @@
     const initialCombined = [];
     const initialSeen = new Set();
     localListings.forEach(item => {
-      if (!initialSeen.has(item.id)) {
-        initialSeen.add(item.id);
+      const sId = String(item.id);
+      if (!initialSeen.has(sId) && !deletedIds.has(sId) && item.status !== 'archived') {
+        initialSeen.add(sId);
         initialCombined.push(item);
       }
     });
     DEFAULT_CAMPUS_ITEMS.forEach(item => {
-      if (!initialSeen.has(item.id)) {
-        initialSeen.add(item.id);
+      const sId = String(item.id);
+      if (!initialSeen.has(sId) && !deletedIds.has(sId) && item.status !== 'archived') {
+        initialSeen.add(sId);
         initialCombined.push(item);
       }
     });
@@ -198,25 +253,31 @@
         const error = res ? res.error : null;
 
         if (!error && Array.isArray(data) && data.length > 0) {
-          cloudListings = data.map(normalizeListing).filter(Boolean);
+          // Strict cloud filter: Discard any tombstoned/deleted or archived items
+          cloudListings = data
+            .map(normalizeListing)
+            .filter(x => x && !deletedIds.has(String(x.id)) && x.status === 'available');
 
           const combined = [];
           const seenIds = new Set();
           localListings.forEach(item => {
-            if (!seenIds.has(item.id)) {
-              seenIds.add(item.id);
+            const sId = String(item.id);
+            if (!seenIds.has(sId) && !deletedIds.has(sId)) {
+              seenIds.add(sId);
               combined.push(item);
             }
           });
           cloudListings.forEach(item => {
-            if (!seenIds.has(item.id)) {
-              seenIds.add(item.id);
+            const sId = String(item.id);
+            if (!seenIds.has(sId) && !deletedIds.has(sId)) {
+              seenIds.add(sId);
               combined.push(item);
             }
           });
           DEFAULT_CAMPUS_ITEMS.forEach(item => {
-            if (!seenIds.has(item.id)) {
-              seenIds.add(item.id);
+            const sId = String(item.id);
+            if (!seenIds.has(sId) && !deletedIds.has(sId)) {
+              seenIds.add(sId);
               combined.push(item);
             }
           });
@@ -246,19 +307,32 @@
     try {
       sb.channel('realtime:listings')
         .on('postgres_changes', { event: '*', schema: 'public', table: 'listings' }, payload => {
+          const currentDeleted = getDeletedListingIds();
           if (payload.eventType === 'INSERT' && payload.new) {
             const newItem = normalizeListing(payload.new);
-            if (newItem && !listings.some(x => String(x.id) === String(newItem.id))) {
+            const nId = newItem ? String(newItem.id) : '';
+            if (newItem && !currentDeleted.has(nId) && newItem.status === 'available' && !listings.some(x => String(x.id) === nId)) {
               listings.unshift(newItem);
               renderListings();
               updateCategoryCounts();
               updateRealHeroStats();
             }
           } else if (payload.eventType === 'DELETE' && payload.old) {
-            listings = listings.filter(x => String(x.id) !== String(payload.old.id));
+            const oId = String(payload.old.id);
+            markListingAsDeleted(oId);
+            listings = listings.filter(x => String(x.id) !== oId);
             renderListings();
             updateCategoryCounts();
             updateRealHeroStats();
+          } else if (payload.eventType === 'UPDATE' && payload.new) {
+            const uId = String(payload.new.id);
+            if (payload.new.status === 'archived' || currentDeleted.has(uId)) {
+              markListingAsDeleted(uId);
+              listings = listings.filter(x => String(x.id) !== uId);
+              renderListings();
+              updateCategoryCounts();
+              updateRealHeroStats();
+            }
           }
         })
         .subscribe();
@@ -390,30 +464,59 @@
 
     grid.innerHTML = filtered.map(item => {
       const isFav = favorites.has(item.id);
+      const isOwner = isItemOwner(item);
       const isFree = item.category === 'Free' || item.price === 0;
-      const priceText = isFree ? 'Free' : `₹${item.price}<span style="font-size: 11px; font-weight: 500; opacity: 0.7;">/day</span>`;
-      const depositText = item.deposit > 0 ? `₹${item.deposit} deposit` : 'No deposit';
+      const canBorrow = item.listing_type === 'rent' || item.listing_type === 'both';
+      const canBuy = item.listing_type === 'sell' || item.listing_type === 'both';
+
+      let priceText = '';
+      let depositText = '';
+
+      if (item.listing_type === 'sell') {
+        const saleAmt = item.selling_price || item.price || 0;
+        priceText = `₹${saleAmt}`;
+        depositText = item.original_price ? `<span style="text-decoration: line-through; opacity: 0.65;">₹${item.original_price}</span>` : 'One-time';
+      } else if (item.listing_type === 'both') {
+        priceText = `₹${item.price}<span style="font-size: 11px; font-weight: 500; opacity: 0.7;">/day</span>`;
+        depositText = `₹${item.selling_price || item.price} to Buy`;
+      } else {
+        priceText = isFree ? 'Free' : `₹${item.price}<span style="font-size: 11px; font-weight: 500; opacity: 0.7;">/day</span>`;
+        depositText = item.deposit > 0 ? `₹${item.deposit} deposit` : 'No deposit';
+      }
+
+      // Listing Type Top Badge
+      let typeBadgeHtml = '';
+      if (item.listing_type === 'sell') {
+        typeBadgeHtml = `<span class="listing-type-badge sell-badge" style="position: absolute; top: 10px; left: 10px; background: #fbbf24; color: #08090B; font-size: 10px; font-weight: 800; padding: 3px 8px; border-radius: 6px; box-shadow: 0 2px 6px rgba(0,0,0,0.3); z-index: 2;">FOR SALE</span>`;
+      } else if (item.listing_type === 'both') {
+        typeBadgeHtml = `<span class="listing-type-badge both-badge" style="position: absolute; top: 10px; left: 10px; background: #fbbf24; color: #08090B; font-size: 10px; font-weight: 800; padding: 3px 8px; border-radius: 6px; box-shadow: 0 2px 6px rgba(0,0,0,0.3); z-index: 2;">RENT &amp; BUY</span>`;
+      } else {
+        typeBadgeHtml = `<span class="listing-type-badge rent-badge" style="position: absolute; top: 10px; left: 10px; background: rgba(15,23,42,0.75); backdrop-filter: blur(4px); color: #fff; font-size: 10px; font-weight: 800; padding: 3px 8px; border-radius: 6px; z-index: 2;">FOR RENT</span>`;
+      }
 
       return `
         <article class="item-card card-3d-tilt" data-id="${item.id}" tabindex="0" role="button" aria-label="${item.title}">
           <div class="item-visual-wrap" style="position: relative; overflow: hidden; border-radius: 14px 14px 0 0;">
+            ${typeBadgeHtml}
+
             ${item.image_url ? `
               <img src="${item.image_url}" alt="${item.title}" class="item-card-photo" loading="lazy" style="width: 100%; height: 180px; object-fit: cover;">
             ` : getItemPlaceholderSvg(item.category)}
 
             ${item.images && item.images.length > 1 ? `
-              <div style="position: absolute; bottom: 10px; right: 10px; background: rgba(8, 9, 11, 0.78); backdrop-filter: blur(6px); color: #F5F3EF; font-size: 10.5px; font-weight: 700; padding: 2.5px 7.5px; border-radius: 6px; display: flex; align-items: center; gap: 4px; border: 1px solid rgba(245, 243, 239, 0.2); box-shadow: 0 2px 6px rgba(0,0,0,0.35);">
+              <div style="position: absolute; bottom: 10px; right: 10px; background: rgba(8, 9, 11, 0.78); backdrop-filter: blur(6px); color: #F5F3EF; font-size: 10.5px; font-weight: 700; padding: 2.5px 7.5px; border-radius: 6px; display: flex; align-items: center; gap: 4px; border: 1px solid rgba(245, 243, 239, 0.2); box-shadow: 0 2px 6px rgba(0,0,0,0.35); z-index: 2;">
                 <svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M14.5 4h-5L7 7H4a2 2 0 0 0-2 2v9a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2V9a2 2 0 0 0-2-2h-3l-2.5-3z"/><circle cx="12" cy="13" r="3"/></svg>
                 ${item.images.length}
               </div>
             ` : ''}
 
-            <button class="fav-heart-btn ${isFav ? 'is-fav' : ''}" data-fav-id="${item.id}" type="button" aria-label="Save to favorites" style="position: absolute; top: 10px; right: 10px; background: rgba(0,0,0,0.5); border: none; border-radius: 50%; width: 34px; height: 34px; display: flex; align-items: center; justify-content: center; cursor: pointer; color: ${isFav ? '#ef4444' : '#fff'}; transition: transform 0.15s;">
+            <!-- Favourite Toggle (top-right corner of each item card) -->
+            <button class="fav-heart-btn ${isFav ? 'is-fav' : ''}" data-fav-id="${item.id}" type="button" aria-label="Save to favorites" style="position: absolute; top: 10px; right: 10px; background: rgba(0,0,0,0.55); backdrop-filter: blur(4px); border: none; border-radius: 50%; width: 34px; height: 34px; display: flex; align-items: center; justify-content: center; cursor: pointer; color: ${isFav ? '#ef4444' : '#fff'}; transition: transform 0.15s; z-index: 3;">
               <svg width="18" height="18" viewBox="0 0 24 24" fill="${isFav ? '#ef4444' : 'none'}" stroke="currentColor" stroke-width="2"><path d="M20.84 4.61a5.5 5.5 0 0 0-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 0 0-7.78 7.78l1.06 1.06L12 21.23l7.78-7.78 1.06-1.06a5.5 5.5 0 0 0 0-7.78z"/></svg>
             </button>
 
-            <span class="category-pill-tag" style="position: absolute; bottom: 10px; left: 10px; background: rgba(0,0,0,0.7); backdrop-filter: blur(4px); padding: 3px 8px; border-radius: 6px; font-size: 10.5px; font-weight: 700; color: #F5F3EF;">
-              ${item.tag}
+            <span class="category-pill-tag" style="position: absolute; bottom: 10px; left: 10px; background: rgba(0,0,0,0.7); backdrop-filter: blur(4px); padding: 3px 8px; border-radius: 6px; font-size: 10.5px; font-weight: 700; color: #F5F3EF; z-index: 2;">
+              ${item.category}
             </span>
           </div>
 
@@ -437,11 +540,37 @@
               <span style="font-size: 11px; color: var(--muted); font-weight: 600;">${depositText}</span>
             </div>
 
-            <div style="margin-top: 10px;">
-              <button type="button" class="btn-borrow-card" data-card-id="${item.id}">
-                Borrow <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" style="margin-left:4px; vertical-align:middle;"><line x1="5" y1="12" x2="19" y2="12"></line><polyline points="12 5 19 12 12 19"></polyline></svg>
-              </button>
-            </div>
+            <!-- SIDE-BY-SIDE ACTION BUTTONS OR SELF-LISTING BADGE -->
+            ${isOwner ? `
+              <div class="card-action-buttons" style="margin-top: 10px;">
+                <div class="btn-your-listing" style="width: 100%; text-align: center; padding: 9px 12px; background: rgba(15, 23, 42, 0.06); border: 1.5px solid var(--line, #e2e8f0); border-radius: 9px; color: var(--muted, #64748b); font-size: 12.5px; font-weight: 700; cursor: default; user-select: none; display: flex; align-items: center; justify-content: center; gap: 6px;">
+                  <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg>
+                  <span>Your Listing</span>
+                </div>
+              </div>
+            ` : `
+              <div class="card-action-buttons" style="display: flex; gap: 8px; margin-top: 10px;">
+                ${canBorrow ? `
+                  <button type="button" class="btn-borrow-card" data-card-id="${item.id}" style="flex: 1; padding: 9px 10px; font-size: 13px; font-weight: 700; border-radius: 9px;">
+                    Borrow <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" style="margin-left: 3px; vertical-align: middle;"><line x1="5" y1="12" x2="19" y2="12"></line><polyline points="12 5 19 12 12 19"></polyline></svg>
+                  </button>
+                ` : `
+                  <button type="button" class="btn-borrow-card is-disabled" disabled aria-disabled="true" title="Item is for sale only" style="flex: 1; padding: 9px 10px; font-size: 13px; font-weight: 600; border-radius: 9px; opacity: 0.4; cursor: not-allowed; pointer-events: none; border: 1px solid var(--line);">
+                    Borrow
+                  </button>
+                `}
+
+                ${canBuy ? `
+                  <button type="button" class="btn-buy-card" data-card-id="${item.id}" style="flex: 1; padding: 9px 10px; background: #fbbf24; border: 1px solid #f59e0b; border-radius: 9px; color: #08090B; font-size: 13px; font-weight: 700; cursor: pointer; display: flex; align-items: center; justify-content: center; gap: 4px; transition: all 0.2s; box-shadow: 0 2px 8px rgba(251, 191, 36, 0.25);">
+                    Buy <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><circle cx="9" cy="21" r="1"/><circle cx="20" cy="21" r="1"/><path d="M1 1h4l2.68 13.39a2 2 0 0 0 2 1.61h9.72a2 2 0 0 0 2-1.61L23 6H6"/></svg>
+                  </button>
+                ` : `
+                  <button type="button" class="btn-buy-card is-disabled" disabled aria-disabled="true" title="Item is for rent only" style="flex: 1; padding: 9px 10px; background: rgba(251, 191, 36, 0.35); border: 1px solid rgba(245, 158, 11, 0.35); border-radius: 9px; color: #08090B; font-size: 13px; font-weight: 700; cursor: not-allowed; opacity: 0.4; pointer-events: none; display: flex; align-items: center; justify-content: center;">
+                    Buy
+                  </button>
+                `}
+              </div>
+            `}
           </div>
         </article>
       `;
@@ -452,7 +581,7 @@
       window.PeerPassTheme.attachCard3dTiltEffects();
     }
 
-    // Bind card clicks and favorite hearts
+    // Bind card clicks, borrow buttons, buy buttons, and favorite hearts
     grid.querySelectorAll('.item-card').forEach(card => {
       card.addEventListener('click', e => {
         if (e.target.closest('.fav-heart-btn')) return;
@@ -460,13 +589,43 @@
         const item = listings.find(x => String(x.id) === String(id));
         if (!item) return;
 
+        // If clicking "Your Listing" badge, open item detail view directly
+        if (e.target.closest('.btn-your-listing')) {
+          e.stopPropagation();
+          openItemDetailsModal(item);
+          return;
+        }
+
+        // Borrow Button Click
         if (e.target.closest('.btn-borrow-card')) {
           e.stopPropagation();
+          if (isItemOwner(item)) {
+            if (typeof window.toast === 'function') {
+              window.toast('You listed this item. You cannot borrow your own listing.', 'info');
+            }
+            return;
+          }
+          if (item.listing_type === 'sell') return;
           if (window.PeerPassBookingSystem && typeof window.PeerPassBookingSystem.openBookingModal === 'function') {
             window.PeerPassBookingSystem.openBookingModal(item);
             return;
           }
         }
+
+        // Buy Button Click -> Real-Time Chat
+        if (e.target.closest('.btn-buy-card')) {
+          e.stopPropagation();
+          if (isItemOwner(item)) {
+            if (typeof window.toast === 'function') {
+              window.toast('You listed this item. You cannot purchase your own listing.', 'info');
+            }
+            return;
+          }
+          if (item.listing_type === 'rent') return;
+          handleBuyItemClick(item);
+          return;
+        }
+
         openItemDetailsModal(item);
       });
     });
@@ -481,26 +640,85 @@
   }
 
   // -------------------------------------------------------------
-  // 6. FAVORITES TOGGLE
+  // 6. BUY ITEM CLICK HANDLER (INITIATES REAL-TIME CHAT)
+  // -------------------------------------------------------------
+  function handleBuyItemClick(item) {
+    if (!item) return;
+    const user = window.peerPassGetCurrentUser ? window.peerPassGetCurrentUser() : null;
+
+    if (!user) {
+      if (typeof window.toast === 'function') {
+        window.toast('Please sign in to buy items and chat with the seller.', 'info');
+      }
+      if (window.peerPassRequireAuth) {
+        window.peerPassRequireAuth(() => handleBuyItemClick(item));
+      }
+      return;
+    }
+
+    // Requirement 4: Self-Buy & Self-Chat Prevention Guard
+    if (isItemOwner(item) || (user?.id && item.user_id && String(user.id) === String(item.user_id))) {
+      if (typeof window.toast === 'function') {
+        window.toast('You listed this item. You cannot purchase your own listing.', 'info');
+      }
+      return;
+    }
+
+    if (item.listing_type === 'rent') {
+      if (typeof window.toast === 'function') {
+        window.toast('This item is available for rent only.', 'info');
+      }
+      return;
+    }
+
+    if (window.PeerPassChat && typeof window.PeerPassChat.openConversationForItem === 'function') {
+      window.PeerPassChat.openConversationForItem(item);
+    }
+  }
+
+  // -------------------------------------------------------------
+  // 6B. FAVORITES TOGGLE & SUPABASE PERSISTENCE
   // -------------------------------------------------------------
   function toggleFavorite(id, btn) {
-    if (favorites.has(id)) {
+    const isNowFav = !favorites.has(id);
+    if (!isNowFav) {
       favorites.delete(id);
-      btn.classList.remove('is-fav');
-      btn.style.color = '#fff';
-      const svg = btn.querySelector('svg');
-      if (svg) svg.setAttribute('fill', 'none');
+      if (btn) {
+        btn.classList.remove('is-fav');
+        btn.style.color = '#fff';
+        const svg = btn.querySelector('svg');
+        if (svg) svg.setAttribute('fill', 'none');
+      }
     } else {
       favorites.add(id);
-      btn.classList.add('is-fav');
-      btn.style.color = '#ef4444';
-      const svg = btn.querySelector('svg');
-      if (svg) svg.setAttribute('fill', '#ef4444');
+      if (btn) {
+        btn.classList.add('is-fav');
+        btn.style.color = '#ef4444';
+        const svg = btn.querySelector('svg');
+        if (svg) svg.setAttribute('fill', '#ef4444');
+      }
     }
 
     try {
       localStorage.setItem(STORAGE_FAVORITES, JSON.stringify([...favorites]));
     } catch (e) {}
+
+    // Synchronize with Supabase favorites table
+    const user = window.peerPassGetCurrentUser ? window.peerPassGetCurrentUser() : null;
+    const sb = window.getSupabaseClient ? window.getSupabaseClient() : null;
+    if (sb && user?.id) {
+      try {
+        if (!isNowFav) {
+          sb.from('favorites').delete().eq('user_id', user.id).eq('item_id', id).then().catch(() => {});
+        } else {
+          sb.from('favorites').insert({ user_id: user.id, item_id: id }).then().catch(() => {});
+        }
+      } catch (err) {}
+    }
+
+    window.dispatchEvent(new CustomEvent('peerpass:favorites-changed', {
+      detail: { itemId: id, isFav: isNowFav }
+    }));
   }
 
   // -------------------------------------------------------------
@@ -560,14 +778,27 @@
    * Permanently deletes a listing from the Supabase database / server,
    * localStorage cache, and the active marketplace view.
    * Strictly restricted to the person who listed the item.
+   * Employs multi-layer deletion (hard delete, dependent cleanup, soft archival fallback,
+   * and persistent tombstone) so deleted items NEVER resurface.
    */
   async function deleteListing(itemId) {
     const idStr = String(itemId || '');
     const item = listings.find(x => String(x.id) === idStr);
 
     if (!item) {
-      if (typeof window.toast === 'function') window.toast('Item not found in listings.', 'error');
-      return false;
+      // Even if not in memory, ensure it's recorded in tombstone and cleaned from local storage
+      markListingAsDeleted(idStr);
+      try {
+        const raw = localStorage.getItem(STORAGE_CUSTOM_LISTINGS);
+        if (raw) {
+          const list = JSON.parse(raw);
+          if (Array.isArray(list)) {
+            localStorage.setItem(STORAGE_CUSTOM_LISTINGS, JSON.stringify(list.filter(x => String(x.id) !== idStr)));
+          }
+        }
+      } catch (e) {}
+      if (typeof window.toast === 'function') window.toast('Item removed from listings.', 'info');
+      return true;
     }
 
     // Strict ownership verification
@@ -583,25 +814,10 @@
     const confirmed = window.confirm(`Permanently delete "${item.title}"?\n\nThis will remove the item from the server, database, and campus marketplace immediately. This action cannot be undone.`);
     if (!confirmed) return false;
 
-    // 1. Delete from Supabase Database / Server
-    const sb = window.getSupabaseClient ? window.getSupabaseClient() : null;
-    let serverSuccess = false;
-    if (sb) {
-      try {
-        const numericOrStrId = (!isNaN(Number(item.id)) && !String(item.id).startsWith('item_')) ? Number(item.id) : item.id;
-        const { error } = await sb.from('listings').delete().eq('id', numericOrStrId);
-        if (!error) {
-          serverSuccess = true;
-          console.log('[PeerPass] Listing permanently deleted from Supabase server:', item.id);
-        } else {
-          console.warn('[PeerPass] Supabase server delete response:', error);
-        }
-      } catch (dbErr) {
-        console.warn('[PeerPass] Supabase server delete network exception:', dbErr);
-      }
-    }
+    // 1. Immediately register tombstone so it NEVER reappears in this browser
+    markListingAsDeleted(idStr);
 
-    // 2. Delete from localStorage persistent cache
+    // 2. Delete from localStorage persistent caches
     try {
       const raw = localStorage.getItem(STORAGE_CUSTOM_LISTINGS);
       if (raw) {
@@ -615,30 +831,134 @@
       console.warn('LocalStorage remove notice:', e);
     }
 
-    // 3. Remove from in-memory marketplace array
-    listings = listings.filter(x => String(x.id) !== idStr);
+    // Also remove from favorites if saved
+    if (favorites.has(idStr)) {
+      favorites.delete(idStr);
+      try {
+        localStorage.setItem(STORAGE_FAVORITES, JSON.stringify([...favorites]));
+      } catch (e) {}
+    }
 
-    // 4. Update UI displays
+    // 3. Remove immediately from in-memory marketplace array & re-render
+    listings = listings.filter(x => String(x.id) !== idStr);
     renderListings();
     updateCategoryCounts();
     updateRealHeroStats();
 
-    // 5. Close any open dialog
+    // 4. Close any open dialog
     const dialog = document.getElementById('appDialog');
     if (dialog && dialog.open) {
       dialog.close();
     }
 
-    // 6. Broadcast global deletion event so Activity Hub & My Listings sync immediately
+    // 5. Broadcast global deletion event so Activity Hub & My Listings sync immediately
     window.dispatchEvent(new CustomEvent('peerpass:listing-deleted', {
       detail: { id: idStr, listing: item }
     }));
+
+    // 6. Multi-Tier Server Deletion & Archival on Supabase
+    const sb = window.getSupabaseClient ? window.getSupabaseClient() : null;
+    if (sb) {
+      try {
+        const targetId = item.id;
+
+        // Step A: Immediate server soft-delete (status = 'archived')
+        // Guarantees item disappears from all student feeds even before foreign keys or hard delete finalize
+        await sb.from('listings').update({ status: 'archived' }).eq('id', targetId);
+
+        // Step B: Trigger stored procedure if present
+        try {
+          await sb.rpc('delete_or_archive_listing', { p_listing_id: targetId });
+        } catch (rpcErr) {
+          // Fall through to manual cascading cleanup
+        }
+
+        // Step C: Delete foreign key dependent records in conversations, favorites, and bookings
+        try {
+          await Promise.allSettled([
+            sb.from('favorites').delete().or(`item_id.eq.${targetId},listing_id.eq.${targetId}`),
+            sb.from('conversations').delete().eq('item_id', targetId),
+            sb.from('booking_requests').delete().eq('item_id', targetId),
+            sb.from('bookings').delete().eq('listing_id', targetId)
+          ]);
+        } catch (fkErr) {
+          console.warn('[PeerPass] Dependent records cleanup notice:', fkErr);
+        }
+
+        // Step D: Hard delete from listings table
+        const { error: hardDelErr } = await sb.from('listings').delete().eq('id', targetId);
+        if (!hardDelErr) {
+          console.log('[PeerPass] Listing permanently deleted from Supabase server:', targetId);
+        } else {
+          console.warn('[PeerPass] Supabase server hard delete note (item safely archived):', hardDelErr.message);
+        }
+
+        // Step E: Clean up corresponding photos from Supabase Storage 'item-photos' bucket
+        // Automatically deletes files so unused storage does not waste the 1 GB quota
+        await cleanupItemPhotosFromStorage(item);
+      } catch (dbErr) {
+        console.warn('[PeerPass] Supabase server delete network exception:', dbErr);
+      }
+    }
 
     if (typeof window.toast === 'function') {
       window.toast('Item Removed', 'info');
     }
 
     return true;
+  }
+
+  /**
+   * Automatically deletes corresponding image file(s) from the 'item-photos'
+   * Supabase storage bucket when an item listing is deleted.
+   * Prevents unused files from wasting the 1 GB file storage quota.
+   */
+  async function cleanupItemPhotosFromStorage(item) {
+    if (!item) return;
+    const sb = window.getSupabaseClient ? window.getSupabaseClient() : null;
+    if (!sb || !sb.storage) return;
+
+    try {
+      const urls = [];
+      if (item.image_url) urls.push(String(item.image_url));
+      if (Array.isArray(item.images)) {
+        item.images.forEach(img => {
+          if (img) urls.push(String(img));
+        });
+      }
+
+      const filePathsToDelete = [];
+      const BUCKET_NAME = 'item-photos';
+
+      urls.forEach(rawUrl => {
+        if (!rawUrl || typeof rawUrl !== 'string') return;
+        const marker = `/${BUCKET_NAME}/`;
+        const idx = rawUrl.indexOf(marker);
+        if (idx !== -1) {
+          let path = rawUrl.substring(idx + marker.length);
+          path = path.split('?')[0].split('#')[0];
+          path = decodeURIComponent(path);
+          if (path && !filePathsToDelete.includes(path)) {
+            filePathsToDelete.push(path);
+          }
+        }
+      });
+
+      if (filePathsToDelete.length > 0) {
+        console.log('[PeerPass Storage] Cleaning up storage files from item-photos:', filePathsToDelete);
+        const { data, error } = await sb.storage
+          .from(BUCKET_NAME)
+          .remove(filePathsToDelete);
+
+        if (error) {
+          console.warn('[PeerPass Storage] Storage photo removal notice:', error.message);
+        } else {
+          console.log('[PeerPass Storage] Successfully removed storage photos:', data);
+        }
+      }
+    } catch (err) {
+      console.warn('[PeerPass Storage] Storage cleanup exception:', err);
+    }
   }
 
   // -------------------------------------------------------------
@@ -835,35 +1155,82 @@
 
           <!-- Pricing Breakdown Cards -->
           <div class="item-detail-price-grid">
-            <div class="item-detail-stat-card">
-              <div class="stat-card-label">Rental Price</div>
-              <div class="stat-card-value">${priceDisplay}</div>
-            </div>
-            <div class="item-detail-stat-card">
-              <div class="stat-card-label">Refundable Deposit</div>
-              <div class="stat-card-value">₹${item.deposit}</div>
-            </div>
+            ${item.listing_type === 'sell' ? `
+              <div class="item-detail-stat-card">
+                <div class="stat-card-label">Selling Price</div>
+                <div class="stat-card-value">₹${item.selling_price || item.price}</div>
+              </div>
+              <div class="item-detail-stat-card">
+                <div class="stat-card-label">Original Price</div>
+                <div class="stat-card-value">${item.original_price ? '₹' + item.original_price : 'N/A'}</div>
+              </div>
+            ` : (item.listing_type === 'both' ? `
+              <div class="item-detail-stat-card">
+                <div class="stat-card-label">Rental Price</div>
+                <div class="stat-card-value">₹${item.price} / day</div>
+              </div>
+              <div class="item-detail-stat-card">
+                <div class="stat-card-label">Selling Price</div>
+                <div class="stat-card-value">₹${item.selling_price || item.price}</div>
+              </div>
+            ` : `
+              <div class="item-detail-stat-card">
+                <div class="stat-card-label">Rental Price</div>
+                <div class="stat-card-value">${priceDisplay}</div>
+              </div>
+              <div class="item-detail-stat-card">
+                <div class="stat-card-label">Refundable Deposit</div>
+                <div class="stat-card-value">₹${item.deposit}</div>
+              </div>
+            `)}
           </div>
+
+          <!-- Description if provided -->
+          ${item.description ? `
+            <div style="margin-bottom: 12px; padding: 12px 14px; background: var(--mint); border: 1px solid var(--line); border-radius: 10px; font-size: 13px; color: var(--ink); line-height: 1.5;">
+              <strong style="display: block; font-size: 11px; text-transform: uppercase; letter-spacing: 0.05em; color: var(--muted); margin-bottom: 4px;">Item Description</strong>
+              ${item.description}
+            </div>
+          ` : ''}
 
           <!-- Condition & Guarantee -->
           <div class="item-detail-guarantee-box">
-            <p style="margin: 0 0 8px;"><strong>Condition:</strong> ${item.condition}</p>
+            <p style="margin: 0 0 4px;"><strong>Condition:</strong> ${item.condition}</p>
+            ${item.purchase_time ? `<p style="margin: 0 0 6px;"><strong>Time of Purchase:</strong> ${item.purchase_time}</p>` : ''}
             <p style="margin: 0; font-size: 11.5px; opacity: 0.88; line-height: 1.5;">
               <span style="display:inline-flex; align-items:center; vertical-align:middle; margin-right:4px;"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg></span>
-              <strong>PeerPass Guarantee:</strong> Security deposit is held safely and fully refunded upon item return in its original condition.
+              <strong>PeerPass Guarantee:</strong> Verified campus student item with safe in-person handover.
             </p>
           </div>
 
-          <!-- Action Buttons -->
+          <!-- Action Buttons: Self-Listing Neutral Badge & Owner Controls -->
           ${isOwner ? `
             <div style="display: flex; flex-direction: column; gap: 10px; margin-top: 14px;">
-              <div style="display: flex; align-items: center; justify-content: center; gap: 6px; padding: 8px 12px; background: rgba(234, 88, 12, 0.12); border: 1px solid rgba(234, 88, 12, 0.3); border-radius: 9px; font-size: 12px; font-weight: 700; color: #ea580c;">
-                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M19 21v-2a4 4 0 0 0-4-4H9a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg>
-                You listed this campus gear
+              <div class="btn-your-listing" style="width: 100%; text-align: center; padding: 13px 16px; background: rgba(15, 23, 42, 0.06); border: 1.5px solid var(--line, #e2e8f0); border-radius: 11px; color: var(--muted, #64748b); font-size: 13.5px; font-weight: 800; cursor: default; user-select: none; display: flex; align-items: center; justify-content: center; gap: 7px;">
+                <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg>
+                <span>Your Listing</span>
               </div>
-              <button type="button" id="btnDeleteThisListing" style="width: 100%; padding: 13px; background: #fee2e2; border: 1px solid #fca5a5; border-radius: 12px; color: #b91c1c; font-size: 14px; font-weight: 800; cursor: pointer; display: flex; align-items: center; justify-content: center; gap: 6px; transition: all 0.2s; box-shadow: 0 2px 8px rgba(185, 28, 28, 0.15);">
-                <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 6h18"/><path d="M19 6v14c0 1-1 2-2 2H7c-1 0-2-1-2-2V6"/><path d="M8 6V4c0-1 1-2 2-2h4c1 0 2 1 2 2v2"/><line x1="10" y1="11" x2="10" y2="17"/><line x1="14" y1="11" x2="14" y2="17"/></svg>
-                Delete
+              <button type="button" id="btnDeleteThisListing" style="width: 100%; padding: 12px; background: #fee2e2; border: 1px solid #fca5a5; border-radius: 11px; color: #b91c1c; font-size: 13.5px; font-weight: 800; cursor: pointer; display: flex; align-items: center; justify-content: center; gap: 6px; transition: all 0.2s; box-shadow: 0 2px 8px rgba(185, 28, 28, 0.15);">
+                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 6h18"/><path d="M19 6v14c0 1-1 2-2 2H7c-1 0-2-1-2-2V6"/><path d="M8 6V4c0-1 1-2 2-2h4c1 0 2 1 2 2v2"/><line x1="10" y1="11" x2="10" y2="17"/><line x1="14" y1="11" x2="14" y2="17"/></svg>
+                Delete Listing
+              </button>
+            </div>
+          ` : (item.listing_type === 'both' ? `
+            <div style="display: flex; gap: 10px; margin-top: 14px;">
+              <button type="button" id="btnRequestBorrow" style="flex: 1; padding: 14px; background: #0F172A; border: 1px solid #0F172A; border-radius: 12px; color: #FFFFFF; font-size: 14px; font-weight: 800; cursor: pointer; box-shadow: 0 4px 18px rgba(15, 23, 42, 0.25);">
+                Request to Borrow
+              </button>
+              <button type="button" id="btnDetailBuy" style="flex: 1; padding: 14px; background: #fbbf24; border: 1px solid #f59e0b; border-radius: 12px; color: #08090B; font-size: 14px; font-weight: 800; cursor: pointer; box-shadow: 0 4px 18px rgba(251, 191, 36, 0.35);">
+                Buy Item (Chat)
+              </button>
+            </div>
+          ` : (item.listing_type === 'sell' ? `
+            <div style="display: flex; gap: 10px; margin-top: 14px;">
+              <button type="button" disabled class="btn-borrow-card is-disabled" style="flex: 1; padding: 14px; background: rgba(255,255,255,0.06); border: 1px solid var(--line); border-radius: 12px; color: var(--muted); font-size: 14px; font-weight: 700; opacity: 0.4; cursor: not-allowed; pointer-events: none;" title="Item is for sale only">
+                Borrow
+              </button>
+              <button type="button" id="btnDetailBuy" style="flex: 1; padding: 14px; background: #fbbf24; border: 1px solid #f59e0b; border-radius: 12px; color: #08090B; font-size: 14.5px; font-weight: 800; cursor: pointer; box-shadow: 0 4px 18px rgba(251, 191, 36, 0.35);">
+                Buy Item (Chat with Seller)
               </button>
             </div>
           ` : `
@@ -871,8 +1238,11 @@
               <button type="button" id="btnRequestBorrow" style="flex: 1; padding: 14px; background: #0F172A; border: 1px solid #0F172A; border-radius: 12px; color: #FFFFFF; font-size: 14.5px; font-weight: 800; cursor: pointer; box-shadow: 0 4px 18px rgba(15, 23, 42, 0.25);">
                 Request to Borrow <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" style="margin-left:4px; vertical-align:middle;"><line x1="5" y1="12" x2="19" y2="12"></line><polyline points="12 5 19 12 12 19"></polyline></svg>
               </button>
+              <button type="button" disabled class="btn-buy-card is-disabled" style="flex: 1; padding: 14px; background: rgba(251, 191, 36, 0.35); border: 1px solid rgba(245, 158, 11, 0.35); border-radius: 12px; color: #08090B; font-size: 14px; font-weight: 700; opacity: 0.4; cursor: not-allowed; pointer-events: none;" title="Item is for rent only">
+                Buy
+              </button>
             </div>
-          `}
+          `))}
         </div>
       </div>
     `;
@@ -971,6 +1341,13 @@
       await deleteListing(item.id);
     });
 
+    // Buy (Chat with seller) Handler
+    document.getElementById('btnDetailBuy')?.addEventListener('click', () => {
+      dialog.close();
+      dialog.classList.remove('is-item-detail-mode');
+      handleBuyItemClick(item);
+    });
+
     // Borrow Request Handler
     document.getElementById('btnRequestBorrow')?.addEventListener('click', async () => {
       const user = window.peerPassGetCurrentUser ? window.peerPassGetCurrentUser() : null;
@@ -978,6 +1355,20 @@
         dialog.close();
         if (window.peerPassRequireAuth) {
           window.peerPassRequireAuth(() => openItemDetailsModal(item));
+        }
+        return;
+      }
+
+      // Self-borrow and listing_type guards
+      if (isItemOwner(item) || (user?.id && item.user_id && String(user.id) === String(item.user_id))) {
+        if (typeof window.toast === 'function') {
+          window.toast('You listed this item. You cannot borrow your own listing.', 'info');
+        }
+        return;
+      }
+      if (item.listing_type === 'sell') {
+        if (typeof window.toast === 'function') {
+          window.toast('This item is available for purchase only.', 'info');
         }
         return;
       }
@@ -1077,6 +1468,167 @@
   }
 
   // -------------------------------------------------------------
+  // 8B. FAVORITES MODAL (FAVOURITES TAB SCREEN)
+  // -------------------------------------------------------------
+  function openFavoritesModal() {
+    const dialog = document.getElementById('appDialog');
+    const content = document.getElementById('dialogContent');
+    if (!dialog || !content) return;
+
+    dialog.classList.remove('is-auth-mode');
+    dialog.classList.remove('is-item-detail-mode');
+    dialog.classList.remove('is-listing-form-mode');
+    dialog.classList.remove('is-chat-mode');
+    dialog.classList.add('is-favorites-mode');
+
+    function renderFavContent() {
+      const favItems = listings.filter(it => favorites.has(it.id));
+
+      content.innerHTML = `
+        <div style="padding: 24px 20px; max-height: 88vh; overflow-y: auto; position: relative;">
+          <!-- Close button -->
+          <button type="button" class="dialog-card-close-x" id="favModalCloseBtn" aria-label="Close favourites">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+          </button>
+
+          <div style="display: flex; align-items: center; justify-content: space-between; margin-bottom: 20px; padding-top: 4px; gap: 10px;">
+            <div>
+              <div style="display: flex; align-items: center; gap: 8px;">
+                <svg width="22" height="22" viewBox="0 0 24 24" fill="#ef4444" stroke="#ef4444" stroke-width="1"><path d="M20.84 4.61a5.5 5.5 0 0 0-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 0 0-7.78 7.78l1.06 1.06L12 21.23l7.78-7.78 1.06-1.06a5.5 5.5 0 0 0 0-7.78z"/></svg>
+                <h2 style="font-size: 21px; font-weight: 800; color: var(--ink); margin: 0;">My Favourites</h2>
+                <span style="font-size: 11px; padding: 2px 8px; background: rgba(239, 68, 68, 0.12); color: #ef4444; font-weight: 800; border-radius: 999px;">${favItems.length}</span>
+              </div>
+              <p style="font-size: 12.5px; color: var(--muted); margin: 4px 0 0;">Gear and items you've saved to borrow or buy</p>
+            </div>
+          </div>
+
+          ${favItems.length === 0 ? `
+            <div style="text-align: center; padding: 48px 16px; background: var(--mint, #F1F5F9); border: 1.5px dashed var(--line, #CBD5E1); border-radius: 16px;">
+              <div style="width: 52px; height: 52px; border-radius: 50%; background: rgba(239, 68, 68, 0.1); color: #ef4444; display: inline-flex; align-items: center; justify-content: center; margin-bottom: 12px;">
+                <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M20.84 4.61a5.5 5.5 0 0 0-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 0 0-7.78 7.78l1.06 1.06L12 21.23l7.78-7.78 1.06-1.06a5.5 5.5 0 0 0 0-7.78z"/></svg>
+              </div>
+              <h3 style="font-size: 16px; font-weight: 800; color: var(--ink); margin: 0 0 6px;">No favourites saved yet</h3>
+              <p style="font-size: 12.5px; color: var(--muted); margin: 0 0 16px; max-width: 320px; margin-left: auto; margin-right: auto; line-height: 1.45;">Tap the heart icon on any campus gear in the marketplace to save it here for fast access.</p>
+              <button type="button" id="btnExploreFromFav" style="padding: 10px 18px; background: #fbbf24; border: 1px solid #f59e0b; border-radius: 9px; color: #08090B; font-weight: 800; font-size: 13px; cursor: pointer; box-shadow: 0 2px 8px rgba(251, 191, 36, 0.3);">
+                Explore Marketplace
+              </button>
+            </div>
+          ` : `
+            <div class="fav-items-grid" style="display: grid; grid-template-columns: repeat(auto-fill, minmax(240px, 1fr)); gap: 14px;">
+              ${favItems.map(item => {
+                const isOwner = isItemOwner(item);
+                const canBorrow = item.listing_type === 'rent' || item.listing_type === 'both';
+                const canBuy = item.listing_type === 'sell' || item.listing_type === 'both';
+                const priceDisplay = item.listing_type === 'sell' 
+                  ? `₹${item.selling_price || item.price}` 
+                  : (item.listing_type === 'both' ? `₹${item.price}/d · Buy ₹${item.selling_price}` : `₹${item.price}/day`);
+
+                return `
+                  <article class="fav-card" data-fav-item-id="${item.id}" style="background: var(--surface); border: 1px solid var(--line); border-radius: 14px; overflow: hidden; display: flex; flex-direction: column; position: relative;">
+                    <div style="position: relative; height: 130px; background: #000;">
+                      ${item.image_url ? `
+                        <img src="${item.image_url}" alt="${item.title}" style="width: 100%; height: 100%; object-fit: cover;">
+                      ` : getItemPlaceholderSvg(item.category)}
+                      <button type="button" class="btn-remove-fav" data-remove-id="${item.id}" title="Remove from favourites" style="position: absolute; top: 8px; right: 8px; width: 30px; height: 30px; border-radius: 50%; background: rgba(0,0,0,0.65); border: none; color: #ef4444; display: flex; align-items: center; justify-content: center; cursor: pointer;">
+                        <svg width="16" height="16" viewBox="0 0 24 24" fill="#ef4444" stroke="#ef4444" stroke-width="1"><path d="M20.84 4.61a5.5 5.5 0 0 0-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 0 0-7.78 7.78l1.06 1.06L12 21.23l7.78-7.78 1.06-1.06a5.5 5.5 0 0 0 0-7.78z"/></svg>
+                      </button>
+                    </div>
+                    <div style="padding: 12px; flex: 1; display: flex; flex-direction: column; justify-content: space-between;">
+                      <div>
+                        <strong style="display: block; font-size: 13.5px; font-weight: 700; color: var(--ink); margin-bottom: 4px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;">${item.title}</strong>
+                        <span style="font-size: 13px; font-weight: 800; color: var(--ink);">${priceDisplay}</span>
+                      </div>
+                      <div style="display: flex; gap: 6px; margin-top: 10px;">
+                        ${isOwner ? `
+                          <div class="btn-your-listing" style="width: 100%; text-align: center; padding: 7px 8px; font-size: 11px; font-weight: 700; border-radius: 7px;">
+                            Your Listing
+                          </div>
+                        ` : `
+                          ${canBorrow ? `
+                            <button type="button" class="btn-fav-borrow" data-item-id="${item.id}" style="flex: 1; padding: 7px 8px; font-size: 11.5px; font-weight: 700; border-radius: 7px; background: #0f172a; border: 1px solid #0f172a; color: #fff; cursor: pointer;">
+                              Borrow
+                            </button>
+                          ` : `
+                            <button type="button" disabled class="btn-fav-borrow is-disabled" style="flex: 1; padding: 7px 8px; font-size: 11.5px; font-weight: 600; border-radius: 7px; opacity: 0.4; cursor: not-allowed; pointer-events: none; border: 1px solid var(--line);">
+                              Borrow
+                            </button>
+                          `}
+                          ${canBuy ? `
+                            <button type="button" class="btn-fav-buy" data-item-id="${item.id}" style="flex: 1; padding: 7px 8px; font-size: 11.5px; font-weight: 800; border-radius: 7px; background: #fbbf24; border: 1px solid #f59e0b; color: #08090B; cursor: pointer;">
+                              Buy
+                            </button>
+                          ` : `
+                            <button type="button" disabled class="btn-fav-buy is-disabled" style="flex: 1; padding: 7px 8px; font-size: 11.5px; font-weight: 700; border-radius: 7px; opacity: 0.4; cursor: not-allowed; pointer-events: none; background: rgba(251, 191, 36, 0.35); border: 1px solid rgba(245, 158, 11, 0.35); color: #08090B;">
+                              Buy
+                            </button>
+                          `}
+                        `}
+                      </div>
+                    </div>
+                  </article>
+                `;
+              }).join('')}
+            </div>
+          `}
+        </div>
+      `;
+
+      document.getElementById('favModalCloseBtn')?.addEventListener('click', () => {
+        dialog.close();
+        dialog.classList.remove('is-favorites-mode');
+      });
+
+      document.getElementById('btnExploreFromFav')?.addEventListener('click', () => {
+        dialog.close();
+        dialog.classList.remove('is-favorites-mode');
+      });
+
+      content.querySelectorAll('.btn-remove-fav').forEach(btn => {
+        btn.addEventListener('click', e => {
+          e.stopPropagation();
+          const id = btn.getAttribute('data-remove-id');
+          if (id) {
+            toggleFavorite(id);
+            renderFavContent();
+            renderListings();
+          }
+        });
+      });
+
+      content.querySelectorAll('.btn-fav-borrow').forEach(btn => {
+        btn.addEventListener('click', e => {
+          e.stopPropagation();
+          const id = btn.getAttribute('data-item-id');
+          const item = listings.find(x => String(x.id) === String(id));
+          if (item) {
+            dialog.close();
+            dialog.classList.remove('is-favorites-mode');
+            if (window.PeerPassBookingSystem && typeof window.PeerPassBookingSystem.openBookingModal === 'function') {
+              window.PeerPassBookingSystem.openBookingModal(item);
+            }
+          }
+        });
+      });
+
+      content.querySelectorAll('.btn-fav-buy').forEach(btn => {
+        btn.addEventListener('click', e => {
+          e.stopPropagation();
+          const id = btn.getAttribute('data-item-id');
+          const item = listings.find(x => String(x.id) === String(id));
+          if (item) {
+            dialog.close();
+            dialog.classList.remove('is-favorites-mode');
+            handleBuyItemClick(item);
+          }
+        });
+      });
+    }
+
+    renderFavContent();
+    if (!dialog.open) dialog.showModal();
+  }
+
+  // -------------------------------------------------------------
   // 9. EXPORTS & BOOTSTRAP
   // -------------------------------------------------------------
   window.PeerPassMarketplace = {
@@ -1088,7 +1640,13 @@
     getSeedItems: () => DEFAULT_CAMPUS_ITEMS,
     isItemOwner,
     deleteListing,
-    openItemDetailsModal
+    cleanupItemPhotosFromStorage,
+    getDeletedListingIds,
+    markListingAsDeleted,
+    openItemDetailsModal,
+    openFavoritesModal,
+    handleBuyItemClick,
+    toggleFavorite
   };
 
   // Listen for listing created event to sync immediately

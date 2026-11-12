@@ -32,6 +32,7 @@ PRODUCTION_FILES = [
     "theme.js",
     "marketplace.js",
     "listing-create.js",
+    "chat.js",
     "hub.js",
     "booking-system.js",
     "supabase.js",
