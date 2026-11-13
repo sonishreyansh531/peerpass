@@ -10,6 +10,12 @@
 
   <meta name="theme-color" content="#08090B">
 
+  <!-- PWA -->
+  <link rel="manifest" href="/manifest.json">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <link rel="apple-touch-icon" href="/assets/icons/icon-192.png">
+
   <title>PeerPass | MANIT Bhopal</title>
   <meta name="description" content="PeerPass - Verified peer-to-peer campus marketplace for MANIT Bhopal students. Rent, buy, and sell essentials securely.">
   <link rel="canonical" href="https://peerpass.shop/">
@@ -537,6 +543,15 @@
 
     document.getElementById('errorDump').textContent = "ERRORS:" + JSON.stringify(window.__errors || []);
 
+  </script>
+
+  <!-- Service Worker Registration -->
+  <script>
+    if ('serviceWorker' in navigator) {
+      window.addEventListener('load', function() {
+        navigator.serviceWorker.register('/service-worker.js').catch(function() {});
+      });
+    }
   </script>
 
 </body>

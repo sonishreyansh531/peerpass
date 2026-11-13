@@ -37,6 +37,8 @@ PRODUCTION_FILES = [
     "booking-system.js",
     "supabase.js",
     "supabase-config.js",
+    "manifest.json",
+    "service-worker.js",
     "sitemap.xml",
     "robots.txt",
     "_headers",
