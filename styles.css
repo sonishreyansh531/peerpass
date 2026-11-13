@@ -10104,7 +10104,8 @@ html:not(.dark-mode):not(.mobile-dark) .listing-modal-sticky-header {
   align-items: center;
 }
 
-.btn-buy-card {
+.btn-buy-card,
+.btn-message-card {
   display: inline-flex;
   align-items: center;
   justify-content: center;
@@ -10120,23 +10121,169 @@ html:not(.dark-mode):not(.mobile-dark) .listing-modal-sticky-header {
   transition: all 0.18s ease;
 }
 
-.btn-buy-card:not(.is-disabled):hover {
+.btn-buy-card:not(.is-disabled):hover,
+.btn-message-card:not(.is-disabled):hover {
   background: #f59e0b !important;
   transform: translateY(-1px);
   box-shadow: 0 4px 12px rgba(251, 191, 36, 0.35) !important;
 }
 
-.btn-buy-card:not(.is-disabled):active {
+.btn-buy-card:not(.is-disabled):active,
+.btn-message-card:not(.is-disabled):active {
   transform: translateY(1px);
 }
 
 .btn-buy-card.is-disabled,
+.btn-message-card.is-disabled,
 .btn-borrow-card.is-disabled,
 button[disabled].btn-buy-card,
+button[disabled].btn-message-card,
 button[disabled].btn-borrow-card {
   opacity: 0.4 !important;
   cursor: not-allowed !important;
   pointer-events: none !important;
+}
+
+/* ===================================================================
+   PEERPASS LIVE BORROW REQUEST INSTANT POPUP NOTIFICATION
+   =================================================================== */
+.pp-live-booking-popup {
+  position: fixed;
+  top: 24px;
+  right: 24px;
+  z-index: 99999;
+  max-width: 380px;
+  width: calc(100% - 32px);
+  background: #0B0F19;
+  color: #F8FAFC;
+  border: 1.5px solid rgba(251, 191, 36, 0.45);
+  border-radius: 14px;
+  box-shadow: 0 16px 40px rgba(0, 0, 0, 0.5), 0 0 20px rgba(251, 191, 36, 0.2);
+  padding: 14px 16px;
+  font-family: inherit;
+  opacity: 0;
+  transform: translateY(-20px) scale(0.96);
+  transition: all 0.28s cubic-bezier(0.16, 1, 0.3, 1);
+  pointer-events: auto;
+}
+
+.pp-live-booking-popup.is-visible {
+  opacity: 1;
+  transform: translateY(0) scale(1);
+}
+
+.pp-live-popup-inner {
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+  position: relative;
+}
+
+.pp-live-popup-icon {
+  flex-shrink: 0;
+  width: 38px;
+  height: 38px;
+  border-radius: 10px;
+  background: rgba(251, 191, 36, 0.15);
+  border: 1px solid rgba(251, 191, 36, 0.3);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: #fbbf24;
+}
+
+.pp-live-popup-body {
+  flex: 1;
+  min-width: 0;
+}
+
+.pp-live-popup-title {
+  font-size: 14.5px;
+  font-weight: 800;
+  color: #fbbf24;
+  margin-bottom: 3px;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.pp-live-popup-desc {
+  font-size: 13px;
+  color: #E2E8F0;
+  line-height: 1.45;
+  margin-bottom: 10px;
+}
+
+.pp-live-popup-desc strong {
+  color: #FFFFFF;
+  font-weight: 700;
+}
+
+.pp-live-popup-actions {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+}
+
+.pp-live-popup-btn-view {
+  background: #fbbf24;
+  color: #08090B;
+  border: 1px solid #f59e0b;
+  border-radius: 8px;
+  font-size: 12.5px;
+  font-weight: 700;
+  padding: 6px 14px;
+  cursor: pointer;
+  transition: all 0.18s ease;
+  box-shadow: 0 2px 8px rgba(251, 191, 36, 0.25);
+}
+
+.pp-live-popup-btn-view:hover {
+  background: #f59e0b;
+  transform: translateY(-1px);
+}
+
+.pp-live-popup-btn-dismiss {
+  background: rgba(255, 255, 255, 0.08);
+  color: #94A3B8;
+  border: 1px solid rgba(255, 255, 255, 0.12);
+  border-radius: 8px;
+  font-size: 12.5px;
+  font-weight: 600;
+  padding: 6px 12px;
+  cursor: pointer;
+  transition: all 0.18s ease;
+}
+
+.pp-live-popup-btn-dismiss:hover {
+  background: rgba(255, 255, 255, 0.15);
+  color: #FFFFFF;
+}
+
+.pp-live-popup-close-x {
+  position: absolute;
+  top: -4px;
+  right: -4px;
+  background: transparent;
+  border: none;
+  color: #94A3B8;
+  font-size: 18px;
+  line-height: 1;
+  cursor: pointer;
+  padding: 4px;
+}
+
+.pp-live-popup-close-x:hover {
+  color: #FFFFFF;
+}
+
+@media (max-width: 600px) {
+  .pp-live-booking-popup {
+    top: 16px;
+    right: 16px;
+    left: 16px;
+    width: auto;
+  }
 }
 
 /* "Your Listing" Neutral Non-Interactive Badge */

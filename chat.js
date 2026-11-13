@@ -267,7 +267,7 @@
     const user = window.peerPassGetCurrentUser ? window.peerPassGetCurrentUser() : null;
     if (!user) {
       if (typeof window.toast === 'function') {
-        window.toast('Please sign in to buy items and message the seller.', 'info');
+        window.toast('Please sign in to message the lister.', 'info');
       }
       if (window.peerPassRequireAuth) {
         window.peerPassRequireAuth(() => openConversationForItem(item));
@@ -277,13 +277,14 @@
 
     if (!item) return;
 
+    const itemId = String(item.id || '');
     const sellerId = String(item.user_id || item.seller_id || '');
     const buyerId = String(user.id || '');
 
     // Requirement 4: Self-Buy & Self-Chat Prevention Guard
     if (buyerId && sellerId && buyerId === sellerId) {
       if (typeof window.toast === 'function') {
-        window.toast('You listed this item. You cannot buy or chat with yourself.', 'info');
+        window.toast('You listed this item. You cannot chat with yourself.', 'info');
       }
       return;
     }
@@ -293,7 +294,7 @@
       (window.PeerPassMarketplace && typeof window.PeerPassMarketplace.isItemOwner === 'function' && window.PeerPassMarketplace.isItemOwner(item));
     if (isOwner) {
       if (typeof window.toast === 'function') {
-        window.toast('You listed this item. You cannot buy or chat with yourself.', 'info');
+        window.toast('You listed this item. You cannot chat with yourself.', 'info');
       }
       return;
     }
@@ -329,7 +330,14 @@
     if (!conv) {
       const convId = 'conv_' + Date.now() + '_' + Math.random().toString(36).substr(2, 6);
       const buyPrice = item.selling_price || item.price || 0;
-      const initialMessageContent = `Hi! I'm interested in buying your ${item.title} listed for ₹${buyPrice}. Is it still available?`;
+      let initialMessageContent = '';
+      if (item.listing_type === 'rent') {
+        initialMessageContent = `Hi! I'm interested in borrowing your ${item.title}. Is it available?`;
+      } else if (item.listing_type === 'both') {
+        initialMessageContent = `Hi! I'm interested in your ${item.title}. Is it available?`;
+      } else {
+        initialMessageContent = `Hi! I'm interested in buying your ${item.title}${buyPrice ? ` listed for ₹${buyPrice}` : ''}. Is it still available?`;
+      }
 
       conv = {
         id: convId,
@@ -509,7 +517,7 @@
             <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg>
           </div>
           <h4 style="font-size: 14.5px; font-weight: 800; color: var(--ink); margin: 0 0 4px;">No messages yet</h4>
-          <p style="font-size: 12px; margin: 0; line-height: 1.4;">Click "Buy" on any campus item to chat directly with student sellers.</p>
+          <p style="font-size: 12px; margin: 0; line-height: 1.4;">Click "Message" on any campus item to chat directly with the student lister.</p>
         </div>
       `;
       return;

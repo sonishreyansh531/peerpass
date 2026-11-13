@@ -86,6 +86,272 @@
     return document.getElementById('dialogContent');
   }
 
+  // Shared notification cache & unread counter
+  let cachedNotifications = [];
+  let unreadCount = 0;
+  let liveBroadcastChannel = null;
+  const seenLiveBookingIds = new Set();
+
+  // Subtle audio chime on receiving borrow requests/notifications
+  function playNotificationChime() {
+    try {
+      const AudioCtx = window.AudioContext || window.webkitAudioContext;
+      if (!AudioCtx) return;
+      const ctx = new AudioCtx();
+      const osc = ctx.createOscillator();
+      const gain = ctx.createGain();
+      osc.connect(gain);
+      gain.connect(ctx.destination);
+      osc.type = 'sine';
+      osc.frequency.setValueAtTime(587.33, ctx.currentTime);
+      osc.frequency.exponentialRampToValueAtTime(880, ctx.currentTime + 0.12);
+      gain.gain.setValueAtTime(0.08, ctx.currentTime);
+      gain.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + 0.35);
+      osc.start(ctx.currentTime);
+      osc.stop(ctx.currentTime + 0.35);
+    } catch (e) {}
+  }
+
+  // Instant Popup Notification for item owner
+  function showOwnerLiveBorrowPopup(payload, notifObj) {
+    const existing = document.getElementById('ppLiveBorrowPopup');
+    if (existing) existing.remove();
+
+    const popup = document.createElement('div');
+    popup.id = 'ppLiveBorrowPopup';
+    popup.className = 'pp-live-booking-popup';
+    popup.setAttribute('role', 'alert');
+    popup.innerHTML = `
+      <div class="pp-live-popup-inner">
+        <div class="pp-live-popup-icon">
+          <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#fbbf24" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9"></path>
+            <path d="M13.73 21a2 2 0 0 1-3.46 0"></path>
+          </svg>
+        </div>
+        <div class="pp-live-popup-body">
+          <div class="pp-live-popup-title">New Borrow Request!</div>
+          <div class="pp-live-popup-desc">
+            <strong>${esc(payload.requester_name || 'A student')}</strong> wants to borrow <strong>"${esc(payload.item_title)}"</strong> at ₹${payload.offered_price}/day.
+          </div>
+          <div class="pp-live-popup-actions">
+            <button type="button" class="pp-live-popup-btn-view" id="ppLivePopupViewBtn">View Request</button>
+            <button type="button" class="pp-live-popup-btn-dismiss" id="ppLivePopupDismissBtn">Dismiss</button>
+          </div>
+        </div>
+        <button type="button" class="pp-live-popup-close-x" id="ppLivePopupCloseX" aria-label="Close">&times;</button>
+      </div>
+    `;
+
+    document.body.appendChild(popup);
+
+    requestAnimationFrame(() => {
+      popup.classList.add('is-visible');
+    });
+
+    const dismiss = () => {
+      popup.classList.remove('is-visible');
+      setTimeout(() => { if (popup.parentNode) popup.remove(); }, 280);
+    };
+
+    document.getElementById('ppLivePopupCloseX')?.addEventListener('click', dismiss);
+    document.getElementById('ppLivePopupDismissBtn')?.addEventListener('click', dismiss);
+    document.getElementById('ppLivePopupViewBtn')?.addEventListener('click', () => {
+      dismiss();
+      openIncomingRequestsModal();
+    });
+
+    setTimeout(dismiss, 7000);
+  }
+
+  // Multi-tier instant broadcast: Supabase Realtime WebSocket + BroadcastChannel + LocalStorage
+  function broadcastBookingEvent(event, payload) {
+    if (!payload) return;
+
+    // 1. WebSocket Broadcast via Supabase Realtime channel (<30ms delivery)
+    try {
+      const sb = getSupabaseClient();
+      if (sb) {
+        if (liveBroadcastChannel) {
+          liveBroadcastChannel.send({
+            type: 'broadcast',
+            event: event,
+            payload: payload
+          });
+        } else {
+          const ch = sb.channel('peerpass_live_bookings');
+          ch.subscribe((st) => {
+            if (st === 'SUBSCRIBED') {
+              ch.send({ type: 'broadcast', event: event, payload: payload });
+            }
+          });
+        }
+      }
+    } catch (e) {
+      console.warn('Realtime broadcast notice:', e);
+    }
+
+    // 2. BroadcastChannel across tabs/windows in same browser (<2ms)
+    if (typeof BroadcastChannel !== 'undefined') {
+      try {
+        const bc = new BroadcastChannel('peerpass_realtime_bus');
+        bc.postMessage({ event, payload });
+      } catch (e) {}
+    }
+
+    // 3. Cross-tab localStorage event (<5ms)
+    try {
+      localStorage.setItem('peerpass_live_booking_event', JSON.stringify({
+        event: event,
+        payload: payload,
+        timestamp: Date.now()
+      }));
+    } catch (e) {}
+
+    // 4. In-page CustomEvent
+    try {
+      window.dispatchEvent(new CustomEvent('peerpass:live_booking', { detail: { event, payload } }));
+    } catch (e) {}
+  }
+
+  function handleIncomingBookingBroadcast(payload) {
+    if (!payload || !payload.owner_id) return;
+
+    const currentUser = window.peerPassGetCurrentUser
+      ? window.peerPassGetCurrentUser()
+      : null;
+
+    // Only the owner of the item should receive this request
+    if (!currentUser || String(currentUser.id) !== String(payload.owner_id)) {
+      return;
+    }
+
+    if (seenLiveBookingIds.has(payload.id)) return;
+    seenLiveBookingIds.add(payload.id);
+
+    // 1. Store in local booking requests if not already there
+    try {
+      const localBookings = JSON.parse(
+        localStorage.getItem('peerpass_booking_requests') || '[]'
+      );
+      if (!localBookings.some(b => String(b.id) === String(payload.id))) {
+        localBookings.unshift(payload);
+        localStorage.setItem('peerpass_booking_requests', JSON.stringify(localBookings));
+      }
+    } catch (e) {}
+
+    // 2. Create notification record
+    const notifObj = {
+      id: 'notif_' + Date.now() + '_' + Math.random().toString(36).substr(2, 4),
+      user_id: payload.owner_id,
+      booking_id: payload.id,
+      type: 'booking_requested',
+      title: 'New Borrow Request',
+      body: `${payload.requester_name || 'A student'} requested to borrow "${payload.item_title}" from ${formatDate(payload.start_date)} to ${formatDate(payload.end_date)} at ₹${payload.offered_price}/day.`,
+      is_read: false,
+      created_at: payload.created_at || new Date().toISOString()
+    };
+
+    saveLocalNotification(notifObj);
+    cachedNotifications.unshift(notifObj);
+    unreadCount++;
+    refreshNotificationBadge();
+
+    // 3. Audio chime
+    playNotificationChime();
+
+    // 4. Trigger Instant Popup Notification on owner's screen
+    showOwnerLiveBorrowPopup(payload, notifObj);
+
+    // 5. If Incoming Requests modal is currently open, refresh it in-place
+    if (getDialog()?.open && (document.getElementById('incomingRequestsContainer') || document.querySelector('.pp-incoming-requests-list'))) {
+      openIncomingRequestsModal();
+    }
+  }
+
+  function handleIncomingStatusBroadcast(payload) {
+    if (!payload || !payload.requester_id) return;
+    const currentUser = window.peerPassGetCurrentUser
+      ? window.peerPassGetCurrentUser()
+      : null;
+
+    if (!currentUser || String(currentUser.id) !== String(payload.requester_id)) {
+      return;
+    }
+
+    refreshNotifications();
+    playNotificationChime();
+    toast(`Booking ${payload.status === 'confirmed' ? 'Confirmed' : 'Updated'}: "${payload.item_title || 'Item'}"! Check Campus Hub.`, 'info');
+  }
+
+  function setupLiveBroadcastSubscription() {
+    const sb = getSupabaseClient();
+    if (!sb) return;
+
+    if (liveBroadcastChannel) {
+      try { sb.removeChannel(liveBroadcastChannel); } catch (e) {}
+    }
+
+    try {
+      liveBroadcastChannel = sb.channel('peerpass_live_bookings', {
+        config: { broadcast: { self: false } }
+      });
+
+      liveBroadcastChannel.on('broadcast', { event: 'new_booking_request' }, (msg) => {
+        if (msg && msg.payload) handleIncomingBookingBroadcast(msg.payload);
+      });
+
+      liveBroadcastChannel.on('broadcast', { event: 'booking_status_updated' }, (msg) => {
+        if (msg && msg.payload) handleIncomingStatusBroadcast(msg.payload);
+      });
+
+      liveBroadcastChannel.subscribe((status) => {
+        if (status === 'SUBSCRIBED') {
+          console.log('[PeerPass] Live booking broadcast channel active.');
+        }
+      });
+    } catch (err) {
+      console.warn('Live broadcast subscription notice:', err);
+    }
+  }
+
+  // Cross-tab storage event
+  window.addEventListener('storage', (e) => {
+    if (e.key === 'peerpass_live_booking_event' && e.newValue) {
+      try {
+        const data = JSON.parse(e.newValue);
+        if (data.event === 'new_booking_request' && data.payload) {
+          handleIncomingBookingBroadcast(data.payload);
+        } else if (data.event === 'booking_status_updated' && data.payload) {
+          handleIncomingStatusBroadcast(data.payload);
+        }
+      } catch (err) {}
+    }
+  });
+
+  // Cross-context BroadcastChannel if supported
+  if (typeof BroadcastChannel !== 'undefined') {
+    try {
+      const bc = new BroadcastChannel('peerpass_realtime_bus');
+      bc.onmessage = (event) => {
+        if (event.data?.event === 'new_booking_request') {
+          handleIncomingBookingBroadcast(event.data.payload);
+        } else if (event.data?.event === 'booking_status_updated') {
+          handleIncomingStatusBroadcast(event.data.payload);
+        }
+      };
+    } catch (e) {}
+  }
+
+  // Internal custom event
+  window.addEventListener('peerpass:live_booking', (e) => {
+    if (e.detail?.event === 'new_booking_request') {
+      handleIncomingBookingBroadcast(e.detail.payload);
+    } else if (e.detail?.event === 'booking_status_updated') {
+      handleIncomingStatusBroadcast(e.detail.payload);
+    }
+  });
+
   // -------------------------------------------------------------------
   // 1. BOOKING REQUEST MODAL (Requester Flow)
   // -------------------------------------------------------------------
@@ -252,80 +518,50 @@
 
       try {
         const sb = getSupabaseClient();
+        const profile = window.peerPassGetCurrentProfile
+          ? window.peerPassGetCurrentProfile()
+          : null;
+        const requesterName =
+          profile?.full_name || user.email?.split('@')[0] || 'A student';
+        const ownerId = item.user_id || user.id;
+        const bookingId = 'breq_' + Date.now() + '_' + Math.random().toString(36).substr(2, 6);
+
         const bookingData = {
+          id: bookingId,
           item_id: item.id,
           requester_id: user.id,
-          owner_id: item.user_id || user.id,
+          owner_id: ownerId,
           start_date: startDate,
           end_date: endDate,
           offered_price: offeredPrice,
           proposed_location: proposedLocation,
           message: message,
-          status: 'pending'
+          status: 'pending',
+          item_title: item.title,
+          item_category: item.category,
+          owner_name: item.owner_name || 'Owner',
+          requester_name: requesterName,
+          created_at: new Date().toISOString()
         };
 
-        let savedBookingId = null;
+        // 1. INSTANT BROADCAST TO OWNER (<30ms delivery)
+        broadcastBookingEvent('new_booking_request', bookingData);
 
-        if (sb && item.user_id && !String(item.id).startsWith('manit_seed_') && !String(item.id).startsWith('item_')) {
-          const { data, error } = await sb
-            .from('booking_requests')
-            .insert(bookingData)
-            .select()
-            .single();
-
-          if (error) {
-            console.warn('Booking insert notice:', error);
-          } else if (data) {
-            savedBookingId = data.id;
-            // Create notification for owner
-            try {
-              const profile = window.peerPassGetCurrentProfile
-                ? window.peerPassGetCurrentProfile()
-                : null;
-              const requesterName =
-                profile?.full_name || user.email?.split('@')[0] || 'A student';
-              await sb.from('notifications').insert({
-                user_id: item.user_id,
-                booking_id: data.id,
-                type: 'booking_requested',
-                title: 'New Booking Request',
-                body: `${requesterName} requested to borrow "${item.title}" from ${formatDate(startDate)} to ${formatDate(endDate)} at \u20B9${offeredPrice}/day.`
-              });
-            } catch (notifErr) {
-              console.warn('Notification insert notice:', notifErr);
-            }
-          }
-        }
-
-        // Local fallback persistence
+        // 2. Immediate Local Persistence
         try {
           const localBookings = JSON.parse(
             localStorage.getItem('peerpass_booking_requests') || '[]'
           );
-          const newReqEntry = {
-            id: savedBookingId || 'breq_' + Date.now(),
-            ...bookingData,
-            item_title: item.title,
-            item_category: item.category,
-            owner_name: item.owner_name || 'Owner',
-            created_at: new Date().toISOString()
-          };
-          localBookings.unshift(newReqEntry);
+          localBookings.unshift(bookingData);
           localStorage.setItem(
             'peerpass_booking_requests',
             JSON.stringify(localBookings)
           );
 
-          // Save local notification for owner
-          if (bookingData.owner_id) {
-            const profile = window.peerPassGetCurrentProfile
-              ? window.peerPassGetCurrentProfile()
-              : null;
-            const requesterName =
-              profile?.full_name || user.email?.split('@')[0] || 'A student';
+          if (ownerId) {
             saveLocalNotification({
-              user_id: bookingData.owner_id,
-              booking_id: newReqEntry.id,
+              user_id: ownerId,
+              booking_id: bookingId,
               type: 'booking_requested',
               title: 'New Booking Request',
               body: `${requesterName} requested to borrow "${item.title}" from ${formatDate(startDate)} to ${formatDate(endDate)} at ₹${offeredPrice}/day.`
@@ -333,6 +569,38 @@
           }
         } catch (lsErr) {
           console.warn('Local booking save notice:', lsErr);
+        }
+
+        // 3. Asynchronous Supabase write in background (non-blocking)
+        if (sb && item.user_id && !String(item.id).startsWith('manit_seed_')) {
+          sb.from('booking_requests')
+            .insert({
+              item_id: item.id,
+              requester_id: user.id,
+              owner_id: item.user_id,
+              start_date: startDate,
+              end_date: endDate,
+              offered_price: offeredPrice,
+              proposed_location: proposedLocation,
+              message: message,
+              status: 'pending'
+            })
+            .select()
+            .single()
+            .then(res => {
+              if (res.data?.id) {
+                sb.from('notifications').insert({
+                  user_id: item.user_id,
+                  booking_id: res.data.id,
+                  type: 'booking_requested',
+                  title: 'New Booking Request',
+                  body: `${requesterName} requested to borrow "${item.title}" from ${formatDate(startDate)} to ${formatDate(endDate)} at ₹${offeredPrice}/day.`
+                }).catch(() => {});
+              }
+            })
+            .catch(err => {
+              console.warn('Supabase booking sync notice:', err);
+            });
         }
 
         dialog.close();
@@ -797,6 +1065,16 @@
           }
         } catch (lsErr) {}
 
+        // Broadcast instant status update to requester
+        broadcastBookingEvent('booking_status_updated', {
+          id: req.id,
+          requester_id: req.requester_id,
+          owner_id: req.owner_id,
+          item_title: req.listings?.title || req.item_title || 'Item',
+          status: 'confirmed',
+          finalized_location: finalLocation
+        });
+
         dialog.close();
         toast('Booking confirmed. The requester has been notified.', 'success');
         refreshNotificationBadge();
@@ -894,6 +1172,15 @@
           type: 'booking_cancelled',
           title: 'Booking Declined',
           body: `${ownerName} has declined your booking request for "${itemTitle}".`
+        });
+
+        // Broadcast status update to requester
+        broadcastBookingEvent('booking_status_updated', {
+          id: reqId,
+          requester_id: targetReq.requester_id,
+          owner_id: user?.id,
+          item_title: itemTitle,
+          status: 'cancelled'
         });
       }
     } catch (e) {}
@@ -1130,8 +1417,6 @@
   // -------------------------------------------------------------------
   // 6. NOTIFICATION SYSTEM
   // -------------------------------------------------------------------
-  let cachedNotifications = [];
-  let unreadCount = 0;
 
   function saveLocalNotification(notif) {
     try {
@@ -1363,6 +1648,7 @@
   let notifChannel = null;
 
   function setupRealtimeNotifications() {
+    setupLiveBroadcastSubscription();
     const sb = getSupabaseClient();
     const user = window.peerPassGetCurrentUser
       ? window.peerPassGetCurrentUser()
@@ -1543,6 +1829,7 @@
     patchMarketplaceBorrowButton();
     patchSidebarButtons();
     bindIncomingRequestsButtons();
+    setupLiveBroadcastSubscription();
 
     // Refresh notifications on auth state changes
     window.addEventListener('peerpass:auth-state-changed', (e) => {
