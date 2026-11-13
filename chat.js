@@ -18,9 +18,12 @@
  * 4. Mobile View: Fullscreen stacked navigation with slide-in thread and back arrow.
  * 5. STRICT PRIVACY RULE: ONLY shows the counterpart user's Name and Academic Year / Branch.
  *    Never exposes email addresses, phone numbers, roll numbers, or room numbers.
- * 6. Multi-Tier Real-Time Sync: Supabase Realtime WebSocket broadcast channels
- *    ('peerpass_live_chat' + 'user_chat_<id>'), BroadcastChannel ('peerpass_chat_bus'),
- *    cross-tab localStorage event bus, and Supabase DB notifications fallback.
+ * 6. Cloud Persistence & Multi-Tier Real-Time Sync:
+ *    - Permanent PostgreSQL cloud storage: 'conversations' & 'messages' tables in Supabase.
+ *    - Full cloud sync on tab reopen, page load, window focus, and visibility change.
+ *    - Supabase Realtime WebSocket broadcast channels ('peerpass_live_chat' + 'user_chat_<id>').
+ *    - BroadcastChannel ('peerpass_chat_bus') + cross-tab localStorage event bus.
+ *    - Pre-unlocked audio chime, native browser push alerts, and tab title flashing.
  * 
  * EXPORTS:
  * window.PeerPassChat = {
@@ -28,7 +31,8 @@
  *   openConversationForItem,
  *   getConversations,
  *   getUnreadCount,
- *   fetchRegisteredStudents
+ *   fetchRegisteredStudents,
+ *   syncConversationsFromSupabase
  * }
  * ====================================================================
  */
@@ -50,10 +54,25 @@
   let userPrivateChannel = null;
   let profilesCache = {}; // user_id -> { id, full_name, academic_year }
   let isLoadingStudents = false;
+  let cachedFallbackListingId = null;
 
   // -------------------------------------------------------------
-  // 1. HELPERS & STRING ESCAPING
+  // 1. HELPERS, UUID GENERATOR & STRING ESCAPING
   // -------------------------------------------------------------
+  function generateUUID() {
+    if (typeof crypto !== 'undefined' && typeof crypto.randomUUID === 'function') {
+      return crypto.randomUUID();
+    }
+    return 'xxxxxxxx-xxxx-4xxx-yxxx-xxxxxxxxxxxx'.replace(/[xy]/g, function(c) {
+      const r = Math.random() * 16 | 0, v = c === 'x' ? r : (r & 0x3 | 0x8);
+      return v.toString(16);
+    });
+  }
+
+  function isValidUUID(str) {
+    return /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(String(str || ''));
+  }
+
   function esc(str) {
     if (str === null || str === undefined) return '';
     return String(str)
@@ -122,8 +141,25 @@
     }
   }
 
+  async function getFallbackListingId() {
+    if (cachedFallbackListingId && isValidUUID(cachedFallbackListingId)) {
+      return cachedFallbackListingId;
+    }
+    const sb = window.getSupabaseClient ? window.getSupabaseClient() : null;
+    if (sb) {
+      try {
+        const { data } = await sb.from('listings').select('id').limit(1).maybeSingle();
+        if (data?.id && isValidUUID(data.id)) {
+          cachedFallbackListingId = data.id;
+          return cachedFallbackListingId;
+        }
+      } catch (e) {}
+    }
+    return 'd4bbaaea-f012-4269-b6aa-4083cd9367cb';
+  }
+
   // -------------------------------------------------------------
-  // 2. PERSISTENCE (LOCAL STORAGE)
+  // 2. PERSISTENCE (LOCAL STORAGE CACHE)
   // -------------------------------------------------------------
   function loadLocalChatData() {
     try {
@@ -168,7 +204,7 @@
   });
 
   // -------------------------------------------------------------
-  // 3. AUDIO CHIME & ZERO-LATENCY BACKGROUND ALERTS
+  // 3. ZERO-LATENCY AUDIO CHIME & BACKGROUND NOTIFICATIONS
   // -------------------------------------------------------------
   let sharedAudioCtx = null;
   function getSharedAudioContext() {
@@ -182,7 +218,6 @@
     return sharedAudioCtx;
   }
 
-  // Pre-unlock audio & request notification permission on first user tap
   if (typeof document !== 'undefined') {
     document.addEventListener('pointerdown', () => {
       getSharedAudioContext();
@@ -215,6 +250,14 @@
       clearInterval(titleFlashTimer);
       titleFlashTimer = null;
       document.title = originalDocTitle;
+    }
+    // Automatically sync latest cloud messages when returning to tab
+    syncConversationsFromSupabase();
+  });
+
+  document.addEventListener('visibilitychange', () => {
+    if (!document.hidden) {
+      syncConversationsFromSupabase();
     }
   });
 
@@ -376,13 +419,11 @@
           .order('full_name', { ascending: true });
 
         if (!error && Array.isArray(data) && data.length > 0) {
-          // Filter out the logged in user themselves
           registeredStudents = data.filter(p => !user || String(p.user_id) !== String(user.id));
           localStorage.setItem(STORAGE_STUDENTS, JSON.stringify(registeredStudents));
         }
       }
 
-      // If still empty (e.g. offline, seeds), merge listing owners from marketplace
       if (registeredStudents.length === 0 && window.PeerPassMarketplace && typeof window.PeerPassMarketplace.getListings === 'function') {
         const listings = window.PeerPassMarketplace.getListings();
         const seen = new Set();
@@ -460,8 +501,8 @@
           })
           .subscribe();
 
-        // 4. Postgres messages table changes (if table exists)
-        sb.channel('realtime:chat_messages')
+        // 4. Postgres messages table changes
+        sb.channel('realtime:chat_messages_' + user.id)
           .on('postgres_changes', { event: 'INSERT', schema: 'public', table: 'messages' }, payload => {
             if (payload?.new) {
               handleIncomingRealtimeMessage({ message: payload.new, conversation_id: payload.new.conversation_id });
@@ -506,7 +547,7 @@
   });
 
   // -------------------------------------------------------------
-  // 7. INCOMING MESSAGE HANDLER (AUTO-CREATES CONVERSATION)
+  // 7. INCOMING MESSAGE HANDLER (AUTO-CREATES CONVERSATION & PERSISTS)
   // -------------------------------------------------------------
   function handleIncomingRealtimeMessage(payload, senderProfile = null) {
     if (!payload) return;
@@ -516,14 +557,12 @@
     const conversationId = payload.conversation_id || msg.conversation_id;
     if (!msg || !conversationId) return;
 
-    // Do not process self broadcast echo
     if (user && msg.sender_id === user.id) return;
 
     if (!messagesMap[conversationId]) {
       messagesMap[conversationId] = [];
     }
 
-    // Avoid duplicate message appending
     if (!messagesMap[conversationId].some(m => m.id === msg.id)) {
       messagesMap[conversationId].push(msg);
       messagesMap[conversationId].sort((a, b) => new Date(a.created_at) - new Date(b.created_at));
@@ -533,7 +572,6 @@
     const senderName = payload.sender_name || senderProfile?.full_name || 'MANIT Student';
     const senderYear = payload.sender_year || senderProfile?.academic_year || 'Student';
 
-    // If conversation not present on receiver's device, auto-create it!
     if (!conv) {
       conv = {
         id: conversationId,
@@ -583,7 +621,7 @@
   }
 
   // -------------------------------------------------------------
-  // 8. SYNC CONVERSATIONS FROM SUPABASE DATABASE
+  // 8. FULL CLOUD SYNC: CONVERSATIONS & ALL MESSAGES FROM SUPABASE
   // -------------------------------------------------------------
   async function syncConversationsFromSupabase() {
     const user = window.peerPassGetCurrentUser ? window.peerPassGetCurrentUser() : null;
@@ -591,30 +629,164 @@
     if (!sb || !user?.id) return;
 
     try {
-      const { data, error } = await sb
+      // 1. Query all conversations involving this user
+      const { data: dbConvs, error: convErr } = await sb
         .from('conversations')
         .select('*')
         .or(`buyer_id.eq.${user.id},seller_id.eq.${user.id}`)
         .order('updated_at', { ascending: false });
 
-      if (!error && Array.isArray(data) && data.length > 0) {
-        const map = new Map();
-        conversations.forEach(c => map.set(c.id, c));
-        data.forEach(c => {
-          const existing = map.get(c.id);
-          map.set(c.id, { ...(existing || {}), ...c });
-        });
-        conversations = Array.from(map.values()).sort((a, b) => new Date(b.updated_at) - new Date(a.updated_at));
+      if (!convErr && Array.isArray(dbConvs) && dbConvs.length > 0) {
+        const convIds = dbConvs.map(c => c.id).filter(isValidUUID);
+
+        // 2. Fetch all messages belonging to these conversations from the cloud
+        if (convIds.length > 0) {
+          const { data: dbMsgs, error: msgErr } = await sb
+            .from('messages')
+            .select('*')
+            .in('conversation_id', convIds)
+            .order('created_at', { ascending: true });
+
+          if (!msgErr && Array.isArray(dbMsgs)) {
+            dbMsgs.forEach(m => {
+              const cId = m.conversation_id;
+              if (!messagesMap[cId]) messagesMap[cId] = [];
+              if (!messagesMap[cId].some(ex => ex.id === m.id)) {
+                messagesMap[cId].push({
+                  id: m.id,
+                  conversation_id: cId,
+                  sender_id: m.sender_id,
+                  content: m.content,
+                  created_at: m.created_at,
+                  is_read: m.is_read
+                });
+              }
+            });
+
+            // Sort each thread's messages chronologically
+            Object.keys(messagesMap).forEach(cId => {
+              messagesMap[cId].sort((a, b) => new Date(a.created_at) - new Date(b.created_at));
+            });
+          }
+        }
+
+        // 3. Merge conversations with local store
+        for (const dbC of dbConvs) {
+          const isBuyer = String(dbC.buyer_id) === String(user.id);
+          const counterpartId = isBuyer ? dbC.seller_id : dbC.buyer_id;
+          const profile = await resolvePrivacySafeProfile(counterpartId);
+
+          const msgsForThisConv = messagesMap[dbC.id] || [];
+          const lastMsgObj = msgsForThisConv[msgsForThisConv.length - 1];
+          const lastMessageText = lastMsgObj ? lastMsgObj.content : (dbC.last_message || '');
+          const unreadMsgs = msgsForThisConv.filter(m => m.sender_id !== user.id && !m.is_read).length;
+
+          const localIdx = conversations.findIndex(c => 
+            c.id === dbC.id || 
+            (c.counterpart_id && String(c.counterpart_id) === String(counterpartId) && !isValidUUID(c.id))
+          );
+
+          const mergedConv = {
+            id: dbC.id,
+            item_id: dbC.item_id || null,
+            buyer_id: dbC.buyer_id,
+            seller_id: dbC.seller_id,
+            counterpart_id: counterpartId,
+            counterpart_name: profile.full_name,
+            counterpart_year: profile.academic_year,
+            item_title: dbC.item_id ? 'Campus Item' : 'Direct Chat',
+            item_photo: '',
+            item_price: 0,
+            last_message: lastMessageText,
+            updated_at: dbC.updated_at || new Date().toISOString(),
+            unread_count: unreadMsgs
+          };
+
+          if (localIdx >= 0) {
+            // Migrate messages from non-UUID local ID if needed
+            const oldId = conversations[localIdx].id;
+            if (oldId !== dbC.id && messagesMap[oldId]) {
+              messagesMap[dbC.id] = (messagesMap[dbC.id] || []).concat(messagesMap[oldId]);
+              delete messagesMap[oldId];
+            }
+            conversations[localIdx] = { ...conversations[localIdx], ...mergedConv };
+          } else {
+            conversations.push(mergedConv);
+          }
+        }
+
+        conversations.sort((a, b) => new Date(b.updated_at) - new Date(a.updated_at));
         saveLocalChatData();
         updateUnreadBadges();
+
+        const chatDialog = document.getElementById('appDialog');
+        if (chatDialog?.open && chatDialog.classList.contains('is-chat-mode')) {
+          if (currentSidebarTab === 'chats') renderConversationsList();
+          if (activeConversationId) renderActiveThread();
+        }
       }
     } catch (err) {
-      console.warn('Supabase conversations sync notice:', err);
+      console.warn('Supabase full chat sync notice:', err);
     }
   }
 
   // -------------------------------------------------------------
-  // 9. START DIRECT CONVERSATION WITH REGISTERED STUDENT
+  // 9. PERSISTENT CONVERSATION RESOLVER (GET OR INSERT DB ROW)
+  // -------------------------------------------------------------
+  async function getOrCreateCloudConversation(buyerId, sellerId, itemId = null, initialText = '') {
+    const sb = window.getSupabaseClient ? window.getSupabaseClient() : null;
+    if (!sb || !buyerId || !sellerId) return null;
+
+    try {
+      // 1. Check existing in Supabase
+      let query = sb.from('conversations').select('*');
+      if (itemId && isValidUUID(itemId)) {
+        query = query.eq('item_id', itemId);
+      }
+      query = query.or(`and(buyer_id.eq.${buyerId},seller_id.eq.${sellerId}),and(buyer_id.eq.${sellerId},seller_id.eq.${buyerId})`);
+
+      const { data: existing } = await query.maybeSingle();
+      if (existing?.id && isValidUUID(existing.id)) {
+        return existing;
+      }
+
+      // 2. Prepare listing ID if required by DB schema foreign key
+      let listingId = (itemId && isValidUUID(itemId)) ? itemId : null;
+      if (!listingId) {
+        listingId = await getFallbackListingId();
+      }
+
+      const newConvId = generateUUID();
+      const insertPayload = {
+        id: newConvId,
+        item_id: listingId,
+        buyer_id: buyerId,
+        seller_id: sellerId,
+        last_message: initialText || '',
+        updated_at: new Date().toISOString()
+      };
+
+      const { data: created, error } = await sb.from('conversations').insert(insertPayload).select().maybeSingle();
+      if (!error && created?.id) {
+        return created;
+      }
+
+      // 3. If duplicate key conflict, fetch the existing conversation
+      if (error && (error.code === '23505' || error.message?.includes('duplicate key'))) {
+        const { data: retry } = await sb.from('conversations').select('*')
+          .or(`and(buyer_id.eq.${buyerId},seller_id.eq.${sellerId}),and(buyer_id.eq.${sellerId},seller_id.eq.${buyerId})`)
+          .maybeSingle();
+        if (retry?.id) return retry;
+      }
+    } catch (err) {
+      console.warn('Cloud conversation creation notice:', err);
+    }
+
+    return null;
+  }
+
+  // -------------------------------------------------------------
+  // 10. START DIRECT CONVERSATION WITH REGISTERED STUDENT
   // -------------------------------------------------------------
   async function startDirectConversationWithStudent(student) {
     if (!student || !student.user_id) return;
@@ -629,19 +801,22 @@
       return;
     }
 
-    // Check if conversation already exists with this student
+    // Check if conversation already exists locally
     let conv = conversations.find(c =>
-      String(c.counterpart_id) === String(student.user_id) ||
+      (c.id && isValidUUID(c.id) && String(c.counterpart_id) === String(student.user_id)) ||
       (String(c.buyer_id) === String(user.id) && String(c.seller_id) === String(student.user_id)) ||
       (String(c.seller_id) === String(user.id) && String(c.buyer_id) === String(student.user_id))
     );
 
+    // Ensure conversation exists in Supabase Cloud Database with valid UUID
+    const cloudConv = await getOrCreateCloudConversation(user.id, student.user_id, null, '');
+    const realConvId = cloudConv?.id || conv?.id || generateUUID();
+
     if (!conv) {
       const yearLabel = formatStudyYearLabel(student.study_year);
-      const convId = 'conv_direct_' + Date.now() + '_' + Math.random().toString(36).substr(2, 6);
       conv = {
-        id: convId,
-        item_id: null,
+        id: realConvId,
+        item_id: cloudConv?.item_id || null,
         buyer_id: user.id,
         seller_id: student.user_id,
         counterpart_id: student.user_id,
@@ -657,7 +832,16 @@
       };
 
       conversations.unshift(conv);
-      messagesMap[convId] = [];
+      if (!messagesMap[realConvId]) messagesMap[realConvId] = [];
+      saveLocalChatData();
+    } else if (conv.id !== realConvId) {
+      // Migrate non-UUID ID to Cloud UUID
+      const oldId = conv.id;
+      conv.id = realConvId;
+      if (messagesMap[oldId]) {
+        messagesMap[realConvId] = messagesMap[oldId];
+        delete messagesMap[oldId];
+      }
       saveLocalChatData();
     }
 
@@ -687,7 +871,7 @@
   }
 
   // -------------------------------------------------------------
-  // 10. INITIATE / OPEN CONVERSATION FOR ITEM (BUY & MESSAGE FLOW)
+  // 11. INITIATE / OPEN CONVERSATION FOR ITEM (BUY & MESSAGE FLOW)
   // -------------------------------------------------------------
   async function openConversationForItem(item, mode = 'message', buyDetails = null) {
     const user = window.peerPassGetCurrentUser ? window.peerPassGetCurrentUser() : null;
@@ -724,33 +908,12 @@
       return;
     }
 
-    // Look for existing conversation for this (item, buyer, seller)
+    // Look for existing conversation locally
     let conv = conversations.find(c => 
-      String(c.item_id) === itemId && 
-      String(c.buyer_id) === buyerId && 
-      String(c.seller_id) === String(sellerId)
+      (isValidUUID(c.id) && String(c.item_id) === itemId && String(c.buyer_id) === buyerId && String(c.seller_id) === String(sellerId)) ||
+      (String(c.buyer_id) === buyerId && String(c.seller_id) === String(sellerId))
     );
 
-    // If conversation already exists, open it and post buy request if applicable
-    if (conv) {
-      activeConversationId = conv.id;
-      currentSidebarTab = 'chats';
-      openChatModal();
-      if (mode === 'buy_request' && buyDetails) {
-        const buyPrice = buyDetails.price || item.selling_price || item.price || 0;
-        const spot = buyDetails.location || 'Nescafe / SAC';
-        const pay = buyDetails.paymentMethod === 'cash' ? 'Cash on Handover' : 'Instant UPI';
-        const noteStr = buyDetails.note ? `\n• Note: ${buyDetails.note}` : '';
-        const buyMsgText = `[BUY_REQUEST] 🛍️ Purchase Request for ${item.title}\n• Price: ₹${buyPrice}\n• Handover Spot: ${spot}\n• Payment: ${pay}${noteStr}`;
-        await sendChatMessage(conv.id, buyMsgText);
-      }
-      return;
-    }
-
-    // Resolve counterpart profile (seller)
-    const counterpartProfile = await resolvePrivacySafeProfile(sellerId, item.owner_name || 'Verified Student');
-
-    const convId = 'conv_' + Date.now() + '_' + Math.random().toString(36).substr(2, 6);
     const buyPrice = item.selling_price || item.price || 0;
     let initialMessageContent = '';
 
@@ -770,9 +933,37 @@
       }
     }
 
+    // Ensure conversation exists in Supabase Cloud Database with valid UUID
+    const cloudConv = await getOrCreateCloudConversation(buyerId, sellerId, itemId, initialMessageContent);
+    const realConvId = cloudConv?.id || conv?.id || generateUUID();
+
+    if (conv) {
+      if (conv.id !== realConvId) {
+        const oldId = conv.id;
+        conv.id = realConvId;
+        if (messagesMap[oldId]) {
+          messagesMap[realConvId] = messagesMap[oldId];
+          delete messagesMap[oldId];
+        }
+        saveLocalChatData();
+      }
+
+      activeConversationId = conv.id;
+      currentSidebarTab = 'chats';
+      openChatModal();
+
+      if (mode === 'buy_request' && buyDetails) {
+        await sendChatMessage(conv.id, initialMessageContent);
+      }
+      return;
+    }
+
+    // Resolve counterpart profile (seller)
+    const counterpartProfile = await resolvePrivacySafeProfile(sellerId, item.owner_name || 'Verified Student');
+
     conv = {
-      id: convId,
-      item_id: itemId,
+      id: realConvId,
+      item_id: cloudConv?.item_id || itemId,
       buyer_id: buyerId,
       seller_id: sellerId,
       item_title: item.title,
@@ -790,19 +981,32 @@
     conversations.unshift(conv);
 
     const initialMsg = {
-      id: 'msg_' + Date.now() + '_' + Math.random().toString(36).substr(2, 6),
-      conversation_id: convId,
+      id: generateUUID(),
+      conversation_id: realConvId,
       sender_id: buyerId,
       content: initialMessageContent,
       created_at: new Date().toISOString(),
       is_read: false
     };
 
-    messagesMap[convId] = [initialMsg];
+    messagesMap[realConvId] = [initialMsg];
     saveLocalChatData();
 
-    // Broadcast initial message so seller's browser receives it immediately
-    broadcastChatMessage(convId, initialMsg, sellerId, conv);
+    // Broadcast initial message
+    broadcastChatMessage(realConvId, initialMsg, sellerId, conv);
+
+    // Persist initial message to Supabase
+    const sb = window.getSupabaseClient ? window.getSupabaseClient() : null;
+    if (sb && isValidUUID(realConvId)) {
+      sb.from('messages').insert({
+        id: initialMsg.id,
+        conversation_id: realConvId,
+        sender_id: buyerId,
+        content: initialMessageContent,
+        created_at: initialMsg.created_at,
+        is_read: false
+      }).then(() => {}).catch(() => {});
+    }
 
     activeConversationId = conv.id;
     currentSidebarTab = 'chats';
@@ -810,7 +1014,7 @@
   }
 
   // -------------------------------------------------------------
-  // 11. OPEN CHAT MODAL & SHELL
+  // 12. OPEN CHAT MODAL & SHELL
   // -------------------------------------------------------------
   function openChatModal() {
     const user = window.peerPassGetCurrentUser ? window.peerPassGetCurrentUser() : null;
@@ -841,7 +1045,6 @@
     if (conversations.length > 0) {
       if (!activeConversationId) activeConversationId = conversations[0].id;
     } else {
-      // If no chats yet, default to Students Directory so user can start messaging!
       currentSidebarTab = 'students';
     }
 
@@ -957,7 +1160,7 @@
   }
 
   // -------------------------------------------------------------
-  // 12. RENDER CONVERSATIONS LIST (LEFT PANE)
+  // 13. RENDER CONVERSATIONS LIST (LEFT PANE)
   // -------------------------------------------------------------
   async function renderConversationsList(query = '') {
     const listEl = document.getElementById('chatConversationsList');
@@ -987,7 +1190,6 @@
       return;
     }
 
-    // Filter conversations if query present
     let displayList = conversations;
     if (query) {
       displayList = conversations.filter(c => 
@@ -1011,7 +1213,6 @@
 
       return `
         <article class="chat-conv-item ${isActive ? 'active' : ''} ${hasUnread ? 'has-unread' : ''}" data-conv-id="${c.id}" tabindex="0" role="button">
-          <!-- Item / User Thumbnail -->
           <div class="conv-item-avatar">
             ${c.item_photo ? `
               <img src="${c.item_photo}" alt="${itemTitle}" style="width: 100%; height: 100%; object-fit: cover;">
@@ -1025,7 +1226,6 @@
 
           <div class="conv-item-content">
             <div style="display: flex; align-items: baseline; justify-content: space-between; margin-bottom: 2px;">
-              <!-- STRICT PRIVACY: ONLY Name and Academic Year -->
               <strong class="conv-user-name">${counterpartName} <span class="conv-year-tag">• ${counterpartYear}</span></strong>
               <span class="conv-time">${timeStr}</span>
             </div>
@@ -1042,7 +1242,6 @@
       `;
     }).join('');
 
-    // Bind click on conversation items
     listEl.querySelectorAll('.chat-conv-item').forEach(el => {
       el.addEventListener('click', () => {
         const id = el.getAttribute('data-conv-id');
@@ -1064,7 +1263,7 @@
   }
 
   // -------------------------------------------------------------
-  // 13. RENDER REGISTERED STUDENTS LIST (CAMPUS DIRECTORY)
+  // 14. RENDER REGISTERED STUDENTS LIST (CAMPUS DIRECTORY)
   // -------------------------------------------------------------
   async function renderStudentsList(query = '') {
     const listEl = document.getElementById('chatConversationsList');
@@ -1114,7 +1313,6 @@
       const initial = (name[0] || 'S').toUpperCase();
       const isVerified = s.verification_status === 'verified';
 
-      // Check if active conversation exists with this student
       const existingConv = conversations.find(c => 
         String(c.counterpart_id) === String(s.user_id) ||
         (user && ((String(c.buyer_id) === String(user.id) && String(c.seller_id) === String(s.user_id)) ||
@@ -1153,7 +1351,6 @@
       `;
     }).join('');
 
-    // Bind click events on student items
     listEl.querySelectorAll('.chat-student-item').forEach(el => {
       el.addEventListener('click', (e) => {
         const studentId = el.dataset.studentId;
@@ -1166,7 +1363,7 @@
   }
 
   // -------------------------------------------------------------
-  // 14. RENDER ACTIVE CHAT WINDOW (RIGHT PANE)
+  // 15. RENDER ACTIVE CHAT WINDOW (RIGHT PANE)
   // -------------------------------------------------------------
   async function renderActiveThread() {
     const pane = document.getElementById('chatMainPane');
@@ -1191,7 +1388,6 @@
     const isBuyer = conv.buyer_id === user?.id;
     const counterpartId = conv.counterpart_id || (isBuyer ? conv.seller_id : conv.buyer_id);
 
-    // Resolve counterpart profile ensuring strict privacy
     const counterpart = await resolvePrivacySafeProfile(counterpartId, conv.counterpart_name || 'MANIT Peer');
     conv.counterpart_name = counterpart.full_name;
     conv.counterpart_year = counterpart.academic_year;
@@ -1199,9 +1395,8 @@
     const counterpartName = esc(counterpart.full_name);
     const counterpartYear = esc(counterpart.academic_year);
 
-    const isDirectChat = !conv.item_id || String(conv.item_id).startsWith('direct');
+    const isDirectChat = !conv.item_id || String(conv.item_id).startsWith('direct') || conv.item_title === 'Direct Chat';
 
-    // Look up live item from marketplace listings if item chat
     let liveItem = null;
     if (!isDirectChat && window.PeerPassMarketplace && typeof window.PeerPassMarketplace.getListings === 'function') {
       liveItem = window.PeerPassMarketplace.getListings().find(x => String(x.id) === String(conv.item_id));
@@ -1211,7 +1406,6 @@
     const itemSellingPrice = liveItem?.selling_price != null ? liveItem.selling_price : (liveItem?.price != null ? liveItem.price : (conv.item_price || 0));
     const itemCondition = esc(liveItem?.condition || conv.item_condition || 'Good');
 
-    // Get messages for active conversation
     const msgs = messagesMap[conv.id] || [];
 
     pane.innerHTML = `
@@ -1250,7 +1444,7 @@
           </div>
         </header>
 
-        <!-- PINNED HEADER: ITEM BANNER (IF ITEM) OR DIRECT CONVERSATION PLATE -->
+        <!-- PINNED HEADER: ITEM BANNER OR DIRECT CONVERSATION PLATE -->
         ${isDirectChat ? `
           <div class="chat-pinned-item-bar" style="cursor: default; position: sticky; top: 0; z-index: 10; background: rgba(251, 191, 36, 0.08); border-bottom: 1px solid rgba(251, 191, 36, 0.2); padding: 9px 14px; display: flex; align-items: center; justify-content: space-between;">
             <div style="display: flex; align-items: center; gap: 8px;">
@@ -1395,13 +1589,11 @@
       </div>
     `;
 
-    // Mobile back arrow handler
     document.getElementById('chatMobileBackBtn')?.addEventListener('click', () => {
       const container = document.getElementById('peerpassChatContainer');
       if (container) container.classList.remove('has-active-thread');
     });
 
-    // Pinned Item Context Banner Click -> Opens Item Detail View
     if (!isDirectChat) {
       document.getElementById('pinnedItemBar')?.addEventListener('click', () => {
         let targetItem = liveItem;
@@ -1426,7 +1618,6 @@
       });
     }
 
-    // Accept Purchase button inside buy card
     pane.querySelectorAll('.chat-btn-accept-buy').forEach(btn => {
       btn.addEventListener('click', async () => {
         const loc = btn.dataset.loc || 'Campus Handover Spot';
@@ -1434,7 +1625,6 @@
       });
     });
 
-    // Suggest new spot button
     pane.querySelectorAll('.chat-btn-suggest-spot').forEach(btn => {
       btn.addEventListener('click', () => {
         const input = document.getElementById('chatInputMessage');
@@ -1445,7 +1635,6 @@
       });
     });
 
-    // Quick chips tap
     pane.querySelectorAll('.chat-quick-chip').forEach(btn => {
       btn.addEventListener('click', () => {
         const input = document.getElementById('chatInputMessage');
@@ -1456,17 +1645,14 @@
       });
     });
 
-    // Close button
     document.getElementById('chatThreadCloseBtn')?.addEventListener('click', () => {
       const dialog = document.getElementById('appDialog');
       if (dialog) dialog.close();
     });
 
-    // Scroll stream to bottom
     const stream = document.getElementById('chatMessagesStream');
     if (stream) stream.scrollTop = stream.scrollHeight;
 
-    // Send message submit handler
     const form = document.getElementById('chatInputForm');
     const input = document.getElementById('chatInputMessage');
     form?.addEventListener('submit', async e => {
@@ -1481,7 +1667,7 @@
   }
 
   // -------------------------------------------------------------
-  // 15. SEND MESSAGE & MULTI-TIER REALTIME BROADCAST
+  // 16. SEND MESSAGE, CLOUD PERSISTENCE & MULTI-TIER BROADCAST
   // -------------------------------------------------------------
   function broadcastChatMessage(conversationId, newMsg, counterpartId, conv) {
     const user = window.peerPassGetCurrentUser ? window.peerPassGetCurrentUser() : null;
@@ -1554,7 +1740,7 @@
       const isBuy = newMsg.content && newMsg.content.includes('[BUY_REQUEST]');
       sb.from('notifications').insert({
         user_id: counterpartId,
-        type: isBuy ? 'buy_requested' : 'new_message',
+        type: 'booking_requested',
         title: isBuy ? 'New Buy Request!' : `Message from ${senderName}`,
         body: isBuy ? `${senderName} sent a purchase request for "${conv?.item_title || 'your item'}".` : newMsg.content.substring(0, 80)
       }).then(() => {}).catch(() => {});
@@ -1565,60 +1751,72 @@
     const user = window.peerPassGetCurrentUser ? window.peerPassGetCurrentUser() : null;
     if (!user?.id || !conversationId || !contentText) return;
 
+    let conv = conversations.find(c => c.id === conversationId);
+    let counterpartId = conv?.counterpart_id || 
+      (String(conv?.buyer_id) === String(user.id) ? conv?.seller_id : conv?.buyer_id);
+
+    // If conversation is missing in Supabase Cloud or has non-UUID ID, ensure cloud registration
+    let targetConvId = conversationId;
+    if (!isValidUUID(targetConvId) && counterpartId) {
+      const cloudConv = await getOrCreateCloudConversation(user.id, counterpartId, conv?.item_id, contentText);
+      if (cloudConv?.id) {
+        targetConvId = cloudConv.id;
+        if (conv) conv.id = targetConvId;
+      }
+    }
+
+    const msgId = generateUUID();
     const newMsg = {
-      id: 'msg_' + Date.now() + '_' + Math.random().toString(36).substr(2, 6),
-      conversation_id: conversationId,
+      id: msgId,
+      conversation_id: targetConvId,
       sender_id: user.id,
       content: contentText,
       created_at: new Date().toISOString(),
       is_read: false
     };
 
-    if (!messagesMap[conversationId]) messagesMap[conversationId] = [];
-    messagesMap[conversationId].push(newMsg);
+    if (!messagesMap[targetConvId]) messagesMap[targetConvId] = [];
+    messagesMap[targetConvId].push(newMsg);
 
-    const conv = conversations.find(c => c.id === conversationId);
-    let counterpartId = null;
     if (conv) {
       conv.last_message = contentText;
       conv.updated_at = newMsg.created_at;
-      counterpartId = conv.counterpart_id || 
-        (String(conv.buyer_id) === String(user.id) ? conv.seller_id : conv.buyer_id);
     }
 
-    // Sort conversations
     conversations.sort((a, b) => new Date(b.updated_at) - new Date(a.updated_at));
 
     saveLocalChatData();
     renderActiveThread();
     if (currentSidebarTab === 'chats') renderConversationsList();
 
-    // Multi-tier instant real-time broadcast to recipient
-    broadcastChatMessage(conversationId, newMsg, counterpartId, conv);
+    // 1. Multi-tier instant real-time broadcast to recipient (<20ms)
+    broadcastChatMessage(targetConvId, newMsg, counterpartId, conv);
 
-    // Persist to Supabase if connected and is valid UUID conversation
+    // 2. Cloud Persistence into Supabase Database
     const sb = window.getSupabaseClient ? window.getSupabaseClient() : null;
-    if (sb) {
-      const isUUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(conversationId);
-      if (isUUID) {
-        sb.from('messages').insert({
-          conversation_id: conversationId,
+    if (sb && isValidUUID(targetConvId)) {
+      try {
+        await sb.from('messages').insert({
+          id: msgId,
+          conversation_id: targetConvId,
           sender_id: user.id,
           content: contentText,
           created_at: newMsg.created_at,
           is_read: false
-        }).then(() => {}).catch(() => {});
+        });
 
-        sb.from('conversations').update({
+        await sb.from('conversations').update({
           last_message: contentText,
           updated_at: newMsg.created_at
-        }).eq('id', conversationId).then(() => {}).catch(() => {});
+        }).eq('id', targetConvId);
+      } catch (err) {
+        console.warn('Supabase message persist notice:', err);
       }
     }
   }
 
   // -------------------------------------------------------------
-  // 16. EVENT TRIGGERS & LIFECYCLE BINDING
+  // 17. EVENT TRIGGERS & LIFECYCLE BINDING
   // -------------------------------------------------------------
   function bindChatTriggers() {
     document.querySelectorAll('#drawerTabMessages, #messagesButton, .messages-nav-link').forEach(btn => {
@@ -1629,7 +1827,6 @@
     });
   }
 
-  // Auto-initialize real-time chat when authenticated
   function autoInitRealtime() {
     const user = window.peerPassGetCurrentUser ? window.peerPassGetCurrentUser() : null;
     if (user?.id) {
@@ -1648,11 +1845,11 @@
   if (document.readyState === 'loading') {
     document.addEventListener('DOMContentLoaded', () => {
       bindChatTriggers();
-      setTimeout(autoInitRealtime, 600);
+      setTimeout(autoInitRealtime, 500);
     });
   } else {
     bindChatTriggers();
-    setTimeout(autoInitRealtime, 600);
+    setTimeout(autoInitRealtime, 500);
   }
 
   // Exports
@@ -1661,7 +1858,8 @@
     openConversationForItem,
     getConversations: () => conversations,
     getUnreadCount,
-    fetchRegisteredStudents
+    fetchRegisteredStudents,
+    syncConversationsFromSupabase
   };
 
 })();
