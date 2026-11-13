@@ -10434,6 +10434,116 @@ html:not(.dark-mode):not(.mobile-dark) .chat-sidebar-header {
   border-bottom: 1px solid #E2E8F0;
 }
 
+/* Sidebar Tab Switcher (Chats vs Campus Students) */
+.chat-sidebar-tabs {
+  display: flex;
+  gap: 4px;
+  margin-bottom: 10px;
+  background: rgba(255, 255, 255, 0.04);
+  padding: 3px;
+  border-radius: 9px;
+  border: 1px solid var(--line, rgba(255, 255, 255, 0.08));
+}
+
+html:not(.dark-mode):not(.mobile-dark) .chat-sidebar-tabs {
+  background: #EEF2F6;
+  border: 1px solid #E2E8F0;
+}
+
+.chat-tab-btn {
+  flex: 1;
+  padding: 7px 10px;
+  font-size: 11.5px;
+  font-weight: 700;
+  border-radius: 7px;
+  border: none;
+  background: transparent;
+  color: var(--muted, #94a3b8);
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  transition: all 0.15s ease;
+  user-select: none;
+}
+
+.chat-tab-btn:hover {
+  color: var(--ink, #f8fafc);
+  background: rgba(255, 255, 255, 0.04);
+}
+
+.chat-tab-btn.active {
+  background: #fbbf24;
+  color: #08090B !important;
+  font-weight: 800;
+  box-shadow: 0 2px 6px rgba(251, 191, 36, 0.25);
+}
+
+.chat-tab-badge {
+  font-size: 10px;
+  font-weight: 800;
+  padding: 1px 6px;
+  border-radius: 10px;
+  background: rgba(255, 255, 255, 0.08);
+  color: inherit;
+}
+
+.chat-tab-btn.active .chat-tab-badge {
+  background: rgba(0, 0, 0, 0.18);
+  color: #08090B;
+}
+
+/* Campus Student Directory Item */
+.chat-student-item {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 12px 14px;
+  cursor: pointer;
+  transition: background 0.15s ease;
+  border-bottom: 1px solid var(--line, rgba(255, 255, 255, 0.04));
+  position: relative;
+}
+
+html:not(.dark-mode):not(.mobile-dark) .chat-student-item {
+  border-bottom: 1px solid #F1F5F9;
+}
+
+.chat-student-item:hover {
+  background: rgba(251, 191, 36, 0.07);
+}
+
+html:not(.dark-mode):not(.mobile-dark) .chat-student-item:hover {
+  background: #F1F5F9;
+}
+
+.chat-student-item.active {
+  background: rgba(251, 191, 36, 0.12) !important;
+  border-left: 3px solid #fbbf24;
+}
+
+.chat-student-msg-btn {
+  font-size: 11px;
+  font-weight: 700;
+  padding: 5px 10px;
+  border-radius: 6px;
+  border: 1px solid rgba(251, 191, 36, 0.35);
+  background: rgba(251, 191, 36, 0.12);
+  color: #fbbf24;
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  flex-shrink: 0;
+  transition: all 0.15s ease;
+}
+
+.chat-student-msg-btn:hover {
+  background: #fbbf24;
+  color: #08090B;
+}
+
 .chat-conversations-list {
   flex: 1;
   overflow-y: auto;

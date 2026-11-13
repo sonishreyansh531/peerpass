@@ -215,7 +215,8 @@
           id: payload.item_id,
           title: payload.item_title,
           price: payload.offered_price,
-          user_id: payload.owner_id
+          user_id: payload.requester_id || payload.owner_id,
+          owner_name: payload.requester_name || 'MANIT Student'
         }, 'message');
       } else {
         openIncomingRequestsModal();
@@ -1120,7 +1121,7 @@
             `
                 : ''
             }
-            <button type="button" class="pp-btn-chat-req" data-item-id="${esc(String(req.item_id))}" data-item-title="${esc(itemTitle)}" data-price="${esc(String(req.offered_price || 0))}" style="flex: 1; min-width: 110px; font-size: 12px; font-weight: 700; padding: 9px; background: rgba(251, 191, 36, 0.12); border: 1px solid rgba(251, 191, 36, 0.35); color: #fbbf24; border-radius: 8px; cursor: pointer; display: flex; align-items: center; justify-content: center; gap: 5px;">
+            <button type="button" class="pp-btn-chat-req" data-item-id="${esc(String(req.item_id))}" data-item-title="${esc(itemTitle)}" data-price="${esc(String(req.offered_price || 0))}" data-requester-id="${esc(String(req.requester_id || ''))}" data-requester-name="${esc(req.requester_name || 'Buyer')}" style="flex: 1; min-width: 110px; font-size: 12px; font-weight: 700; padding: 9px; background: rgba(251, 191, 36, 0.12); border: 1px solid rgba(251, 191, 36, 0.35); color: #fbbf24; border-radius: 8px; cursor: pointer; display: flex; align-items: center; justify-content: center; gap: 5px;">
               <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg>
               <span>Chat Buyer</span>
             </button>
@@ -1140,7 +1141,8 @@
             id: btn.dataset.itemId,
             title: btn.dataset.itemTitle,
             price: Number(btn.dataset.price) || 0,
-            user_id: user.id
+            user_id: btn.dataset.requesterId || user.id,
+            owner_name: btn.dataset.requesterName || 'Buyer'
           }, 'message');
         }
       });
