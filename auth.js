@@ -433,7 +433,7 @@
         <form id="verifyOtpForm">
           <div style="margin-bottom: 18px; text-align: center;">
             <label for="otpCodeInput" style="display: block; font-size: 12px; font-weight: 700; margin-bottom: 8px; color: var(--ink);">
-              Verification Code (6 to 8 digits)
+              Verification Code
             </label>
             <input 
               type="text" 
@@ -454,7 +454,7 @@
             id="verifyOtpBtn" 
             style="width: 100%; padding: 13px; background: #F5F3EF; border: 1px solid #F5F3EF; border-radius: 10px; color: #08090B; font-size: 14px; font-weight: 800; cursor: pointer; box-shadow: 0 4px 18px rgba(245, 243, 239, 0.25); display: flex; align-items: center; justify-content: center; gap: 8px;"
           >
-            <span>${type === 'signin' ? 'Verify & Sign In' : 'Verify & Continue to Profile Setup'}</span>
+            <span>Verify</span>
             <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" style="margin-left:4px; vertical-align:middle;"><line x1="5" y1="12" x2="19" y2="12"></line><polyline points="12 5 19 12 12 19"></polyline></svg>
           </button>
         </form>
@@ -526,7 +526,7 @@
 
       const code = String(otpInput?.value || '').trim();
       if (code.length < 4 || code.length > 8) {
-        renderInlineAlert('Please enter a valid verification code (6 to 8 digits).');
+        renderInlineAlert('Please enter a valid verification code.');
         return;
       }
 
