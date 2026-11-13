@@ -500,7 +500,7 @@
             ${typeBadgeHtml}
 
             ${item.image_url ? `
-              <img src="${item.image_url}" alt="${item.title}" class="item-card-photo" loading="lazy" style="width: 100%; height: 180px; object-fit: cover;">
+              <img src="${item.image_url}" alt="${item.title}" class="item-card-photo" loading="lazy" style="width: 100%; height: 180px; object-fit: cover;" onerror="this.onerror=null; this.src='assets/peerpass-icon.jpg';">
             ` : getItemPlaceholderSvg(item.category)}
 
             ${item.images && item.images.length > 1 ? `
@@ -1073,7 +1073,7 @@
           <div class="item-gallery-wrap">
             <!-- Main Photo Viewport -->
             <div class="gallery-viewport">
-              <img id="galleryMainPhoto" src="${photos[0]}" alt="${item.title}" style="width: 100%; height: 100%; object-fit: cover; transition: opacity 0.18s ease; cursor: zoom-in;" title="Click to view full-size photo">
+              <img id="galleryMainPhoto" src="${photos[0]}" alt="${item.title}" style="width: 100%; height: 100%; object-fit: cover; transition: opacity 0.18s ease; cursor: zoom-in;" title="Click to view full-size photo" onerror="this.onerror=null; this.src='assets/peerpass-icon.jpg';">
 
               <!-- Golden Yellow Close button over photo -->
               <button type="button" class="dialog-card-close-x item-detail-close-btn" id="itemDetailCloseBtn" aria-label="Close modal">

@@ -940,14 +940,22 @@
     const sb = getSupabaseClient();
     if (sb) {
       try {
-        const { data, error } = await sb
+        let res = await sb
           .from('booking_requests')
           .select('*, listings(title, category, price)')
           .eq('requester_id', user.id)
           .order('created_at', { ascending: false });
 
-        if (!error && Array.isArray(data)) {
-          bookings = data;
+        if (res.error) {
+          res = await sb
+            .from('booking_requests')
+            .select('*')
+            .eq('requester_id', user.id)
+            .order('created_at', { ascending: false });
+        }
+
+        if (!res.error && Array.isArray(res.data)) {
+          bookings = res.data;
         }
       } catch (err) {
         console.warn('Fetch my bookings notice:', err);
@@ -1352,6 +1360,7 @@
   // 7. REALTIME NOTIFICATION SUBSCRIPTION
   // -------------------------------------------------------------------
   let realtimeNotifBound = false;
+  let notifChannel = null;
 
   function setupRealtimeNotifications() {
     const sb = getSupabaseClient();
@@ -1362,7 +1371,10 @@
     realtimeNotifBound = true;
 
     try {
-      sb.channel('realtime:notifications')
+      if (notifChannel) {
+        try { sb.removeChannel(notifChannel); } catch (e) {}
+      }
+      notifChannel = sb.channel('realtime:notifications_' + user.id)
         .on(
           'postgres_changes',
           {
@@ -1447,7 +1459,8 @@
   function patchSidebarButtons() {
     // "My bookings" in sidebar
     const myBookingsBtn = document.getElementById('myBookings');
-    if (myBookingsBtn) {
+    if (myBookingsBtn && !myBookingsBtn.dataset.bookingPatched) {
+      myBookingsBtn.dataset.bookingPatched = 'true';
       myBookingsBtn.addEventListener('click', (e) => {
         e.preventDefault();
         e.stopPropagation();
@@ -1457,11 +1470,9 @@
 
     // "My Bookings" drawer tab
     const drawerBookings = document.getElementById('drawerTabBookings');
-    if (drawerBookings) {
-      // Remove existing listeners by cloning
-      const newBtn = drawerBookings.cloneNode(true);
-      drawerBookings.parentNode?.replaceChild(newBtn, drawerBookings);
-      newBtn.addEventListener('click', (e) => {
+    if (drawerBookings && !drawerBookings.dataset.bookingPatched) {
+      drawerBookings.dataset.bookingPatched = 'true';
+      drawerBookings.addEventListener('click', (e) => {
         e.preventDefault();
         // Close drawer
         document.getElementById('navDrawer')?.classList.remove('open');
@@ -1471,13 +1482,11 @@
       });
     }
 
-    // Override the hub button to show notifications instead of the old hub modal
+    // Override the hub button to show notifications
     const hubBtn = document.getElementById('campusHubButton');
-    if (hubBtn) {
-      // Clone to remove old listeners from hub.js
-      const newHubBtn = hubBtn.cloneNode(true);
-      hubBtn.parentNode?.replaceChild(newHubBtn, hubBtn);
-      newHubBtn.addEventListener('click', (e) => {
+    if (hubBtn && !hubBtn.dataset.bookingPatched) {
+      hubBtn.dataset.bookingPatched = 'true';
+      hubBtn.addEventListener('click', (e) => {
         e.preventDefault();
         e.stopPropagation();
         openNotificationsPanel();
@@ -1536,10 +1545,21 @@
     bindIncomingRequestsButtons();
 
     // Refresh notifications on auth state changes
-    window.addEventListener('peerpass:auth-state-changed', () => {
-      refreshNotifications();
-      setupRealtimeNotifications();
-      realtimeNotifBound = false; // Allow re-binding on new login
+    window.addEventListener('peerpass:auth-state-changed', (e) => {
+      const user = e.detail?.user || (window.peerPassGetCurrentUser ? window.peerPassGetCurrentUser() : null);
+      if (user) {
+        refreshNotifications();
+        setupRealtimeNotifications();
+      } else {
+        if (notifChannel && window.getSupabaseClient) {
+          try { window.getSupabaseClient().removeChannel(notifChannel); } catch (err) {}
+        }
+        notifChannel = null;
+        realtimeNotifBound = false;
+        cachedNotifications = [];
+        unreadCount = 0;
+        refreshNotificationBadge();
+      }
     });
 
     // Initial fetch if user is already logged in

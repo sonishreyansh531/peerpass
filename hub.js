@@ -791,7 +791,11 @@
       btn.addEventListener('click', e => {
         e.preventDefault();
         setActiveDrawerTab('drawerTabBookings');
-        openMyBookingsModal();
+        if (window.PeerPassBookingSystem && typeof window.PeerPassBookingSystem.openMyBookingsModal === 'function') {
+          window.PeerPassBookingSystem.openMyBookingsModal();
+        } else {
+          openMyBookingsModal();
+        }
       });
     });
 
@@ -825,7 +829,11 @@
     document.querySelectorAll('#campusHubButton, .campus-hub-link, [data-action="hub"]').forEach(btn => {
       btn.addEventListener('click', e => {
         e.preventDefault();
-        openHubModal();
+        if (window.PeerPassBookingSystem && typeof window.PeerPassBookingSystem.openNotificationsPanel === 'function') {
+          window.PeerPassBookingSystem.openNotificationsPanel();
+        } else {
+          openHubModal();
+        }
       });
     });
 

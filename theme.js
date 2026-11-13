@@ -158,33 +158,52 @@
 
       // Ensure proper 3D transform context
       card.style.transformStyle = 'preserve-3d';
-      card.style.willChange = 'transform';
-      card.style.transition = 'transform 0.15s ease-out, box-shadow 0.15s ease-out';
+
+      let cachedRect = null;
+      let rafId = null;
 
       card.addEventListener('mouseenter', () => {
+        cachedRect = card.getBoundingClientRect();
+        card.style.willChange = 'transform';
         card.style.transition = 'none';
       });
 
       card.addEventListener('mousemove', e => {
-        const rect = card.getBoundingClientRect();
-        if (rect.width === 0 || rect.height === 0) return;
+        if (!cachedRect || cachedRect.width === 0 || cachedRect.height === 0) {
+          cachedRect = card.getBoundingClientRect();
+        }
+        if (rafId) return; // Throttled to display refresh rate (60fps/120fps)
 
-        // Calculate cursor position from center (-0.5 to +0.5)
-        const xVal = (e.clientX - rect.left) / rect.width - 0.5;
-        const yVal = (e.clientY - rect.top) / rect.height - 0.5;
+        const clientX = e.clientX;
+        const clientY = e.clientY;
 
-        // Calculate tilt angles (reversed Y for natural tilt towards cursor)
-        const rotX = (-yVal * 12).toFixed(2);
-        const rotY = (xVal * 12).toFixed(2);
+        rafId = requestAnimationFrame(() => {
+          rafId = null;
+          if (!cachedRect) return;
 
-        const borderGlow = 'rgba(255, 201, 0, 0.45)';
-        card.style.transform = `perspective(1000px) rotateX(${rotX}deg) rotateY(${rotY}deg) scale3d(1.02, 1.02, 1.02)`;
-        card.style.boxShadow = `${-xVal * 14}px ${-yVal * 14 + 12}px 28px rgba(0, 0, 0, 0.22), 0 0 0 1.5px ${borderGlow}`;
-        card.style.borderColor = '#FFC900';
+          // Calculate cursor position from center (-0.5 to +0.5)
+          const xVal = (clientX - cachedRect.left) / cachedRect.width - 0.5;
+          const yVal = (clientY - cachedRect.top) / cachedRect.height - 0.5;
+
+          // Calculate tilt angles (reversed Y for natural tilt towards cursor)
+          const rotX = (-yVal * 10).toFixed(2);
+          const rotY = (xVal * 10).toFixed(2);
+
+          const borderGlow = 'rgba(255, 201, 0, 0.4)';
+          card.style.transform = `perspective(1000px) rotateX(${rotX}deg) rotateY(${rotY}deg) scale3d(1.015, 1.015, 1.015)`;
+          card.style.boxShadow = `${-xVal * 12}px ${-yVal * 12 + 10}px 24px rgba(0, 0, 0, 0.2), 0 0 0 1.5px ${borderGlow}`;
+          card.style.borderColor = '#FFC900';
+        });
       });
 
       card.addEventListener('mouseleave', () => {
-        card.style.transition = 'transform 0.45s cubic-bezier(0.23, 1, 0.32, 1), box-shadow 0.45s cubic-bezier(0.23, 1, 0.32, 1), border-color 0.25s ease';
+        if (rafId) {
+          cancelAnimationFrame(rafId);
+          rafId = null;
+        }
+        cachedRect = null;
+        card.style.willChange = 'auto';
+        card.style.transition = 'transform 0.4s cubic-bezier(0.23, 1, 0.32, 1), box-shadow 0.4s cubic-bezier(0.23, 1, 0.32, 1), border-color 0.25s ease';
         card.style.transform = 'perspective(1000px) rotateX(0deg) rotateY(0deg) scale3d(1, 1, 1)';
         card.style.boxShadow = '';
         card.style.borderColor = '';

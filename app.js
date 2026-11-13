@@ -32,18 +32,23 @@
   // -------------------------------------------------------------
   function setupSearchInteraction() {
     const searchInputs = document.querySelectorAll('#searchInput, .search-bar input, .mobile-search input');
+    let searchDebounceTimer = null;
 
     searchInputs.forEach(input => {
       input.addEventListener('input', e => {
         const query = e.target.value;
-        if (window.PeerPassMarketplace) {
-          window.PeerPassMarketplace.setSearchTerm(query);
-        }
+        clearTimeout(searchDebounceTimer);
+        searchDebounceTimer = setTimeout(() => {
+          if (window.PeerPassMarketplace) {
+            window.PeerPassMarketplace.setSearchTerm(query);
+          }
+        }, 150);
       });
 
       // Clear search on Escape key
       input.addEventListener('keydown', e => {
         if (e.key === 'Escape') {
+          clearTimeout(searchDebounceTimer);
           input.value = '';
           if (window.PeerPassMarketplace) {
             window.PeerPassMarketplace.setSearchTerm('');
@@ -57,6 +62,7 @@
     if (searchForm) {
       searchForm.addEventListener('submit', e => {
         e.preventDefault();
+        clearTimeout(searchDebounceTimer);
         const input = document.getElementById('searchInput');
         if (window.PeerPassMarketplace && input) {
           window.PeerPassMarketplace.setSearchTerm(input.value);
