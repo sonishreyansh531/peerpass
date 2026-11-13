@@ -10104,8 +10104,7 @@ html:not(.dark-mode):not(.mobile-dark) .listing-modal-sticky-header {
   align-items: center;
 }
 
-.btn-buy-card,
-.btn-message-card {
+.btn-buy-card {
   display: inline-flex;
   align-items: center;
   justify-content: center;
@@ -10121,23 +10120,46 @@ html:not(.dark-mode):not(.mobile-dark) .listing-modal-sticky-header {
   transition: all 0.18s ease;
 }
 
-.btn-buy-card:not(.is-disabled):hover,
-.btn-message-card:not(.is-disabled):hover {
+.btn-buy-card:not(.is-disabled):hover {
   background: #f59e0b !important;
   transform: translateY(-1px);
   box-shadow: 0 4px 12px rgba(251, 191, 36, 0.35) !important;
 }
 
-.btn-buy-card:not(.is-disabled):active,
-.btn-message-card:not(.is-disabled):active {
+.btn-buy-card:not(.is-disabled):active {
+  transform: translateY(1px);
+}
+
+.btn-message-card {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  font-family: inherit;
+  cursor: pointer;
+  outline: none;
+  background: rgba(251, 191, 36, 0.1);
+  color: #fbbf24;
+  border: 1.5px solid rgba(251, 191, 36, 0.45);
+  font-weight: 700;
+  transition: all 0.18s ease;
+}
+
+.btn-message-card:hover {
+  background: rgba(251, 191, 36, 0.2) !important;
+  border-color: #fbbf24 !important;
+  color: #fef08a !important;
+  transform: translateY(-1px);
+  box-shadow: 0 3px 10px rgba(251, 191, 36, 0.2) !important;
+}
+
+.btn-message-card:active {
   transform: translateY(1px);
 }
 
 .btn-buy-card.is-disabled,
-.btn-message-card.is-disabled,
 .btn-borrow-card.is-disabled,
 button[disabled].btn-buy-card,
-button[disabled].btn-message-card,
 button[disabled].btn-borrow-card {
   opacity: 0.4 !important;
   cursor: not-allowed !important;

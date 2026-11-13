@@ -261,16 +261,16 @@
   }
 
   // -------------------------------------------------------------
-  // 4. INITIATE / OPEN CONVERSATION FOR ITEM ("BUY" BUTTON FLOW)
+  // 4. INITIATE / OPEN CONVERSATION FOR ITEM (BUY & MESSAGE FLOW)
   // -------------------------------------------------------------
-  async function openConversationForItem(item) {
+  async function openConversationForItem(item, mode = 'buy') {
     const user = window.peerPassGetCurrentUser ? window.peerPassGetCurrentUser() : null;
     if (!user) {
       if (typeof window.toast === 'function') {
-        window.toast('Please sign in to message the lister.', 'info');
+        window.toast(mode === 'buy' ? 'Please sign in to buy items and chat with the seller.' : 'Please sign in to message the lister.', 'info');
       }
       if (window.peerPassRequireAuth) {
-        window.peerPassRequireAuth(() => openConversationForItem(item));
+        window.peerPassRequireAuth(() => openConversationForItem(item, mode));
       }
       return;
     }
@@ -331,12 +331,16 @@
       const convId = 'conv_' + Date.now() + '_' + Math.random().toString(36).substr(2, 6);
       const buyPrice = item.selling_price || item.price || 0;
       let initialMessageContent = '';
-      if (item.listing_type === 'rent') {
-        initialMessageContent = `Hi! I'm interested in borrowing your ${item.title}. Is it available?`;
-      } else if (item.listing_type === 'both') {
-        initialMessageContent = `Hi! I'm interested in your ${item.title}. Is it available?`;
-      } else {
+      if (mode === 'buy') {
         initialMessageContent = `Hi! I'm interested in buying your ${item.title}${buyPrice ? ` listed for ₹${buyPrice}` : ''}. Is it still available?`;
+      } else {
+        if (item.listing_type === 'rent') {
+          initialMessageContent = `Hi! I'm interested in borrowing your ${item.title}. Is it available?`;
+        } else if (item.listing_type === 'both') {
+          initialMessageContent = `Hi! I'm interested in your ${item.title}. Is it available?`;
+        } else {
+          initialMessageContent = `Hi! I have a question about your ${item.title}. Is it available?`;
+        }
       }
 
       conv = {

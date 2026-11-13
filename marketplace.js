@@ -575,7 +575,16 @@
                 </div>
               </div>
             ` : `
-              <div class="card-action-buttons" style="display: flex; gap: 8px; margin-top: 10px;">
+              <!-- Option for Messaging ABOVE Buy/Borrow buttons -->
+              <div class="card-message-row" style="margin-top: 10px;">
+                <button type="button" class="btn-message-card" data-card-id="${item.id}" style="width: 100%; padding: 7px 10px; border-radius: 9px; font-size: 12.5px; font-weight: 700; cursor: pointer; display: flex; align-items: center; justify-content: center; gap: 6px;" title="Message Lister">
+                  <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg>
+                  <span>Message</span>
+                </button>
+              </div>
+
+              <!-- Side-by-side Borrow and Buy Buttons -->
+              <div class="card-action-buttons" style="display: flex; gap: 8px; margin-top: 8px;">
                 ${canBorrow ? `
                   <button type="button" class="btn-borrow-card" data-card-id="${item.id}" style="flex: 1; padding: 9px 10px; font-size: 13px; font-weight: 700; border-radius: 9px;">
                     Borrow <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" style="margin-left: 3px; vertical-align: middle;"><line x1="5" y1="12" x2="19" y2="12"></line><polyline points="12 5 19 12 12 19"></polyline></svg>
@@ -586,10 +595,15 @@
                   </button>
                 `}
 
-                <button type="button" class="btn-message-card" data-card-id="${item.id}" style="flex: 1; padding: 9px 10px; background: #fbbf24; border: 1px solid #f59e0b; border-radius: 9px; color: #08090B; font-size: 13px; font-weight: 700; cursor: pointer; display: flex; align-items: center; justify-content: center; gap: 5px; transition: all 0.2s; box-shadow: 0 2px 8px rgba(251, 191, 36, 0.25);" title="Message Lister">
-                  <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg>
-                  <span>Message</span>
-                </button>
+                ${canBuy ? `
+                  <button type="button" class="btn-buy-card" data-card-id="${item.id}" style="flex: 1; padding: 9px 10px; font-size: 13px; font-weight: 700; border-radius: 9px;" title="Buy Item">
+                    Buy <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><circle cx="9" cy="21" r="1"/><circle cx="20" cy="21" r="1"/><path d="M1 1h4l2.68 13.39a2 2 0 0 0 2 1.61h9.72a2 2 0 0 0 2-1.61L23 6H6"/></svg>
+                  </button>
+                ` : `
+                  <button type="button" class="btn-buy-card is-disabled" disabled aria-disabled="true" title="Item is for rent only" style="flex: 1; padding: 9px 10px; font-size: 13px; font-weight: 700; border-radius: 9px;">
+                    Buy
+                  </button>
+                `}
               </div>
             `}
           </div>
@@ -602,7 +616,7 @@
       window.PeerPassTheme.attachCard3dTiltEffects();
     }
 
-    // Bind card clicks, borrow buttons, buy/message buttons, and favorite hearts
+    // Bind card clicks, borrow buttons, buy buttons, message buttons, and favorite hearts
     grid.querySelectorAll('.item-card').forEach(card => {
       card.addEventListener('click', e => {
         if (e.target.closest('.fav-heart-btn')) return;
@@ -633,8 +647,8 @@
           }
         }
 
-        // Message / Chat Button Click -> Real-Time Chat
-        if (e.target.closest('.btn-message-card') || e.target.closest('.btn-buy-card')) {
+        // Message Button Click -> Real-Time Chat
+        if (e.target.closest('.btn-message-card')) {
           e.stopPropagation();
           if (isItemOwner(item)) {
             if (typeof window.toast === 'function') {
@@ -643,6 +657,25 @@
             return;
           }
           handleMessageItemClick(item);
+          return;
+        }
+
+        // Buy Button Click -> Buy / Purchase flow
+        if (e.target.closest('.btn-buy-card')) {
+          e.stopPropagation();
+          if (isItemOwner(item)) {
+            if (typeof window.toast === 'function') {
+              window.toast('You listed this item. You cannot purchase your own listing.', 'info');
+            }
+            return;
+          }
+          if (item.listing_type === 'rent') {
+            if (typeof window.toast === 'function') {
+              window.toast('This item is available for rent only.', 'info');
+            }
+            return;
+          }
+          handleBuyItemClick(item);
           return;
         }
 
@@ -676,7 +709,7 @@
       return;
     }
 
-    // Requirement 4: Self-Buy & Self-Chat Prevention Guard
+    // Self-Chat Prevention Guard
     if (isItemOwner(item) || (user?.id && item.user_id && String(user.id) === String(item.user_id))) {
       if (typeof window.toast === 'function') {
         window.toast('You listed this item. You cannot chat with yourself.', 'info');
@@ -685,11 +718,46 @@
     }
 
     if (window.PeerPassChat && typeof window.PeerPassChat.openConversationForItem === 'function') {
-      window.PeerPassChat.openConversationForItem(item);
+      window.PeerPassChat.openConversationForItem(item, 'message');
     }
   }
 
-  const handleBuyItemClick = handleMessageItemClick;
+  // -------------------------------------------------------------
+  // 6B. BUY ITEM CLICK HANDLER (PURCHASE INQUIRY / CHAT)
+  // -------------------------------------------------------------
+  function handleBuyItemClick(item) {
+    if (!item) return;
+    const user = window.peerPassGetCurrentUser ? window.peerPassGetCurrentUser() : null;
+
+    if (!user) {
+      if (typeof window.toast === 'function') {
+        window.toast('Please sign in to buy items and chat with the seller.', 'info');
+      }
+      if (window.peerPassRequireAuth) {
+        window.peerPassRequireAuth(() => handleBuyItemClick(item));
+      }
+      return;
+    }
+
+    // Self-Buy Prevention Guard
+    if (isItemOwner(item) || (user?.id && item.user_id && String(user.id) === String(item.user_id))) {
+      if (typeof window.toast === 'function') {
+        window.toast('You listed this item. You cannot purchase your own listing.', 'info');
+      }
+      return;
+    }
+
+    if (item.listing_type === 'rent') {
+      if (typeof window.toast === 'function') {
+        window.toast('This item is available for rent only.', 'info');
+      }
+      return;
+    }
+
+    if (window.PeerPassChat && typeof window.PeerPassChat.openConversationForItem === 'function') {
+      window.PeerPassChat.openConversationForItem(item, 'buy');
+    }
+  }
 
   // -------------------------------------------------------------
   // 6B. FAVORITES TOGGLE & SUPABASE PERSISTENCE
@@ -1230,37 +1298,40 @@
                 Delete Listing
               </button>
             </div>
-          ` : (item.listing_type === 'both' ? `
-            <div style="display: flex; gap: 10px; margin-top: 14px;">
-              <button type="button" id="btnRequestBorrow" style="flex: 1; padding: 14px; background: #0F172A; border: 1px solid #0F172A; border-radius: 12px; color: #FFFFFF; font-size: 14px; font-weight: 800; cursor: pointer; box-shadow: 0 4px 18px rgba(15, 23, 42, 0.25);">
-                Request to Borrow
-              </button>
-              <button type="button" id="btnDetailMessage" style="flex: 1; padding: 14px; background: #fbbf24; border: 1px solid #f59e0b; border-radius: 12px; color: #08090B; font-size: 14px; font-weight: 800; cursor: pointer; box-shadow: 0 4px 18px rgba(251, 191, 36, 0.35); display: flex; align-items: center; justify-content: center; gap: 6px;">
-                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg>
-                <span>Message</span>
-              </button>
-            </div>
-          ` : (item.listing_type === 'sell' ? `
-            <div style="display: flex; gap: 10px; margin-top: 14px;">
-              <button type="button" disabled class="btn-borrow-card is-disabled" style="flex: 1; padding: 14px; background: rgba(255,255,255,0.06); border: 1px solid var(--line); border-radius: 12px; color: var(--muted); font-size: 14px; font-weight: 700; opacity: 0.4; cursor: not-allowed; pointer-events: none;" title="Item is for sale only">
-                Borrow
-              </button>
-              <button type="button" id="btnDetailMessage" style="flex: 1; padding: 14px; background: #fbbf24; border: 1px solid #f59e0b; border-radius: 12px; color: #08090B; font-size: 14.5px; font-weight: 800; cursor: pointer; box-shadow: 0 4px 18px rgba(251, 191, 36, 0.35); display: flex; align-items: center; justify-content: center; gap: 6px;">
-                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg>
-                <span>Message</span>
-              </button>
-            </div>
           ` : `
-            <div style="display: flex; gap: 10px; margin-top: 14px;">
-              <button type="button" id="btnRequestBorrow" style="flex: 1; padding: 14px; background: #0F172A; border: 1px solid #0F172A; border-radius: 12px; color: #FFFFFF; font-size: 14.5px; font-weight: 800; cursor: pointer; box-shadow: 0 4px 18px rgba(15, 23, 42, 0.25);">
-                Request to Borrow <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" style="margin-left:4px; vertical-align:middle;"><line x1="5" y1="12" x2="19" y2="12"></line><polyline points="12 5 19 12 12 19"></polyline></svg>
-              </button>
-              <button type="button" id="btnDetailMessage" style="flex: 1; padding: 14px; background: #fbbf24; border: 1px solid #f59e0b; border-radius: 12px; color: #08090B; font-size: 14px; font-weight: 800; cursor: pointer; box-shadow: 0 4px 18px rgba(251, 191, 36, 0.35); display: flex; align-items: center; justify-content: center; gap: 6px;" title="Message Lister">
+            <div style="display: flex; flex-direction: column; gap: 10px; margin-top: 14px;">
+              <!-- Option for Messaging ABOVE the Buy/Borrow options -->
+              <button type="button" id="btnDetailMessage" style="width: 100%; padding: 12px; background: rgba(251, 191, 36, 0.1); border: 1.5px solid #fbbf24; border-radius: 12px; color: #fbbf24; font-size: 14px; font-weight: 700; cursor: pointer; display: flex; align-items: center; justify-content: center; gap: 8px; transition: all 0.2s;" title="Message Lister">
                 <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg>
                 <span>Message</span>
               </button>
+
+              <!-- Side-by-side Borrow and Buy Options -->
+              <div style="display: flex; gap: 10px;">
+                ${item.listing_type !== 'sell' ? `
+                  <button type="button" id="btnRequestBorrow" style="flex: 1; padding: 14px; background: #0F172A; border: 1px solid #0F172A; border-radius: 12px; color: #FFFFFF; font-size: 14px; font-weight: 800; cursor: pointer; box-shadow: 0 4px 18px rgba(15, 23, 42, 0.25);">
+                    Request to Borrow
+                  </button>
+                ` : `
+                  <button type="button" disabled class="btn-borrow-card is-disabled" style="flex: 1; padding: 14px; background: rgba(255,255,255,0.06); border: 1px solid var(--line); border-radius: 12px; color: var(--muted); font-size: 14px; font-weight: 700; opacity: 0.4; cursor: not-allowed; pointer-events: none;" title="Item is for sale only">
+                    Borrow
+                  </button>
+                `}
+
+                ${item.listing_type !== 'rent' ? `
+                  <button type="button" id="btnDetailBuy" style="flex: 1; padding: 14px; background: #fbbf24; border: 1px solid #f59e0b; border-radius: 12px; color: #08090B; font-size: 14px; font-weight: 800; cursor: pointer; box-shadow: 0 4px 18px rgba(251, 191, 36, 0.35); display: flex; align-items: center; justify-content: center; gap: 6px;" title="Buy Item">
+                    <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><circle cx="9" cy="21" r="1"/><circle cx="20" cy="21" r="1"/><path d="M1 1h4l2.68 13.39a2 2 0 0 0 2 1.61h9.72a2 2 0 0 0 2-1.61L23 6H6"/></svg>
+                    <span>Buy</span>
+                  </button>
+                ` : `
+                  <button type="button" disabled class="btn-buy-card is-disabled" style="flex: 1; padding: 14px; background: rgba(251, 191, 36, 0.35); border: 1px solid rgba(245, 158, 11, 0.35); border-radius: 12px; color: #08090B; font-size: 14px; font-weight: 700; opacity: 0.4; cursor: not-allowed; pointer-events: none; display: flex; align-items: center; justify-content: center; gap: 6px;" title="Item is for rent only">
+                    <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><circle cx="9" cy="21" r="1"/><circle cx="20" cy="21" r="1"/><path d="M1 1h4l2.68 13.39a2 2 0 0 0 2 1.61h9.72a2 2 0 0 0 2-1.61L23 6H6"/></svg>
+                    <span>Buy</span>
+                  </button>
+                `}
+              </div>
             </div>
-          `))}
+          `}
         </div>
       </div>
     `;
@@ -1360,11 +1431,17 @@
     });
 
     // Message (Chat with lister) Handler
-    const msgBtn = document.getElementById('btnDetailMessage') || document.getElementById('btnDetailBuy');
-    msgBtn?.addEventListener('click', () => {
+    document.getElementById('btnDetailMessage')?.addEventListener('click', () => {
       dialog.close();
       dialog.classList.remove('is-item-detail-mode');
       handleMessageItemClick(item);
+    });
+
+    // Buy (Purchase item) Handler
+    document.getElementById('btnDetailBuy')?.addEventListener('click', () => {
+      dialog.close();
+      dialog.classList.remove('is-item-detail-mode');
+      handleBuyItemClick(item);
     });
 
     // Borrow Request Handler
@@ -1665,6 +1742,7 @@
     openItemDetailsModal,
     openFavoritesModal,
     handleBuyItemClick,
+    handleMessageItemClick,
     toggleFavorite
   };
 
