@@ -168,13 +168,91 @@
   });
 
   // -------------------------------------------------------------
-  // 3. AUDIO CHIME & FLOATING REALTIME INCOMING TOAST
+  // 3. AUDIO CHIME & ZERO-LATENCY BACKGROUND ALERTS
   // -------------------------------------------------------------
+  let sharedAudioCtx = null;
+  function getSharedAudioContext() {
+    if (!sharedAudioCtx) {
+      const AudioCtx = window.AudioContext || window.webkitAudioContext;
+      if (AudioCtx) sharedAudioCtx = new AudioCtx();
+    }
+    if (sharedAudioCtx && sharedAudioCtx.state === 'suspended') {
+      sharedAudioCtx.resume().catch(() => {});
+    }
+    return sharedAudioCtx;
+  }
+
+  // Pre-unlock audio & request notification permission on first user tap
+  if (typeof document !== 'undefined') {
+    document.addEventListener('pointerdown', () => {
+      getSharedAudioContext();
+      if (typeof Notification !== 'undefined' && Notification.permission === 'default') {
+        Notification.requestPermission().catch(() => {});
+      }
+    }, { once: true });
+  }
+
+  let originalDocTitle = document.title || 'PeerPass';
+  let titleFlashTimer = null;
+
+  function flashChatTabTitle(alertText) {
+    if (titleFlashTimer) clearInterval(titleFlashTimer);
+    let toggle = false;
+    titleFlashTimer = setInterval(() => {
+      if (!document.hidden) {
+        clearInterval(titleFlashTimer);
+        titleFlashTimer = null;
+        document.title = originalDocTitle;
+        return;
+      }
+      document.title = toggle ? `💬 ${alertText}` : originalDocTitle;
+      toggle = !toggle;
+    }, 900);
+  }
+
+  window.addEventListener('focus', () => {
+    if (titleFlashTimer) {
+      clearInterval(titleFlashTimer);
+      titleFlashTimer = null;
+      document.title = originalDocTitle;
+    }
+  });
+
+  function showNativeChatBrowserNotification(senderName, snippet, conversationId) {
+    try {
+      if (navigator.vibrate) navigator.vibrate([120, 60, 120]);
+    } catch (e) {}
+
+    if (document.hidden) {
+      flashChatTabTitle(`Message from ${senderName}`);
+    }
+
+    try {
+      if (typeof Notification !== 'undefined' && Notification.permission === 'granted') {
+        const notif = new Notification(`💬 Message from ${senderName}`, {
+          body: snippet,
+          icon: 'assets/peerpass-icon.jpg',
+          badge: 'assets/peerpass-icon.jpg',
+          tag: 'peerpass_chat_' + Date.now(),
+          renotify: true
+        });
+        notif.onclick = () => {
+          window.focus();
+          notif.close();
+          if (conversationId) {
+            activeConversationId = conversationId;
+            currentSidebarTab = 'chats';
+            openChatModal();
+          }
+        };
+      }
+    } catch (e) {}
+  }
+
   function playChatChime() {
     try {
-      const AudioCtx = window.AudioContext || window.webkitAudioContext;
-      if (!AudioCtx) return;
-      const ctx = new AudioCtx();
+      const ctx = getSharedAudioContext();
+      if (!ctx) return;
       const osc = ctx.createOscillator();
       const gain = ctx.createGain();
       osc.connect(gain);
@@ -182,7 +260,7 @@
       osc.type = 'sine';
       osc.frequency.setValueAtTime(523.25, ctx.currentTime);
       osc.frequency.exponentialRampToValueAtTime(783.99, ctx.currentTime + 0.1);
-      gain.gain.setValueAtTime(0.06, ctx.currentTime);
+      gain.gain.setValueAtTime(0.08, ctx.currentTime);
       gain.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + 0.28);
       osc.start(ctx.currentTime);
       osc.stop(ctx.currentTime + 0.28);
@@ -499,6 +577,8 @@
     if (user && msg.sender_id !== user.id) {
       playChatChime();
       showIncomingChatToast(msg, { full_name: senderName, academic_year: senderYear });
+      const snippet = (msg.content || '').replace(/\[BUY_REQUEST\]/g, '🛍️ Purchase: ').substring(0, 80);
+      showNativeChatBrowserNotification(senderName, snippet, conversationId);
     }
   }
 

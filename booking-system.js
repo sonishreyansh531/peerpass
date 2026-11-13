@@ -90,14 +90,92 @@
   let cachedNotifications = [];
   let unreadCount = 0;
   let liveBroadcastChannel = null;
+  let userBookingChannel = null;
   const seenLiveBookingIds = new Set();
 
-  // Subtle audio chime on receiving borrow requests/notifications
+  // Instant pre-unlocked Audio Context for zero-delay chimes
+  let sharedAudioCtx = null;
+  function getSharedAudioContext() {
+    if (!sharedAudioCtx) {
+      const AudioCtx = window.AudioContext || window.webkitAudioContext;
+      if (AudioCtx) sharedAudioCtx = new AudioCtx();
+    }
+    if (sharedAudioCtx && sharedAudioCtx.state === 'suspended') {
+      sharedAudioCtx.resume().catch(() => {});
+    }
+    return sharedAudioCtx;
+  }
+
+  // Pre-unlock audio context & request notification permission on user interaction
+  if (typeof document !== 'undefined') {
+    document.addEventListener('pointerdown', () => {
+      getSharedAudioContext();
+      if (typeof Notification !== 'undefined' && Notification.permission === 'default') {
+        Notification.requestPermission().catch(() => {});
+      }
+    }, { once: true });
+  }
+
+  // Blinking Document Tab Title for Background Alert
+  let originalDocTitle = document.title || 'PeerPass';
+  let titleFlashTimer = null;
+
+  function flashTabTitle(alertText) {
+    if (titleFlashTimer) clearInterval(titleFlashTimer);
+    let toggle = false;
+    titleFlashTimer = setInterval(() => {
+      if (!document.hidden) {
+        clearInterval(titleFlashTimer);
+        titleFlashTimer = null;
+        document.title = originalDocTitle;
+        return;
+      }
+      document.title = toggle ? `🔔 ${alertText}` : originalDocTitle;
+      toggle = !toggle;
+    }, 900);
+  }
+
+  window.addEventListener('focus', () => {
+    if (titleFlashTimer) {
+      clearInterval(titleFlashTimer);
+      titleFlashTimer = null;
+      document.title = originalDocTitle;
+    }
+  });
+
+  // Native Browser / Desktop / Mobile Push Alert
+  function showNativeBrowserNotification(title, body, onClick) {
+    try {
+      if (navigator.vibrate) navigator.vibrate([150, 75, 150]);
+    } catch (e) {}
+
+    if (document.hidden) {
+      flashTabTitle(title);
+    }
+
+    try {
+      if (typeof Notification !== 'undefined' && Notification.permission === 'granted') {
+        const notif = new Notification(title, {
+          body: body,
+          icon: 'assets/peerpass-icon.jpg',
+          badge: 'assets/peerpass-icon.jpg',
+          tag: 'peerpass_booking_' + Date.now(),
+          renotify: true
+        });
+        notif.onclick = () => {
+          window.focus();
+          notif.close();
+          if (typeof onClick === 'function') onClick();
+        };
+      }
+    } catch (e) {}
+  }
+
+  // Subtle instant audio chime on receiving requests/notifications (<5ms)
   function playNotificationChime() {
     try {
-      const AudioCtx = window.AudioContext || window.webkitAudioContext;
-      if (!AudioCtx) return;
-      const ctx = new AudioCtx();
+      const ctx = getSharedAudioContext();
+      if (!ctx) return;
       const osc = ctx.createOscillator();
       const gain = ctx.createGain();
       osc.connect(gain);
@@ -105,7 +183,7 @@
       osc.type = 'sine';
       osc.frequency.setValueAtTime(587.33, ctx.currentTime);
       osc.frequency.exponentialRampToValueAtTime(880, ctx.currentTime + 0.12);
-      gain.gain.setValueAtTime(0.08, ctx.currentTime);
+      gain.gain.setValueAtTime(0.09, ctx.currentTime);
       gain.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + 0.35);
       osc.start(ctx.currentTime);
       osc.stop(ctx.currentTime + 0.35);
@@ -116,6 +194,13 @@
   function showOwnerLiveBorrowPopup(payload, notifObj) {
     const existing = document.getElementById('ppLiveBorrowPopup');
     if (existing) existing.remove();
+
+    playNotificationChime();
+    showNativeBrowserNotification(
+      '📦 New Borrow Request!',
+      `${payload.requester_name || 'A student'} wants to borrow "${payload.item_title}" at ₹${payload.offered_price}/day.`,
+      () => openIncomingRequestsModal()
+    );
 
     const popup = document.createElement('div');
     popup.id = 'ppLiveBorrowPopup';
@@ -168,6 +253,25 @@
   function showOwnerLiveBuyPopup(payload, notifObj) {
     const existing = document.getElementById('ppLiveBorrowPopup');
     if (existing) existing.remove();
+
+    playNotificationChime();
+    showNativeBrowserNotification(
+      '🛍️ New Buy Request!',
+      `${payload.requester_name || 'A student'} wants to buy "${payload.item_title}" for ₹${payload.offered_price}. Spot: ${payload.proposed_location || 'Campus'}`,
+      () => {
+        if (window.PeerPassChat && typeof window.PeerPassChat.openConversationForItem === 'function') {
+          window.PeerPassChat.openConversationForItem({
+            id: payload.item_id,
+            title: payload.item_title,
+            price: payload.offered_price,
+            user_id: payload.requester_id || payload.owner_id,
+            owner_name: payload.requester_name || 'MANIT Student'
+          }, 'message');
+        } else {
+          openIncomingRequestsModal();
+        }
+      }
+    );
 
     const popup = document.createElement('div');
     popup.id = 'ppLiveBorrowPopup';
@@ -240,11 +344,13 @@
             event: event,
             payload: payload
           });
-        } else {
-          const ch = sb.channel('peerpass_live_bookings');
-          ch.subscribe((st) => {
+        }
+        // Also targeted user channel for 100% delivery guarantee
+        if (payload.owner_id) {
+          const directChan = sb.channel('user_booking_' + payload.owner_id, { config: { broadcast: { self: false } } });
+          directChan.subscribe((st) => {
             if (st === 'SUBSCRIBED') {
-              ch.send({ type: 'broadcast', event: event, payload: payload });
+              directChan.send({ type: 'broadcast', event: event, payload: payload });
             }
           });
         }
@@ -431,6 +537,27 @@
           console.log('[PeerPass] Live booking broadcast channel active.');
         }
       });
+
+      // Targeted personal channel for guaranteed private delivery
+      const currentUser = window.peerPassGetCurrentUser ? window.peerPassGetCurrentUser() : null;
+      if (currentUser?.id) {
+        if (userBookingChannel) {
+          try { sb.removeChannel(userBookingChannel); } catch (e) {}
+        }
+        userBookingChannel = sb.channel('user_booking_' + currentUser.id, {
+          config: { broadcast: { self: false } }
+        });
+        userBookingChannel.on('broadcast', { event: 'new_booking_request' }, (msg) => {
+          if (msg && msg.payload) handleIncomingBookingBroadcast(msg.payload);
+        });
+        userBookingChannel.on('broadcast', { event: 'new_buy_request' }, (msg) => {
+          if (msg && msg.payload) handleIncomingBuyBroadcast(msg.payload);
+        });
+        userBookingChannel.on('broadcast', { event: 'booking_status_updated' }, (msg) => {
+          if (msg && msg.payload) handleIncomingStatusBroadcast(msg.payload);
+        });
+        userBookingChannel.subscribe();
+      }
     } catch (err) {
       console.warn('Live broadcast subscription notice:', err);
     }

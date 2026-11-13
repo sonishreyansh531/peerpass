@@ -2,7 +2,7 @@
 // PEERPASS SERVICE WORKER - Offline Support & Caching
 // ============================================================
 
-const CACHE_NAME = 'peerpass-v2';
+const CACHE_NAME = 'peerpass-v3';
 const STATIC_ASSETS = [
   '/',
   '/index.html',
@@ -107,6 +107,23 @@ self.addEventListener('fetch', (event) => {
 
       // Return cached immediately, update in background
       return cached || fetchPromise;
+    })
+  );
+});
+
+// -- NOTIFICATION CLICK: Focus open client or open peerpass.shop --
+self.addEventListener('notificationclick', (event) => {
+  event.notification.close();
+  event.waitUntil(
+    clients.matchAll({ type: 'window', includeUncontrolled: true }).then((clientList) => {
+      for (const client of clientList) {
+        if ('focus' in client) {
+          return client.focus();
+        }
+      }
+      if (clients.openWindow) {
+        return clients.openWindow('/');
+      }
     })
   );
 });
