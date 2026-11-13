@@ -231,17 +231,13 @@
         <button type="button" class="dialog-close" data-auth-close aria-label="Close modal"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg></button>
 
         <div style="text-align: center; margin-bottom: 20px; padding-top: 6px;">
-          <h2 style="font-size: 22px; font-weight: 800; margin: 0 0 6px; color: var(--ink);">Join Your Campus Hub</h2>
-          <p style="font-size: 13px; color: var(--muted); margin: 0;">Borrow semester essentials, share gear, and connect with verified MANIT peers.</p>
+          <h2 style="font-size: 22px; font-weight: 800; margin: 0; color: var(--ink);">Join PeerPass</h2>
         </div>
 
         <!-- Step Indicator -->
         <div style="display: flex; align-items: center; justify-content: space-between; margin-bottom: 16px; padding: 10px 14px; background: rgba(245, 243, 239, 0.06); border: 1px solid rgba(245, 243, 239, 0.15); border-radius: 10px;">
           <div style="font-size: 12px; font-weight: 700; color: #F5F3EF;">
             STEP 1 OF 2: VERIFY COLLEGE EMAIL
-          </div>
-          <div style="font-size: 11px; color: var(--muted); font-weight: 600;">
-            Step 2: Profile Setup
           </div>
         </div>
 
@@ -282,7 +278,7 @@
             id="step1SubmitBtn" 
             style="width: 100%; padding: 13px; background: #F5F3EF; border: 1px solid #F5F3EF; border-radius: 10px; color: #08090B; font-size: 14px; font-weight: 800; cursor: pointer; box-shadow: 0 4px 18px rgba(245, 243, 239, 0.25); display: flex; align-items: center; justify-content: center; gap: 8px; transition: transform 0.15s, background 0.15s;"
           >
-            <span>Send 6-Digit Verification Code</span>
+            <span>Send Code</span>
             <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" style="margin-left:4px; vertical-align:middle;"><line x1="5" y1="12" x2="19" y2="12"></line><polyline points="12 5 19 12 12 19"></polyline></svg>
           </button>
         </form>
