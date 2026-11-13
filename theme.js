@@ -137,7 +137,9 @@
    * Physics parameters:
    * - Max tilt angle: 9 degrees
    * - Perspective: 1000px
-   * - Smooth transition on mouse leave: 0.45s cubic-bezier(0.23, 1, 0.32, 1)
+   * - Micro-spring damping: 0.12s cubic-bezier(0.25, 1, 0.5, 1) eliminates mouse twitching
+   * - Smooth transition on mouse leave: 0.4s cubic-bezier(0.16, 1, 0.3, 1)
+   * - Compositor-only transforms: 60/120fps hardware acceleration with zero paint lag
    */
   function attachCard3dTiltEffects() {
     // Respect user motion preferences
@@ -146,7 +148,7 @@
     }
 
     // Touch devices use standard tactile CSS hover instead of pointer tilt
-    if ('ontouchstart' in window || navigator.maxTouchPoints > 0) {
+    if (window.matchMedia && !window.matchMedia('(hover: hover) and (pointer: fine)').matches) {
       return;
     }
 
@@ -165,7 +167,8 @@
       card.addEventListener('mouseenter', () => {
         cachedRect = card.getBoundingClientRect();
         card.style.willChange = 'transform';
-        card.style.transition = 'none';
+        // Spring damping micro-transition eliminates jitter and makes motion feel organic
+        card.style.transition = 'transform 0.12s cubic-bezier(0.25, 1, 0.5, 1)';
       });
 
       card.addEventListener('mousemove', e => {
@@ -186,13 +189,11 @@
           const yVal = (clientY - cachedRect.top) / cachedRect.height - 0.5;
 
           // Calculate tilt angles (reversed Y for natural tilt towards cursor)
-          const rotX = (-yVal * 10).toFixed(2);
-          const rotY = (xVal * 10).toFixed(2);
+          const rotX = (-yVal * 9).toFixed(2);
+          const rotY = (xVal * 9).toFixed(2);
 
-          const borderGlow = 'rgba(255, 201, 0, 0.4)';
-          card.style.transform = `perspective(1000px) rotateX(${rotX}deg) rotateY(${rotY}deg) scale3d(1.015, 1.015, 1.015)`;
-          card.style.boxShadow = `${-xVal * 12}px ${-yVal * 12 + 10}px 24px rgba(0, 0, 0, 0.2), 0 0 0 1.5px ${borderGlow}`;
-          card.style.borderColor = '#FFC900';
+          // Only mutate transform: 100% GPU compositor thread, zero paint/layout reflow
+          card.style.transform = `perspective(1000px) rotateX(${rotX}deg) rotateY(${rotY}deg) scale3d(1.02, 1.02, 1.02)`;
         });
       });
 
@@ -203,10 +204,8 @@
         }
         cachedRect = null;
         card.style.willChange = 'auto';
-        card.style.transition = 'transform 0.4s cubic-bezier(0.23, 1, 0.32, 1), box-shadow 0.4s cubic-bezier(0.23, 1, 0.32, 1), border-color 0.25s ease';
+        card.style.transition = 'transform 0.4s cubic-bezier(0.16, 1, 0.3, 1)';
         card.style.transform = 'perspective(1000px) rotateX(0deg) rotateY(0deg) scale3d(1, 1, 1)';
-        card.style.boxShadow = '';
-        card.style.borderColor = '';
       });
     });
   }

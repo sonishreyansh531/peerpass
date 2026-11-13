@@ -36,6 +36,7 @@
   const STORAGE_CUSTOM_LISTINGS = 'peerpass_custom_listings';
   const STORAGE_FAVORITES = 'peerpass_favorites';
   const STORAGE_DELETED_LISTINGS = 'peerpass_deleted_listings';
+  const STORAGE_CLOUD_CACHE = 'peerpass_cloud_cache_v1';
 
   let listings = [];
   let activeCategory = 'All';
@@ -210,6 +211,7 @@
   async function loadRealListings() {
     let cloudListings = [];
     let localListings = [];
+    let cachedCloudListings = [];
     const deletedIds = getDeletedListingIds();
 
     // 1. Read persistent local listings from localStorage and scrub any deleted items
@@ -218,12 +220,10 @@
       if (rawLocal) {
         const parsed = JSON.parse(rawLocal);
         if (Array.isArray(parsed)) {
-          // Strict filter: Exclude any item present in the deleted tombstone or marked archived
           localListings = parsed
             .map(normalizeListing)
             .filter(x => x && !deletedIds.has(String(x.id)) && x.status !== 'archived');
 
-          // Sync back clean local listings to prevent stale resurgence
           if (localListings.length !== parsed.length) {
             localStorage.setItem(STORAGE_CUSTOM_LISTINGS, JSON.stringify(localListings));
           }
@@ -233,10 +233,32 @@
       console.warn('Local listings read notice:', e);
     }
 
-    // Immediate initial display: Render local + default seeds right away with zero network latency
+    // 2. Read cached Supabase cloud listings for instant 0ms startup
+    try {
+      const rawCloudCache = localStorage.getItem(STORAGE_CLOUD_CACHE);
+      if (rawCloudCache) {
+        const parsedCloud = JSON.parse(rawCloudCache);
+        if (Array.isArray(parsedCloud)) {
+          cachedCloudListings = parsedCloud
+            .map(normalizeListing)
+            .filter(x => x && !deletedIds.has(String(x.id)) && x.status === 'available');
+        }
+      }
+    } catch (e) {
+      console.warn('Cloud cache read notice:', e);
+    }
+
+    // 3. Immediate zero-latency render: Combine local + cached cloud + default seeds right away
     const initialCombined = [];
     const initialSeen = new Set();
     localListings.forEach(item => {
+      const sId = String(item.id);
+      if (!initialSeen.has(sId) && !deletedIds.has(sId) && item.status !== 'archived') {
+        initialSeen.add(sId);
+        initialCombined.push(item);
+      }
+    });
+    cachedCloudListings.forEach(item => {
       const sId = String(item.id);
       if (!initialSeen.has(sId) && !deletedIds.has(sId) && item.status !== 'archived') {
         initialSeen.add(sId);
@@ -256,7 +278,7 @@
     updateCategoryCounts();
     updateRealHeroStats();
 
-    // 2. Fetch from Supabase cloud database with timeout protection
+    // 4. Background revalidation: Fetch latest from Supabase cloud database with timeout protection
     const sb = window.getSupabaseClient ? window.getSupabaseClient() : null;
     if (sb) {
       try {
@@ -267,7 +289,7 @@
           .order('created_at', { ascending: false });
 
         const timeoutPromise = new Promise((_, reject) =>
-          setTimeout(() => reject(new Error('Supabase fetch timeout')), 3500)
+          setTimeout(() => reject(new Error('Supabase fetch timeout')), 4000)
         );
 
         const res = await Promise.race([queryPromise, timeoutPromise]).catch(err => {
@@ -279,7 +301,11 @@
         const error = res ? res.error : null;
 
         if (!error && Array.isArray(data) && data.length > 0) {
-          // Strict cloud filter: Discard any tombstoned/deleted or archived items
+          // Persist fresh cache for next visit
+          try {
+            localStorage.setItem(STORAGE_CLOUD_CACHE, JSON.stringify(data));
+          } catch (e) {}
+
           cloudListings = data
             .map(normalizeListing)
             .filter(x => x && !deletedIds.has(String(x.id)) && x.status === 'available');
@@ -307,10 +333,17 @@
               combined.push(item);
             }
           });
-          listings = combined;
-          renderListings();
-          updateCategoryCounts();
-          updateRealHeroStats();
+
+          // Check if data actually changed to avoid redundant layout repaints
+          const prevSignature = listings.map(x => `${x.id}-${x.status}-${x.price}`).join('|');
+          const nextSignature = combined.map(x => `${x.id}-${x.status}-${x.price}`).join('|');
+
+          if (prevSignature !== nextSignature) {
+            listings = combined;
+            renderListings();
+            updateCategoryCounts();
+            updateRealHeroStats();
+          }
         }
       } catch (err) {
         console.warn('Supabase query notice:', err);
@@ -517,7 +550,7 @@
       } else if (item.listing_type === 'both') {
         typeBadgeHtml = `<span class="listing-type-badge both-badge" style="position: absolute; top: 10px; left: 10px; background: #fbbf24; color: #08090B; font-size: 10px; font-weight: 800; padding: 3px 8px; border-radius: 6px; box-shadow: 0 2px 6px rgba(0,0,0,0.3); z-index: 2;">RENT &amp; BUY</span>`;
       } else {
-        typeBadgeHtml = `<span class="listing-type-badge rent-badge" style="position: absolute; top: 10px; left: 10px; background: rgba(15,23,42,0.75); backdrop-filter: blur(4px); color: #fff; font-size: 10px; font-weight: 800; padding: 3px 8px; border-radius: 6px; z-index: 2;">FOR RENT</span>`;
+        typeBadgeHtml = `<span class="listing-type-badge rent-badge" style="position: absolute; top: 10px; left: 10px; background: rgba(15,23,42,0.9); color: #fff; font-size: 10px; font-weight: 800; padding: 3px 8px; border-radius: 6px; z-index: 2;">FOR RENT</span>`;
       }
 
       return `
@@ -530,18 +563,18 @@
             ` : getItemPlaceholderSvg(item.category)}
 
             ${item.images && item.images.length > 1 ? `
-              <div style="position: absolute; bottom: 10px; right: 10px; background: rgba(8, 9, 11, 0.78); backdrop-filter: blur(6px); color: #F5F3EF; font-size: 10.5px; font-weight: 700; padding: 2.5px 7.5px; border-radius: 6px; display: flex; align-items: center; gap: 4px; border: 1px solid rgba(245, 243, 239, 0.2); box-shadow: 0 2px 6px rgba(0,0,0,0.35); z-index: 2;">
+              <div style="position: absolute; bottom: 10px; right: 10px; background: rgba(8, 9, 11, 0.88); color: #F5F3EF; font-size: 10.5px; font-weight: 700; padding: 2.5px 7.5px; border-radius: 6px; display: flex; align-items: center; gap: 4px; border: 1px solid rgba(245, 243, 239, 0.2); box-shadow: 0 2px 6px rgba(0,0,0,0.35); z-index: 2;">
                 <svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M14.5 4h-5L7 7H4a2 2 0 0 0-2 2v9a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2V9a2 2 0 0 0-2-2h-3l-2.5-3z"/><circle cx="12" cy="13" r="3"/></svg>
                 ${item.images.length}
               </div>
             ` : ''}
 
             <!-- Favourite Toggle (top-right corner of each item card) -->
-            <button class="fav-heart-btn ${isFav ? 'is-fav' : ''}" data-fav-id="${item.id}" type="button" aria-label="Save to favorites" style="position: absolute; top: 10px; right: 10px; background: rgba(0,0,0,0.55); backdrop-filter: blur(4px); border: none; border-radius: 50%; width: 34px; height: 34px; display: flex; align-items: center; justify-content: center; cursor: pointer; color: ${isFav ? '#ef4444' : '#fff'}; transition: transform 0.15s; z-index: 3;">
+            <button class="fav-heart-btn ${isFav ? 'is-fav' : ''}" data-fav-id="${item.id}" type="button" aria-label="Save to favorites" style="position: absolute; top: 10px; right: 10px; background: rgba(0,0,0,0.65); border: none; border-radius: 50%; width: 34px; height: 34px; display: flex; align-items: center; justify-content: center; cursor: pointer; color: ${isFav ? '#ef4444' : '#fff'}; transition: transform 0.15s; z-index: 3;">
               <svg width="18" height="18" viewBox="0 0 24 24" fill="${isFav ? '#ef4444' : 'none'}" stroke="currentColor" stroke-width="2"><path d="M20.84 4.61a5.5 5.5 0 0 0-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 0 0-7.78 7.78l1.06 1.06L12 21.23l7.78-7.78 1.06-1.06a5.5 5.5 0 0 0 0-7.78z"/></svg>
             </button>
 
-            <span class="category-pill-tag" style="position: absolute; bottom: 10px; left: 10px; background: rgba(0,0,0,0.7); backdrop-filter: blur(4px); padding: 3px 8px; border-radius: 6px; font-size: 10.5px; font-weight: 700; color: #F5F3EF; z-index: 2;">
+            <span class="category-pill-tag" style="position: absolute; bottom: 10px; left: 10px; background: rgba(0,0,0,0.78); padding: 3px 8px; border-radius: 6px; font-size: 10.5px; font-weight: 700; color: #F5F3EF; z-index: 2;">
               ${item.category}
             </span>
           </div>

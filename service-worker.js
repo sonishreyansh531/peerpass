@@ -2,7 +2,7 @@
 // PEERPASS SERVICE WORKER - Offline Support & Caching
 // ============================================================
 
-const CACHE_NAME = 'peerpass-v1';
+const CACHE_NAME = 'peerpass-v2';
 const STATIC_ASSETS = [
   '/',
   '/index.html',
@@ -88,7 +88,7 @@ self.addEventListener('fetch', (event) => {
 
   // Same-origin: Stale-while-revalidate for static assets
   event.respondWith(
-    caches.match(event.request).then((cached) => {
+    caches.match(event.request, { ignoreSearch: true }).then((cached) => {
       const fetchPromise = fetch(event.request).then((response) => {
         if (response.ok) {
           const clone = response.clone();

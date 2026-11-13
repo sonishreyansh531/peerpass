@@ -1344,17 +1344,17 @@ html.mobile-dark .dialog-form textarea {
     overflow: hidden;
     background: #fff;
     transition: transform 0.28s cubic-bezier(0.16, 1, 0.3, 1), box-shadow 0.28s cubic-bezier(0.16, 1, 0.3, 1), border-color 0.25s ease;
-    animation: itemCascadeIn 0.55s cubic-bezier(0.16, 1, 0.3, 1) both;
+    animation: itemCascadeIn 0.28s cubic-bezier(0.16, 1, 0.3, 1) both;
 }
 
 @keyframes itemCascadeIn {
     0% {
         opacity: 0;
-        transform: translateY(18px) scale(0.97);
+        transform: translateY(12px);
     }
     100% {
         opacity: 1;
-        transform: translateY(0) scale(1);
+        transform: translateY(0);
     }
 }
 
@@ -4647,14 +4647,14 @@ html.mobile-dark .dialog-close:hover {
 
 .app-dialog::backdrop {
   background: radial-gradient(circle at 50% 30%, rgba(15, 23, 42, 0.28), rgba(15, 23, 42, 0.88));
-  backdrop-filter: blur(14px);
-  -webkit-backdrop-filter: blur(14px);
-  animation: backdropFade 0.35s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+  backdrop-filter: blur(10px);
+  -webkit-backdrop-filter: blur(10px);
+  animation: backdropFade 0.25s cubic-bezier(0.16, 1, 0.3, 1) forwards;
 }
 
 @keyframes backdropFade {
-  from { opacity: 0; backdrop-filter: blur(0px); }
-  to { opacity: 1; backdrop-filter: blur(14px); }
+  from { opacity: 0; }
+  to { opacity: 1; }
 }
 
 /* Dialog Container Card */
@@ -7327,14 +7327,13 @@ html:not(.dark-mode):not(.mobile-dark) .campus-select strong {
 .pillar-card {
   transform-style: preserve-3d;
   perspective: 1000px;
-  transition: transform 0.3s cubic-bezier(0.16, 1, 0.3, 1), box-shadow 0.3s ease, border-color 0.25s ease;
+  transition: transform 0.28s cubic-bezier(0.16, 1, 0.3, 1), box-shadow 0.28s cubic-bezier(0.16, 1, 0.3, 1), border-color 0.2s ease;
   position: relative;
-  will-change: transform;
 }
 
 .card-3d-tilt:hover,
 .item-card:hover {
-  box-shadow: 0 18px 36px rgba(0, 0, 0, 0.28) !important;
+  box-shadow: 0 16px 36px rgba(0, 0, 0, 0.28), 0 0 0 1.5px rgba(255, 201, 0, 0.35) !important;
 }
 
 /* Wanted Board Plate Styling */
@@ -7431,18 +7430,14 @@ input[type="email"],
 @keyframes backdropGlassFade {
   0% {
     opacity: 0;
-    backdrop-filter: blur(0px);
-    -webkit-backdrop-filter: blur(0px);
   }
   100% {
     opacity: 1;
-    backdrop-filter: blur(14px);
-    -webkit-backdrop-filter: blur(14px);
   }
 }
 
 .app-dialog[open] {
-  animation: dialogSpringIn 0.32s cubic-bezier(0.16, 1, 0.3, 1) forwards !important;
+  animation: dialogSpringIn 0.28s cubic-bezier(0.16, 1, 0.3, 1) forwards !important;
   border-radius: 24px !important;
   border: 1px solid rgba(15, 23, 42, 0.22) !important;
   box-shadow: 0 30px 100px -20px rgba(0, 0, 0, 0.7), 0 0 0 1px rgba(255, 255, 255, 0.08) inset !important;
@@ -7451,9 +7446,9 @@ input[type="email"],
 
 .app-dialog::backdrop {
   background: rgba(8, 10, 16, 0.78) !important;
-  backdrop-filter: blur(14px) !important;
-  -webkit-backdrop-filter: blur(14px) !important;
-  animation: backdropGlassFade 0.28s ease-out forwards !important;
+  backdrop-filter: blur(10px) !important;
+  -webkit-backdrop-filter: blur(10px) !important;
+  animation: backdropGlassFade 0.22s ease-out forwards !important;
 }
 
 /* 2. Global Frosted Glass Close Buttons */
