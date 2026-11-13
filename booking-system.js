@@ -164,6 +164,67 @@
     setTimeout(dismiss, 7000);
   }
 
+  // Instant Popup Notification for item owner (Buy Request)
+  function showOwnerLiveBuyPopup(payload, notifObj) {
+    const existing = document.getElementById('ppLiveBorrowPopup');
+    if (existing) existing.remove();
+
+    const popup = document.createElement('div');
+    popup.id = 'ppLiveBorrowPopup';
+    popup.className = 'pp-live-booking-popup';
+    popup.setAttribute('role', 'alert');
+    popup.innerHTML = `
+      <div class="pp-live-popup-inner">
+        <div class="pp-live-popup-icon" style="background: rgba(251, 191, 36, 0.2); border-color: rgba(251, 191, 36, 0.4);">
+          <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#fbbf24" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+            <circle cx="9" cy="21" r="1"/><circle cx="20" cy="21" r="1"/><path d="M1 1h4l2.68 13.39a2 2 0 0 0 2 1.61h9.72a2 2 0 0 0 2-1.61L23 6H6"/>
+          </svg>
+        </div>
+        <div class="pp-live-popup-body">
+          <div class="pp-live-popup-title" style="color: #fbbf24;">New Buy Request!</div>
+          <div class="pp-live-popup-desc">
+            <strong>${esc(payload.requester_name || 'A student')}</strong> wants to buy <strong>"${esc(payload.item_title)}"</strong> for ₹${payload.offered_price}.
+            ${payload.proposed_location ? `<div style="font-size: 11px; color: #94a3b8; margin-top: 3px;">📍 Meetup: ${esc(payload.proposed_location)}</div>` : ''}
+          </div>
+          <div class="pp-live-popup-actions">
+            <button type="button" class="pp-live-popup-btn-view" id="ppLiveBuyPopupChatBtn" style="background: #fbbf24; color: #08090B;">Chat &amp; Meet</button>
+            <button type="button" class="pp-live-popup-btn-dismiss" id="ppLivePopupDismissBtn">Dismiss</button>
+          </div>
+        </div>
+        <button type="button" class="pp-live-popup-close-x" id="ppLivePopupCloseX" aria-label="Close">&times;</button>
+      </div>
+    `;
+
+    document.body.appendChild(popup);
+
+    requestAnimationFrame(() => {
+      popup.classList.add('is-visible');
+    });
+
+    const dismiss = () => {
+      popup.classList.remove('is-visible');
+      setTimeout(() => { if (popup.parentNode) popup.remove(); }, 280);
+    };
+
+    document.getElementById('ppLivePopupCloseX')?.addEventListener('click', dismiss);
+    document.getElementById('ppLivePopupDismissBtn')?.addEventListener('click', dismiss);
+    document.getElementById('ppLiveBuyPopupChatBtn')?.addEventListener('click', () => {
+      dismiss();
+      if (window.PeerPassChat && typeof window.PeerPassChat.openConversationForItem === 'function') {
+        window.PeerPassChat.openConversationForItem({
+          id: payload.item_id,
+          title: payload.item_title,
+          price: payload.offered_price,
+          user_id: payload.owner_id
+        }, 'message');
+      } else {
+        openIncomingRequestsModal();
+      }
+    });
+
+    setTimeout(dismiss, 9000);
+  }
+
   // Multi-tier instant broadcast: Supabase Realtime WebSocket + BroadcastChannel + LocalStorage
   function broadcastBookingEvent(event, payload) {
     if (!payload) return;
@@ -269,6 +330,61 @@
     }
   }
 
+  function handleIncomingBuyBroadcast(payload) {
+    if (!payload || !payload.owner_id) return;
+
+    const currentUser = window.peerPassGetCurrentUser
+      ? window.peerPassGetCurrentUser()
+      : null;
+
+    // Only the owner of the item should receive this request
+    if (!currentUser || String(currentUser.id) !== String(payload.owner_id)) {
+      return;
+    }
+
+    if (seenLiveBookingIds.has(payload.id)) return;
+    seenLiveBookingIds.add(payload.id);
+
+    // 1. Store in local booking requests
+    try {
+      const localBookings = JSON.parse(
+        localStorage.getItem('peerpass_booking_requests') || '[]'
+      );
+      if (!localBookings.some(b => String(b.id) === String(payload.id))) {
+        localBookings.unshift(payload);
+        localStorage.setItem('peerpass_booking_requests', JSON.stringify(localBookings));
+      }
+    } catch (e) {}
+
+    // 2. Create notification record
+    const notifObj = {
+      id: 'notif_' + Date.now() + '_' + Math.random().toString(36).substr(2, 4),
+      user_id: payload.owner_id,
+      booking_id: payload.id,
+      type: 'buy_requested',
+      title: 'New Buy Request!',
+      body: `${payload.requester_name || 'A student'} wants to buy "${payload.item_title}" for ₹${payload.offered_price}. Meetup: ${payload.proposed_location || 'Campus'}.`,
+      is_read: false,
+      created_at: payload.created_at || new Date().toISOString()
+    };
+
+    saveLocalNotification(notifObj);
+    cachedNotifications.unshift(notifObj);
+    unreadCount++;
+    refreshNotificationBadge();
+
+    // 3. Audio chime
+    playNotificationChime();
+
+    // 4. Trigger Instant Popup Notification on owner's screen
+    showOwnerLiveBuyPopup(payload, notifObj);
+
+    // 5. If Incoming Requests modal is currently open, refresh it in-place
+    if (getDialog()?.open && document.getElementById('incomingRequestsList')) {
+      openIncomingRequestsModal();
+    }
+  }
+
   function handleIncomingStatusBroadcast(payload) {
     if (!payload || !payload.requester_id) return;
     const currentUser = window.peerPassGetCurrentUser
@@ -301,6 +417,10 @@
         if (msg && msg.payload) handleIncomingBookingBroadcast(msg.payload);
       });
 
+      liveBroadcastChannel.on('broadcast', { event: 'new_buy_request' }, (msg) => {
+        if (msg && msg.payload) handleIncomingBuyBroadcast(msg.payload);
+      });
+
       liveBroadcastChannel.on('broadcast', { event: 'booking_status_updated' }, (msg) => {
         if (msg && msg.payload) handleIncomingStatusBroadcast(msg.payload);
       });
@@ -322,6 +442,8 @@
         const data = JSON.parse(e.newValue);
         if (data.event === 'new_booking_request' && data.payload) {
           handleIncomingBookingBroadcast(data.payload);
+        } else if (data.event === 'new_buy_request' && data.payload) {
+          handleIncomingBuyBroadcast(data.payload);
         } else if (data.event === 'booking_status_updated' && data.payload) {
           handleIncomingStatusBroadcast(data.payload);
         }
@@ -336,6 +458,8 @@
       bc.onmessage = (event) => {
         if (event.data?.event === 'new_booking_request') {
           handleIncomingBookingBroadcast(event.data.payload);
+        } else if (event.data?.event === 'new_buy_request') {
+          handleIncomingBuyBroadcast(event.data.payload);
         } else if (event.data?.event === 'booking_status_updated') {
           handleIncomingStatusBroadcast(event.data.payload);
         }
@@ -347,6 +471,8 @@
   window.addEventListener('peerpass:live_booking', (e) => {
     if (e.detail?.event === 'new_booking_request') {
       handleIncomingBookingBroadcast(e.detail.payload);
+    } else if (e.detail?.event === 'new_buy_request') {
+      handleIncomingBuyBroadcast(e.detail.payload);
     } else if (e.detail?.event === 'booking_status_updated') {
       handleIncomingStatusBroadcast(e.detail.payload);
     }
@@ -623,6 +749,255 @@
   }
 
   // -------------------------------------------------------------------
+  // 1B. BUY ITEM REQUEST MODAL & ENGINE
+  // -------------------------------------------------------------------
+  function openBuyModal(item) {
+    const dialog = getDialog();
+    const content = getContent();
+    if (!dialog || !content || !item) return;
+
+    const user = window.peerPassGetCurrentUser
+      ? window.peerPassGetCurrentUser()
+      : null;
+    if (!user) {
+      if (window.peerPassRequireAuth) {
+        window.peerPassRequireAuth(() => openBuyModal(item));
+      }
+      return;
+    }
+
+    // Prevent owner from buying own item
+    if (
+      (item.user_id && String(item.user_id) === String(user.id)) ||
+      (window.PeerPassMarketplace && typeof window.PeerPassMarketplace.isItemOwner === 'function' && window.PeerPassMarketplace.isItemOwner(item))
+    ) {
+      toast('You listed this item. You cannot purchase your own listing.', 'error');
+      return;
+    }
+
+    if (item.listing_type === 'rent') {
+      toast('This item is available for rent only.', 'info');
+      return;
+    }
+
+    const price = item.selling_price != null ? item.selling_price : (item.price != null ? item.price : 0);
+    const sellerName = esc(item.owner_name || 'Verified Student');
+
+    content.innerHTML = `
+      <div class="pp-booking-modal" style="padding: 22px 20px; max-height: 88vh; overflow-y: auto; position: relative;">
+        <button type="button" class="dialog-card-close-x" aria-label="Close">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+        </button>
+
+        <div style="margin-bottom: 16px;">
+          <div style="display: inline-flex; align-items: center; gap: 6px; padding: 3px 8px; border-radius: 6px; background: rgba(251, 191, 36, 0.15); border: 1px solid rgba(251, 191, 36, 0.35); color: #fbbf24; font-size: 11px; font-weight: 800; margin-bottom: 8px;">
+            <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><circle cx="9" cy="21" r="1"/><circle cx="20" cy="21" r="1"/><path d="M1 1h4l2.68 13.39a2 2 0 0 0 2 1.61h9.72a2 2 0 0 0 2-1.61L23 6H6"/></svg>
+            PURCHASE REQUEST
+          </div>
+          <h2 style="font-size: 20px; font-weight: 800; color: var(--ink); margin: 0 0 4px;">Buy Item</h2>
+          <p style="font-size: 12.5px; color: var(--muted); margin: 0;">Send purchase request for <strong style="color: var(--ink);">${esc(item.title)}</strong> to ${sellerName}</p>
+        </div>
+
+        <!-- Item Summary Plate -->
+        <div style="display: flex; align-items: center; gap: 12px; padding: 12px; background: rgba(255, 255, 255, 0.04); border: 1px solid var(--line, rgba(255, 255, 255, 0.1)); border-radius: 12px; margin-bottom: 16px;">
+          ${item.image_url ? `
+            <img src="${item.image_url}" alt="${esc(item.title)}" style="width: 52px; height: 52px; border-radius: 8px; object-fit: cover; flex-shrink: 0;">
+          ` : `
+            <div style="width: 52px; height: 52px; border-radius: 8px; background: #0f172a; display: flex; align-items: center; justify-content: center; color: #fbbf24; font-size: 20px; flex-shrink: 0;">📦</div>
+          `}
+          <div style="flex: 1; min-width: 0;">
+            <div style="font-size: 13.5px; font-weight: 700; color: var(--ink); white-space: nowrap; overflow: hidden; text-overflow: ellipsis;">${esc(item.title)}</div>
+            <div style="font-size: 11px; color: var(--muted); margin-top: 2px;">Seller: ${sellerName} • ${esc(item.condition || 'Good')} condition</div>
+            <div style="font-size: 16px; font-weight: 800; color: #fbbf24; margin-top: 2px;">₹${price}</div>
+          </div>
+        </div>
+
+        <div id="buyAlertBox" style="display: none;"></div>
+
+        <form id="buyRequestForm" autocomplete="off">
+          <!-- Price Confirmation / Counter-Offer -->
+          <div style="margin-bottom: 14px;">
+            <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 5px;">
+              <label for="buyPrice" class="pp-form-label" style="margin-bottom: 0;">Purchase Price (₹) *</label>
+              <span style="font-size: 11px; color: var(--muted);">Listed Price: ₹${price}</span>
+            </div>
+            <input type="number" id="buyPrice" class="pp-form-input" min="1" step="1" value="${price}" required placeholder="Price to buy at">
+          </div>
+
+          <!-- Handover Location -->
+          <div style="margin-bottom: 14px;">
+            <label for="buyLocation" class="pp-form-label">Meetup Handover Spot *</label>
+            <input type="text" id="buyLocation" class="pp-form-input" required placeholder="e.g. Nescafe / SAC, Hostel 10 Gate, Library Entrance" value="Nescafe / SAC">
+            <div style="display: flex; flex-wrap: wrap; gap: 6px; margin-top: 8px;">
+              <button type="button" class="buy-spot-chip" data-spot="Nescafe / SAC" style="font-size: 11px; padding: 4px 9px; border-radius: 6px; background: rgba(255,255,255,0.06); border: 1px solid var(--line); color: var(--muted); cursor: pointer;">Nescafe / SAC</button>
+              <button type="button" class="buy-spot-chip" data-spot="Hostel 10 Gate" style="font-size: 11px; padding: 4px 9px; border-radius: 6px; background: rgba(255,255,255,0.06); border: 1px solid var(--line); color: var(--muted); cursor: pointer;">Hostel 10 Gate</button>
+              <button type="button" class="buy-spot-chip" data-spot="Central Library Gate" style="font-size: 11px; padding: 4px 9px; border-radius: 6px; background: rgba(255,255,255,0.06); border: 1px solid var(--line); color: var(--muted); cursor: pointer;">Library Gate</button>
+              <button type="button" class="buy-spot-chip" data-spot="Main Gate Porch" style="font-size: 11px; padding: 4px 9px; border-radius: 6px; background: rgba(255,255,255,0.06); border: 1px solid var(--line); color: var(--muted); cursor: pointer;">Main Gate</button>
+            </div>
+          </div>
+
+          <!-- Payment Mode -->
+          <div style="margin-bottom: 14px;">
+            <label class="pp-form-label">Preferred Payment Method *</label>
+            <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 8px;">
+              <label style="display: flex; align-items: center; gap: 8px; padding: 10px 12px; border: 1.5px solid var(--line); border-radius: 10px; cursor: pointer; font-size: 12.5px; font-weight: 700; color: var(--ink);">
+                <input type="radio" name="buyPaymentMethod" value="upi" checked style="accent-color: #fbbf24;">
+                <span>Instant UPI</span>
+              </label>
+              <label style="display: flex; align-items: center; gap: 8px; padding: 10px 12px; border: 1.5px solid var(--line); border-radius: 10px; cursor: pointer; font-size: 12.5px; font-weight: 700; color: var(--ink);">
+                <input type="radio" name="buyPaymentMethod" value="cash" style="accent-color: #fbbf24;">
+                <span>Cash on Handover</span>
+              </label>
+            </div>
+          </div>
+
+          <!-- Note to Seller -->
+          <div style="margin-bottom: 18px;">
+            <label for="buyMessage" class="pp-form-label">Note to Seller (Optional)</label>
+            <textarea id="buyMessage" class="pp-form-input" rows="2" placeholder="e.g. Free to meet today around 5 PM" style="resize: vertical; min-height: 50px;"></textarea>
+          </div>
+
+          <button type="submit" id="btnSubmitBuy" class="pp-btn-primary" style="width: 100%;">
+            <span>Send Buy Request</span>
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14"/><path d="m12 5 7 7-7 7"/></svg>
+          </button>
+        </form>
+      </div>
+    `;
+
+    dialog.classList.remove('is-auth-mode');
+    if (!dialog.open) dialog.showModal();
+
+    // Quick spot chips handler
+    content.querySelectorAll('.buy-spot-chip').forEach(btn => {
+      btn.addEventListener('click', () => {
+        const input = document.getElementById('buyLocation');
+        if (input) input.value = btn.dataset.spot || '';
+      });
+    });
+
+    const form = document.getElementById('buyRequestForm');
+    const priceInput = document.getElementById('buyPrice');
+    const locationInput = document.getElementById('buyLocation');
+    const messageInput = document.getElementById('buyMessage');
+    const alertBox = document.getElementById('buyAlertBox');
+
+    function showAlert(msg) {
+      if (!alertBox) return;
+      alertBox.style.display = 'block';
+      alertBox.style.padding = '10px 12px';
+      alertBox.style.background = 'rgba(239, 68, 68, 0.12)';
+      alertBox.style.border = '1px solid rgba(239, 68, 68, 0.3)';
+      alertBox.style.borderRadius = '10px';
+      alertBox.style.color = '#f87171';
+      alertBox.style.fontSize = '12.5px';
+      alertBox.style.marginBottom = '14px';
+      alertBox.innerHTML = msg;
+    }
+
+    form?.addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const offeredPrice = Number(priceInput?.value) || price;
+      const proposedLocation = (locationInput?.value || '').trim();
+      const message = (messageInput?.value || '').trim();
+      const paymentMethod = form.querySelector('input[name="buyPaymentMethod"]:checked')?.value || 'upi';
+
+      if (!proposedLocation) {
+        showAlert('Please enter or select a meetup handover spot.');
+        return;
+      }
+
+      const reqId = 'buy_req_' + Date.now() + '_' + Math.random().toString(36).substr(2, 6);
+      const requesterProfile = (window.PeerPassAuth && typeof window.PeerPassAuth.getCurrentProfile === 'function')
+        ? window.PeerPassAuth.getCurrentProfile()
+        : null;
+      const requesterName = requesterProfile?.full_name || user.email?.split('@')[0] || 'MANIT Student';
+      const ownerId = item.user_id || user.id;
+
+      const buyPayload = {
+        id: reqId,
+        item_id: item.id,
+        item_title: item.title,
+        item_category: item.category || 'General',
+        requester_id: user.id,
+        requester_name: requesterName,
+        owner_id: ownerId,
+        start_date: todayStr(),
+        end_date: todayStr(),
+        offered_price: offeredPrice,
+        proposed_location: proposedLocation,
+        payment_method: paymentMethod,
+        message: message || '',
+        status: 'pending',
+        request_type: 'buy',
+        is_buy: true,
+        created_at: new Date().toISOString()
+      };
+
+      // 1. Save locally
+      try {
+        const localReqs = JSON.parse(localStorage.getItem('peerpass_booking_requests') || '[]');
+        localReqs.unshift(buyPayload);
+        localStorage.setItem('peerpass_booking_requests', JSON.stringify(localReqs));
+
+        if (ownerId) {
+          saveLocalNotification({
+            user_id: ownerId,
+            booking_id: reqId,
+            type: 'buy_requested',
+            title: 'New Buy Request!',
+            body: `${requesterName} wants to buy "${item.title}" for ₹${offeredPrice} at ${proposedLocation}.`
+          });
+        }
+      } catch (err) {}
+
+      // 2. Instant multi-tier broadcast to seller (<10ms)
+      broadcastBookingEvent('new_buy_request', buyPayload);
+
+      // 3. Asynchronously persist to Supabase in background
+      const sb = getSupabaseClient();
+      if (sb && item.user_id && !String(item.id).startsWith('manit_seed_')) {
+        const formattedMsg = `[BUY_REQUEST] Spot: ${proposedLocation} | Payment: ${paymentMethod === 'upi' ? 'UPI' : 'Cash'}${message ? ' | ' + message : ''}`;
+        sb.from('booking_requests').insert({
+          item_id: item.id,
+          requester_id: user.id,
+          owner_id: item.user_id,
+          start_date: todayStr(),
+          end_date: todayStr(),
+          offered_price: offeredPrice,
+          proposed_location: proposedLocation,
+          message: formattedMsg,
+          status: 'pending'
+        }).then(res => {
+          if (res.data?.id) {
+            sb.from('notifications').insert({
+              user_id: item.user_id,
+              booking_id: res.data.id,
+              type: 'buy_requested',
+              title: 'New Buy Request!',
+              body: `${requesterName} wants to buy "${item.title}" for ₹${offeredPrice} at ${proposedLocation}.`
+            }).catch(() => {});
+          }
+        }).catch(() => {});
+      }
+
+      // Close modal
+      dialog.close();
+      toast('Buy request sent! Coordinate handover in chat.', 'success');
+
+      // 4. Directly open 1-on-1 chat with seller with the structured Purchase Card!
+      if (window.PeerPassChat && typeof window.PeerPassChat.openConversationForItem === 'function') {
+        window.PeerPassChat.openConversationForItem(item, 'buy_request', {
+          price: offeredPrice,
+          location: proposedLocation,
+          paymentMethod: paymentMethod,
+          note: message
+        });
+      }
+    });
+  }
+
+  // -------------------------------------------------------------------
   // 2. OWNER INCOMING REQUESTS MODAL
   // -------------------------------------------------------------------
   async function openIncomingRequestsModal() {
@@ -709,6 +1084,7 @@
         const itemTitle = req.listings?.title || req.item_title || 'Item';
         const status = (req.status || 'pending').toLowerCase();
         const isPending = status === 'pending';
+        const isBuy = req.request_type === 'buy' || req.is_buy || (req.message && req.message.includes('[BUY_REQUEST]'));
 
         return `
         <div class="pp-request-card" data-request-id="${esc(String(req.id))}">
@@ -716,7 +1092,7 @@
             <div>
               <div style="font-size: 14px; font-weight: 700; color: var(--ink);">${esc(itemTitle)}</div>
               <div style="font-size: 11.5px; color: var(--muted); margin-top: 2px;">
-                ${formatDate(req.start_date)} to ${formatDate(req.end_date)}
+                ${isBuy ? '<span style="display: inline-flex; align-items: center; gap: 4px; color: #fbbf24; font-weight: 700;">🛍️ Direct Purchase</span>' : `${formatDate(req.start_date)} to ${formatDate(req.end_date)}`}
               </div>
             </div>
             ${statusBadge(status)}
@@ -725,30 +1101,50 @@
           <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-bottom: 10px;">
             <div class="pp-detail-cell">
               <span class="pp-detail-label">Offered Price</span>
-              <span class="pp-detail-value">\u20B9${esc(String(req.offered_price || 0))}/day</span>
+              <span class="pp-detail-value">\u20B9${esc(String(req.offered_price || 0))}${isBuy ? '' : '/day'}</span>
             </div>
             <div class="pp-detail-cell">
-              <span class="pp-detail-label">Proposed Location</span>
+              <span class="pp-detail-label">Meetup Spot</span>
               <span class="pp-detail-value">${esc(req.proposed_location || 'Not specified')}</span>
             </div>
           </div>
 
-          ${req.message ? `<div style="font-size: 12px; color: var(--muted); padding: 8px 10px; background: rgba(255,255,255,0.04); border-radius: 8px; margin-bottom: 10px; border: 1px solid rgba(255,255,255,0.06);"><strong style="color: var(--ink);">Note:</strong> ${esc(req.message)}</div>` : ''}
+          ${req.message ? `<div style="font-size: 12px; color: var(--muted); padding: 8px 10px; background: rgba(255,255,255,0.04); border-radius: 8px; margin-bottom: 10px; border: 1px solid rgba(255,255,255,0.06);"><strong style="color: var(--ink);">Note:</strong> ${esc(req.message.replace(/\[BUY_REQUEST\]/g, ''))}</div>` : ''}
 
-          ${
-            isPending
-              ? `
-            <div style="display: flex; gap: 8px;">
-              <button type="button" class="pp-btn-confirm-req pp-btn-primary" data-req-id="${esc(String(req.id))}" style="flex: 1; font-size: 12.5px; padding: 9px;">Confirm</button>
-              <button type="button" class="pp-btn-cancel-req pp-btn-secondary-danger" data-req-id="${esc(String(req.id))}" style="flex: 1; font-size: 12.5px; padding: 9px;">Decline</button>
-            </div>
-          `
-              : ''
-          }
+          <div style="display: flex; gap: 8px; flex-wrap: wrap;">
+            ${
+              isPending
+                ? `
+              <button type="button" class="pp-btn-confirm-req pp-btn-primary" data-req-id="${esc(String(req.id))}" style="flex: 1; min-width: 100px; font-size: 12.5px; padding: 9px;">${isBuy ? 'Confirm Sale' : 'Confirm'}</button>
+              <button type="button" class="pp-btn-cancel-req pp-btn-secondary-danger" data-req-id="${esc(String(req.id))}" style="flex: 1; min-width: 90px; font-size: 12.5px; padding: 9px;">Decline</button>
+            `
+                : ''
+            }
+            <button type="button" class="pp-btn-chat-req" data-item-id="${esc(String(req.item_id))}" data-item-title="${esc(itemTitle)}" data-price="${esc(String(req.offered_price || 0))}" style="flex: 1; min-width: 110px; font-size: 12px; font-weight: 700; padding: 9px; background: rgba(251, 191, 36, 0.12); border: 1px solid rgba(251, 191, 36, 0.35); color: #fbbf24; border-radius: 8px; cursor: pointer; display: flex; align-items: center; justify-content: center; gap: 5px;">
+              <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg>
+              <span>Chat Buyer</span>
+            </button>
+          </div>
         </div>
       `;
       })
       .join('');
+
+    // Bind chat buyer buttons
+    container.querySelectorAll('.pp-btn-chat-req').forEach(btn => {
+      btn.addEventListener('click', () => {
+        const dialog = getDialog();
+        if (dialog) dialog.close();
+        if (window.PeerPassChat && typeof window.PeerPassChat.openConversationForItem === 'function') {
+          window.PeerPassChat.openConversationForItem({
+            id: btn.dataset.itemId,
+            title: btn.dataset.itemTitle,
+            price: Number(btn.dataset.price) || 0,
+            user_id: user.id
+          }, 'message');
+        }
+      });
+    });
 
     // Bind confirm buttons
     container.querySelectorAll('.pp-btn-confirm-req').forEach((btn) => {
@@ -1864,12 +2260,14 @@
   // -------------------------------------------------------------------
   window.PeerPassBookingSystem = {
     openBookingModal,
+    openBuyModal,
     openIncomingRequestsModal,
     openMyBookingsModal,
     openNotificationsPanel,
     getUnreadCount: () => unreadCount,
     refreshNotifications
   };
+  window.PeerPassBooking = window.PeerPassBookingSystem;
 
   if (document.readyState === 'loading') {
     document.addEventListener('DOMContentLoaded', init);

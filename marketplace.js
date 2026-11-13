@@ -787,7 +787,9 @@
       return;
     }
 
-    if (window.PeerPassChat && typeof window.PeerPassChat.openConversationForItem === 'function') {
+    if (window.PeerPassBookingSystem && typeof window.PeerPassBookingSystem.openBuyModal === 'function') {
+      window.PeerPassBookingSystem.openBuyModal(item);
+    } else if (window.PeerPassChat && typeof window.PeerPassChat.openConversationForItem === 'function') {
       window.PeerPassChat.openConversationForItem(item, 'buy');
     }
   }
