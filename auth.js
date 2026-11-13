@@ -230,24 +230,9 @@
         <!-- Top-Right Close Button -->
         <button type="button" class="dialog-close" data-auth-close aria-label="Close modal"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg></button>
 
-        <div style="text-align: center; margin-bottom: 18px;">
-          <div class="auth-campus-badge" style="display: inline-flex; align-items: center; gap: 6px; padding: 4px 12px; background: rgba(245, 243, 239, 0.08); border: 1px solid rgba(245, 243, 239, 0.2); border-radius: 999px; font-size: 11px; font-weight: 700; color: #F5F3EF; margin-bottom: 10px;">
-            <span>MANIT BHOPAL CAMPUS</span>
-            <span style="opacity: 0.6;">·</span>
-            <span>SECURE ACCESS</span>
-          </div>
+        <div style="text-align: center; margin-bottom: 20px; padding-top: 6px;">
           <h2 style="font-size: 22px; font-weight: 800; margin: 0 0 6px; color: var(--ink);">Join Your Campus Hub</h2>
           <p style="font-size: 13px; color: var(--muted); margin: 0;">Borrow semester essentials, share gear, and connect with verified MANIT peers.</p>
-        </div>
-
-        <!-- Mode Switcher: Sign In vs Create Account -->
-        <div class="auth-mode-toggle" style="display: flex; gap: 6px; background: rgba(0, 0, 0, 0.25); padding: 4px; border-radius: 12px; margin-bottom: 18px;">
-          <button type="button" id="tabSignIn" class="auth-mode-tab" style="flex: 1; padding: 10px; border: none; border-radius: 8px; font-weight: 700; font-size: 13px; background: transparent; color: var(--muted); cursor: pointer; transition: all 0.2s;">
-            Sign In
-          </button>
-          <button type="button" id="tabSignUp" class="auth-mode-tab active" style="flex: 1; padding: 10px; border: none; border-radius: 8px; font-weight: 800; font-size: 13px; background: #F5F3EF; color: #08090B; cursor: pointer; box-shadow: 0 4px 14px rgba(245, 243, 239, 0.25);">
-            Create Account
-          </button>
         </div>
 
         <!-- Step Indicator -->
@@ -969,24 +954,8 @@
         <!-- Top-Right Close Button -->
         <button type="button" class="dialog-close" data-auth-close aria-label="Close modal"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg></button>
 
-        <div style="text-align: center; margin-bottom: 18px;">
-          <div class="auth-campus-badge" style="display: inline-flex; align-items: center; gap: 6px; padding: 4px 12px; background: rgba(245, 243, 239, 0.08); border: 1px solid rgba(245, 243, 239, 0.2); border-radius: 999px; font-size: 11px; font-weight: 700; color: #F5F3EF; margin-bottom: 10px;">
-            <span>MANIT BHOPAL CAMPUS</span>
-            <span style="opacity: 0.6;">·</span>
-            <span>SECURE ACCESS</span>
-          </div>
-          <h2 style="font-size: 22px; font-weight: 800; margin: 0 0 6px; color: var(--ink);">Welcome Back</h2>
-          <p style="font-size: 13px; color: var(--muted); margin: 0;">Sign in to manage your borrowings, items, and requests.</p>
-        </div>
-
-        <!-- Mode Switcher -->
-        <div class="auth-mode-toggle" style="display: flex; gap: 6px; background: rgba(0, 0, 0, 0.25); padding: 4px; border-radius: 12px; margin-bottom: 18px;">
-          <button type="button" id="tabSignIn" class="auth-mode-tab active" style="flex: 1; padding: 10px; border: none; border-radius: 8px; font-weight: 800; font-size: 13px; background: #F5F3EF; color: #08090B; cursor: pointer; box-shadow: 0 4px 14px rgba(245, 243, 239, 0.25);">
-            Sign In
-          </button>
-          <button type="button" id="tabSignUp" class="auth-mode-tab" style="flex: 1; padding: 10px; border: none; border-radius: 8px; font-weight: 700; font-size: 13px; background: transparent; color: var(--muted); cursor: pointer; transition: all 0.2s;">
-            Create Account
-          </button>
+        <div style="text-align: center; margin-bottom: 22px; padding-top: 6px;">
+          <h2 style="font-size: 24px; font-weight: 800; margin: 0; color: var(--ink); letter-spacing: -0.3px;">Welcome Back</h2>
         </div>
 
         <!-- Inline Alert Message Box -->
@@ -1049,8 +1018,7 @@
             id="signInSubmitBtn" 
             style="width: 100%; padding: 13px; background: #F5F3EF; border: 1px solid #F5F3EF; border-radius: 10px; color: #08090B; font-size: 14px; font-weight: 800; cursor: pointer; box-shadow: 0 4px 18px rgba(245, 243, 239, 0.25); display: flex; align-items: center; justify-content: center; gap: 8px;"
           >
-            <span>Sign In to Campus Hub</span>
-            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" style="margin-left:4px; vertical-align:middle;"><line x1="5" y1="12" x2="19" y2="12"></line><polyline points="12 5 19 12 12 19"></polyline></svg>
+            <span>Sign In</span>
           </button>
         </form>
 
@@ -1575,7 +1543,7 @@
         document.getElementById('drawerUserCardGuestClick')?.addEventListener('click', () => {
           document.getElementById('navDrawer')?.classList.remove('open');
           document.getElementById('navDrawerBackdrop')?.classList.remove('open');
-          renderSignUpStep1();
+          renderSignInScreen();
         });
       }
     }
@@ -1588,7 +1556,7 @@
     if (currentUser) {
       openAccountModal();
     } else {
-      renderSignUpStep1();
+      renderSignInScreen();
     }
   });
 
@@ -1628,7 +1596,7 @@
       if (currentUser) {
         openAccountModal();
       } else {
-        renderSignUpStep1();
+        renderSignInScreen();
       }
     });
   }
@@ -1717,17 +1685,17 @@
   // -------------------------------------------------------------
   window.peerPassGetCurrentUser = () => currentUser;
   window.peerPassGetCurrentProfile = () => currentProfile;
-  window.peerPassOpenAuth = (mode = 'signup') => {
+  window.peerPassOpenAuth = (mode = 'signin') => {
     if (currentUser) {
       if (!hasCompleteStudentProfile(currentProfile)) {
         renderSignUpStep2(currentUser.email, { user: currentUser, isMandatory: true });
       } else {
         openAccountModal();
       }
-    } else if (mode === 'signin') {
-      renderSignInScreen();
-    } else {
+    } else if (mode === 'signup') {
       renderSignUpStep1();
+    } else {
+      renderSignInScreen();
     }
   };
   window.peerPassRequireAuth = callback => {
@@ -1739,7 +1707,7 @@
       return callback();
     }
     afterLoginCallback = callback;
-    renderSignUpStep1();
+    renderSignInScreen();
   };
 
   // Run session restoration
