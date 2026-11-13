@@ -592,7 +592,7 @@
                   ` : ''}
                   <div style="overflow: hidden; flex: 1;">
                     <strong style="display: block; font-size: 13.5px; color: var(--ink); margin-bottom: 2px; text-overflow: ellipsis; overflow: hidden; white-space: nowrap;">${esc(item.title)}</strong>
-                    <span style="font-size: 11px; color: var(--muted); font-weight: 700;">₹${esc(item.price)}/day • ${esc(item.category)} ${item.images && item.images.length > 1 ? `• ${item.images.length} photos` : ''}</span>
+                    <span style="font-size: 11px; color: var(--muted); font-weight: 700;">${item.listing_type === 'sell' ? `₹${esc(item.selling_price || item.price)} (For Sale)` : (item.listing_type === 'both' ? `₹${esc(item.price)}/day • Buy ₹${esc(item.selling_price || item.price)}` : `₹${esc(item.price)}/day`)} • ${esc(item.category)} ${item.images && item.images.length > 1 ? `• ${item.images.length} photos` : ''}</span>
                   </div>
                 </div>
                 <div style="display: flex; align-items: center; gap: 8px; flex-shrink: 0;">

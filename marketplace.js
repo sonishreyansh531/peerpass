@@ -122,7 +122,33 @@
     }
 
     const primaryImage = images[0] || (typeof row.image_url === 'string' ? row.image_url : '');
-    const listingType = row.listing_type || (row.selling_price && !row.price ? 'sell' : 'rent');
+
+    // Robust listing_type resolution across Supabase schema variants
+    let listingType = row.listing_type;
+    const tagUpper = String(row.tag || '').toUpperCase().trim();
+    if (!listingType) {
+      if (tagUpper === 'FOR SALE' || tagUpper.includes('SALE') || tagUpper.includes('SELL')) {
+        listingType = 'sell';
+      } else if (tagUpper === 'RENT & BUY' || tagUpper.includes('BOTH') || (tagUpper.includes('RENT') && tagUpper.includes('BUY'))) {
+        listingType = 'both';
+      } else if (tagUpper === 'FOR RENT' || tagUpper.includes('RENT') || tagUpper.includes('BORROW')) {
+        listingType = 'rent';
+      } else if (row.selling_price && !row.price) {
+        listingType = 'sell';
+      } else {
+        listingType = 'rent';
+      }
+    }
+
+    // Resolve prices correctly based on listing_type
+    let sellingPrice = row.selling_price != null ? Number(row.selling_price) : null;
+    let rentPrice = priceNum;
+    if (listingType === 'sell') {
+      if (sellingPrice == null || sellingPrice === 0) {
+        sellingPrice = priceNum;
+      }
+      rentPrice = 0;
+    }
 
     let defaultTag = `${row.category?.toUpperCase() || 'GEAR'}`;
     if (listingType === 'sell') defaultTag = 'FOR SALE';
@@ -137,12 +163,12 @@
       listing_type: listingType,
       tag: row.tag || defaultTag,
       emoji: row.emoji || getCategoryEmoji(row.category),
-      price: priceNum,
-      daily_price: row.daily_price != null ? Number(row.daily_price) : priceNum,
+      price: rentPrice,
+      daily_price: row.daily_price != null ? Number(row.daily_price) : (listingType === 'sell' ? 0 : rentPrice),
       deposit: Number(row.deposit) || 0,
       security_deposit: row.security_deposit != null ? Number(row.security_deposit) : (Number(row.deposit) || 0),
       original_price: Number(row.original_price) || 0,
-      selling_price: row.selling_price != null ? Number(row.selling_price) : null,
+      selling_price: sellingPrice,
       condition: row.condition || 'Good condition',
       purchase_time: row.purchase_time || null,
       description: row.description || '',
