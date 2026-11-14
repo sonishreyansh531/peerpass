@@ -163,7 +163,203 @@
   }
 
   // -------------------------------------------------------------
-  // 2. PERSISTENCE (LOCAL STORAGE CACHE)
+  // 2. CONVERSATION DEDUPLICATION & MESSAGE SAFETY RESOLVER
+  // -------------------------------------------------------------
+  function extractItemTitleFromMessages(msgs) {
+    if (!Array.isArray(msgs)) return '';
+    for (const m of msgs) {
+      const text = m.content || '';
+      const buyMatch = text.match(/\[BUY_REQUEST\]\s*(?:🛍️\s*)?Purchase Request for\s+([^\n•]+)/i);
+      if (buyMatch && buyMatch[1]) return buyMatch[1].trim();
+      const interestMatch = text.match(/interested in (?:buying your |borrowing your |your )([^.?\n]+)/i);
+      if (interestMatch && interestMatch[1]) return interestMatch[1].trim();
+      const questionMatch = text.match(/question about your ([^.?\n]+)/i);
+      if (questionMatch && questionMatch[1]) return questionMatch[1].trim();
+    }
+    return '';
+  }
+
+  function mergeAndDeduplicateConversations() {
+    if (!Array.isArray(conversations) || conversations.length === 0) return;
+
+    const user = window.peerPassGetCurrentUser ? window.peerPassGetCurrentUser() : null;
+    const myId = user?.id ? String(user.id).toLowerCase() : '';
+
+    // Gather listings pool to resolve item titles, images, and prices
+    const allListings = (window.PeerPassMarketplace && typeof window.PeerPassMarketplace.getListings === 'function')
+      ? window.PeerPassMarketplace.getListings()
+      : [];
+    let customListings = [];
+    try {
+      const raw = localStorage.getItem('peerpass_custom_listings');
+      if (raw) customListings = JSON.parse(raw);
+    } catch (e) {}
+    let cachedListings = [];
+    try {
+      const raw = localStorage.getItem('peerpass_cached_listings');
+      if (raw) cachedListings = JSON.parse(raw);
+    } catch (e) {}
+    const listingsPool = [...allListings, ...customListings, ...cachedListings];
+
+    // 1. Resolve and normalize metadata for all conversations
+    conversations.forEach(c => {
+      if (!c.counterpart_id) {
+        if (myId && String(c.buyer_id).toLowerCase() === myId) {
+          c.counterpart_id = c.seller_id;
+        } else {
+          c.counterpart_id = c.buyer_id;
+        }
+      }
+
+      // Try resolving item details if item_title is missing or generic 'Campus Item'
+      if (!c.item_title || c.item_title === 'Campus Item') {
+        if (c.item_id && c.item_id !== cachedFallbackListingId && c.item_id !== 'd4bbaaea-f012-4269-b6aa-4083cd9367cb') {
+          const found = listingsPool.find(l => String(l.id).toLowerCase() === String(c.item_id).toLowerCase());
+          if (found) {
+            c.item_title = found.title || c.item_title;
+            if (!c.item_photo && (found.image_url || found.photo)) {
+              c.item_photo = found.image_url || found.photo;
+            }
+            if (!c.item_price && (found.selling_price || found.price)) {
+              c.item_price = found.selling_price || found.price;
+            }
+          }
+        }
+
+        const msgs = messagesMap[c.id] || [];
+        const extractedTitle = extractItemTitleFromMessages(msgs);
+        if (extractedTitle) {
+          c.item_title = extractedTitle;
+        }
+
+        if (!c.item_title || c.item_title === 'Campus Item') {
+          if (!c.item_id || c.item_id === cachedFallbackListingId || c.item_id === 'd4bbaaea-f012-4269-b6aa-4083cd9367cb') {
+            c.item_title = 'Direct Chat';
+          }
+        }
+      }
+
+      // If photo is still missing, search listings by title
+      if (!c.item_photo && c.item_title && c.item_title !== 'Direct Chat' && c.item_title !== 'Campus Item') {
+        const foundByTitle = listingsPool.find(l => l.title && l.title.trim().toLowerCase() === c.item_title.trim().toLowerCase());
+        if (foundByTitle && (foundByTitle.image_url || foundByTitle.photo)) {
+          c.item_photo = foundByTitle.image_url || foundByTitle.photo;
+        }
+      }
+    });
+
+    // 2. Group conversations by composite key: counterpart + item
+    const groups = new Map();
+
+    conversations.forEach(c => {
+      const counterpartKey = String(c.counterpart_id || '').toLowerCase();
+      const cleanTitle = (c.item_title || '').trim().toLowerCase();
+
+      let itemKey = 'direct';
+      if (cleanTitle && cleanTitle !== 'direct chat' && cleanTitle !== 'campus item') {
+        itemKey = `title_${cleanTitle}`;
+      } else if (c.item_id && c.item_id !== cachedFallbackListingId && c.item_id !== 'd4bbaaea-f012-4269-b6aa-4083cd9367cb') {
+        itemKey = `item_${String(c.item_id).toLowerCase()}`;
+      }
+
+      const groupKey = `${counterpartKey}____${itemKey}`;
+      if (!groups.has(groupKey)) {
+        groups.set(groupKey, [c]);
+      } else {
+        groups.get(groupKey).push(c);
+      }
+    });
+
+    // 3. Merge duplicate conversations within each group
+    const deduplicated = [];
+
+    for (const [groupKey, convList] of groups.entries()) {
+      if (convList.length === 1) {
+        deduplicated.push(convList[0]);
+        continue;
+      }
+
+      // Prioritize valid cloud UUID, then specific item title, then newest timestamp
+      convList.sort((a, b) => {
+        const aIsUUID = isValidUUID(a.id) ? 1 : 0;
+        const bIsUUID = isValidUUID(b.id) ? 1 : 0;
+        if (aIsUUID !== bIsUUID) return bIsUUID - aIsUUID;
+
+        const aSpecific = (a.item_title && a.item_title !== 'Campus Item' && a.item_title !== 'Direct Chat') ? 1 : 0;
+        const bSpecific = (b.item_title && b.item_title !== 'Campus Item' && b.item_title !== 'Direct Chat') ? 1 : 0;
+        if (aSpecific !== bSpecific) return bSpecific - aSpecific;
+
+        return new Date(b.updated_at || 0) - new Date(a.updated_at || 0);
+      });
+
+      const primary = convList[0];
+      const duplicates = convList.slice(1);
+
+      if (!messagesMap[primary.id]) messagesMap[primary.id] = [];
+      const primaryMsgs = messagesMap[primary.id];
+
+      for (const dup of duplicates) {
+        if ((!primary.item_title || primary.item_title === 'Campus Item') && dup.item_title && dup.item_title !== 'Campus Item') {
+          primary.item_title = dup.item_title;
+        }
+        if (!primary.item_photo && dup.item_photo) {
+          primary.item_photo = dup.item_photo;
+        }
+        if (!primary.item_price && dup.item_price) {
+          primary.item_price = dup.item_price;
+        }
+        if (!primary.counterpart_name && dup.counterpart_name) {
+          primary.counterpart_name = dup.counterpart_name;
+        }
+        if (!primary.counterpart_year && dup.counterpart_year) {
+          primary.counterpart_year = dup.counterpart_year;
+        }
+        primary.unread_count = Math.max(primary.unread_count || 0, dup.unread_count || 0);
+
+        // Merge all messages from duplicate thread into primary thread without losing any
+        const dupMsgs = messagesMap[dup.id] || [];
+        dupMsgs.forEach(dm => {
+          const alreadyExists = primaryMsgs.some(pm =>
+            (pm.id && dm.id && String(pm.id) === String(dm.id)) ||
+            (String(pm.sender_id).toLowerCase() === String(dm.sender_id).toLowerCase() &&
+             (pm.content || '').trim() === (dm.content || '').trim() &&
+             Math.abs(new Date(pm.created_at || 0) - new Date(dm.created_at || 0)) < 15000)
+          );
+          if (!alreadyExists) {
+            primaryMsgs.push({
+              ...dm,
+              conversation_id: primary.id
+            });
+            if (dm.id) seenMessageIds.add(String(dm.id));
+          }
+        });
+
+        if (activeConversationId === dup.id) {
+          activeConversationId = primary.id;
+        }
+
+        if (dup.id !== primary.id) {
+          delete messagesMap[dup.id];
+        }
+      }
+
+      primaryMsgs.sort((a, b) => new Date(a.created_at || 0) - new Date(b.created_at || 0));
+      if (primaryMsgs.length > 0) {
+        const lastMsg = primaryMsgs[primaryMsgs.length - 1];
+        primary.last_message = lastMsg.content;
+        primary.updated_at = lastMsg.created_at || primary.updated_at;
+      }
+
+      deduplicated.push(primary);
+    }
+
+    deduplicated.sort((a, b) => new Date(b.updated_at || 0) - new Date(a.updated_at || 0));
+    conversations = deduplicated;
+    saveLocalChatData();
+  }
+
+  // -------------------------------------------------------------
+  // 3. PERSISTENCE (LOCAL STORAGE CACHE)
   // -------------------------------------------------------------
   function loadLocalChatData() {
     try {
@@ -185,6 +381,8 @@
       const rawS = localStorage.getItem(STORAGE_STUDENTS);
       if (rawS) registeredStudents = JSON.parse(rawS);
       if (!Array.isArray(registeredStudents)) registeredStudents = [];
+
+      mergeAndDeduplicateConversations();
     } catch (e) {
       console.warn('Local chat data load notice:', e);
     }
@@ -745,6 +943,48 @@
             (c.counterpart_id && String(c.counterpart_id) === String(counterpartId) && !isValidUUID(c.id))
           );
 
+          let resolvedItemTitle = null;
+          let resolvedItemPhoto = '';
+          let resolvedItemPrice = 0;
+
+          // 1. Check if local conversation already has a specific item title & photo
+          if (localIdx >= 0) {
+            const existingLoc = conversations[localIdx];
+            if (existingLoc.item_title && existingLoc.item_title !== 'Campus Item') {
+              resolvedItemTitle = existingLoc.item_title;
+            }
+            if (existingLoc.item_photo) {
+              resolvedItemPhoto = existingLoc.item_photo;
+            }
+            if (existingLoc.item_price) {
+              resolvedItemPrice = existingLoc.item_price;
+            }
+          }
+
+          // 2. If not resolved, search in marketplace listings by item_id
+          if (!resolvedItemTitle && dbC.item_id) {
+            let allListings = [];
+            if (window.PeerPassMarketplace && typeof window.PeerPassMarketplace.getListings === 'function') {
+              allListings = window.PeerPassMarketplace.getListings();
+            }
+            const found = allListings.find(l => String(l.id).toLowerCase() === String(dbC.item_id).toLowerCase());
+            if (found) {
+              resolvedItemTitle = found.title;
+              resolvedItemPhoto = found.image_url || found.photo || '';
+              resolvedItemPrice = found.selling_price || found.price || 0;
+            }
+          }
+
+          // 3. If still not resolved, try extracting title from messages
+          if (!resolvedItemTitle) {
+            const extracted = extractItemTitleFromMessages(msgsForThisConv);
+            if (extracted) resolvedItemTitle = extracted;
+          }
+
+          if (!resolvedItemTitle) {
+            resolvedItemTitle = dbC.item_id ? 'Campus Item' : 'Direct Chat';
+          }
+
           const mergedConv = {
             id: dbC.id,
             item_id: dbC.item_id || null,
@@ -753,9 +993,9 @@
             counterpart_id: counterpartId,
             counterpart_name: profile.full_name,
             counterpart_year: profile.academic_year,
-            item_title: dbC.item_id ? 'Campus Item' : 'Direct Chat',
-            item_photo: '',
-            item_price: 0,
+            item_title: resolvedItemTitle,
+            item_photo: resolvedItemPhoto,
+            item_price: resolvedItemPrice,
             last_message: lastMessageText,
             updated_at: dbC.updated_at || new Date().toISOString(),
             unread_count: unreadMsgs
@@ -786,23 +1026,8 @@
           }
         }
 
-        const uniqueConvMap = new Map();
-        conversations.forEach(c => {
-          if (!uniqueConvMap.has(c.id)) {
-            uniqueConvMap.set(c.id, c);
-          } else {
-            const prev = uniqueConvMap.get(c.id);
-            uniqueConvMap.set(c.id, {
-              ...prev,
-              ...c,
-              unread_count: Math.max(prev.unread_count || 0, c.unread_count || 0)
-            });
-          }
-        });
-        conversations = Array.from(uniqueConvMap.values());
-
-        conversations.sort((a, b) => new Date(b.updated_at) - new Date(a.updated_at));
-        saveLocalChatData();
+        // Comprehensive deduplication: merges duplicate student/item rows safely
+        mergeAndDeduplicateConversations();
         updateUnreadBadges();
 
         const chatDialog = document.getElementById('appDialog');
@@ -824,14 +1049,15 @@
     if (!sb || !buyerId || !sellerId) return null;
 
     try {
-      // 1. Check existing in Supabase
+      // 1. Check existing in Supabase (use limit(1) to avoid PGRST116 when duplicate rows exist)
       let query = sb.from('conversations').select('*');
       if (itemId && isValidUUID(itemId)) {
         query = query.eq('item_id', itemId);
       }
       query = query.or(`and(buyer_id.eq.${buyerId},seller_id.eq.${sellerId}),and(buyer_id.eq.${sellerId},seller_id.eq.${buyerId})`);
 
-      const { data: existing } = await query.maybeSingle();
+      const { data: existingList } = await query.order('updated_at', { ascending: false }).limit(1);
+      const existing = (Array.isArray(existingList) && existingList.length > 0) ? existingList[0] : null;
       if (existing?.id && isValidUUID(existing.id)) {
         return existing;
       }
@@ -857,12 +1083,12 @@
         return created;
       }
 
-      // 3. If duplicate key conflict, fetch the existing conversation
-      if (error && (error.code === '23505' || error.message?.includes('duplicate key'))) {
-        const { data: retry } = await sb.from('conversations').select('*')
+      // 3. If duplicate key conflict or insert rejected, fetch the existing conversation
+      if (error && (error.code === '23505' || error.message?.includes('duplicate key') || error.code === '409')) {
+        const { data: retryList } = await sb.from('conversations').select('*')
           .or(`and(buyer_id.eq.${buyerId},seller_id.eq.${sellerId}),and(buyer_id.eq.${sellerId},seller_id.eq.${buyerId})`)
-          .maybeSingle();
-        if (retry?.id) return retry;
+          .order('updated_at', { ascending: false }).limit(1);
+        if (Array.isArray(retryList) && retryList.length > 0) return retryList[0];
       }
     } catch (err) {
       console.warn('Cloud conversation creation notice:', err);
@@ -887,12 +1113,17 @@
       return;
     }
 
-    // Check if conversation already exists locally
-    let conv = conversations.find(c =>
-      (c.id && isValidUUID(c.id) && String(c.counterpart_id) === String(student.user_id)) ||
-      (String(c.buyer_id) === String(user.id) && String(c.seller_id) === String(student.user_id)) ||
-      (String(c.seller_id) === String(user.id) && String(c.buyer_id) === String(student.user_id))
-    );
+    // Merge duplicates first to ensure clean state
+    mergeAndDeduplicateConversations();
+
+    // Check if direct conversation already exists locally with this student
+    let conv = conversations.find(c => {
+      const isPeer = (c.counterpart_id && String(c.counterpart_id) === String(student.user_id)) ||
+                     (String(c.buyer_id) === String(user.id) && String(c.seller_id) === String(student.user_id)) ||
+                     (String(c.seller_id) === String(user.id) && String(c.buyer_id) === String(student.user_id));
+      if (!isPeer) return false;
+      return !c.item_title || c.item_title === 'Direct Chat' || !c.item_id || c.item_id === cachedFallbackListingId || c.item_id === 'd4bbaaea-f012-4269-b6aa-4083cd9367cb';
+    });
 
     // Ensure conversation exists in Supabase Cloud Database with valid UUID
     const cloudConv = await getOrCreateCloudConversation(user.id, student.user_id, null, '');
@@ -994,11 +1225,21 @@
       return;
     }
 
-    // Look for existing conversation locally
-    let conv = conversations.find(c => 
-      (isValidUUID(c.id) && String(c.item_id) === itemId && String(c.buyer_id) === buyerId && String(c.seller_id) === String(sellerId)) ||
-      (String(c.buyer_id) === buyerId && String(c.seller_id) === String(sellerId))
-    );
+    // Merge duplicates first to ensure clean state
+    mergeAndDeduplicateConversations();
+
+    // Look for existing conversation locally (bidirectional match by item_id or item_title)
+    const itemTitleNorm = (item.title || '').trim().toLowerCase();
+    let conv = conversations.find(c => {
+      const isParticipants = (String(c.buyer_id) === buyerId && String(c.seller_id) === sellerId) ||
+                             (String(c.buyer_id) === sellerId && String(c.seller_id) === buyerId) ||
+                             (c.counterpart_id && String(c.counterpart_id) === sellerId);
+      if (!isParticipants) return false;
+
+      const sameItemId = (itemId && c.item_id && String(c.item_id).toLowerCase() === itemId.toLowerCase());
+      const sameTitle = (c.item_title && itemTitleNorm && c.item_title.trim().toLowerCase() === itemTitleNorm);
+      return sameItemId || sameTitle;
+    });
 
     const buyPrice = item.selling_price || item.price || 0;
     let initialMessageContent = '';
@@ -1256,6 +1497,7 @@
   // 13. RENDER CONVERSATIONS LIST (LEFT PANE)
   // -------------------------------------------------------------
   async function renderConversationsList(query = '') {
+    mergeAndDeduplicateConversations();
     const listEl = document.getElementById('chatConversationsList');
     if (!listEl) return;
 

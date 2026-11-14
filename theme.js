@@ -152,7 +152,9 @@
       return;
     }
 
-    const cards = document.querySelectorAll('.card-3d-tilt, .item-card, .hero-preview-card, .plate-anim');
+    // Target only hero preview cards, interactive plates, or elements with explicit data-tilt-interactive
+    // Standard marketplace grid cards use CSS GPU transforms for 120fps stutter-free rendering
+    const cards = document.querySelectorAll('.hero-preview-card, .plate-anim, [data-tilt-interactive="true"]');
     cards.forEach(card => {
       // Avoid binding multiple times
       if (card.dataset.tiltBound === 'true') return;
@@ -211,7 +213,34 @@
   }
 
   // -------------------------------------------------------------
-  // 3. EXPORT TO GLOBAL WINDOW OBJECT
+  // 3. ULTRA-FAST PROGRESS & TRANSITION LOADER
+  // -------------------------------------------------------------
+  window.PeerPassProgress = {
+    start() {
+      const el = document.getElementById('topProgressBar');
+      if (el) {
+        el.classList.add('is-active');
+        el.style.width = '35%';
+      }
+    },
+    set(pct) {
+      const el = document.getElementById('topProgressBar');
+      if (el) el.style.width = pct + '%';
+    },
+    done() {
+      const el = document.getElementById('topProgressBar');
+      if (el) {
+        el.style.width = '100%';
+        setTimeout(() => {
+          el.classList.remove('is-active');
+          setTimeout(() => { el.style.width = '0%'; }, 250);
+        }, 220);
+      }
+    }
+  };
+
+  // -------------------------------------------------------------
+  // 4. EXPORT TO GLOBAL WINDOW OBJECT
   // -------------------------------------------------------------
   window.PeerPassTheme = {
     initTheme,

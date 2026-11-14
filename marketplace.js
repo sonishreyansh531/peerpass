@@ -209,6 +209,9 @@
    * items NEVER reappear.
    */
   async function loadRealListings() {
+    if (window.PeerPassProgress && typeof window.PeerPassProgress.start === 'function') {
+      window.PeerPassProgress.start();
+    }
     let cloudListings = [];
     let localListings = [];
     let cachedCloudListings = [];
@@ -277,6 +280,9 @@
     renderListings();
     updateCategoryCounts();
     updateRealHeroStats();
+    if (window.PeerPassProgress && typeof window.PeerPassProgress.done === 'function') {
+      window.PeerPassProgress.done();
+    }
 
     // 4. Background revalidation: Fetch latest from Supabase cloud database with timeout protection
     const sb = window.getSupabaseClient ? window.getSupabaseClient() : null;
@@ -559,7 +565,7 @@
             ${typeBadgeHtml}
 
             ${item.image_url ? `
-              <img src="${item.image_url}" alt="${item.title}" class="item-card-photo" loading="lazy" style="width: 100%; height: 180px; object-fit: cover;" onerror="this.onerror=null; this.src='assets/peerpass-icon.jpg';">
+              <img src="${item.image_url}" alt="${item.title}" class="item-card-photo" loading="lazy" decoding="async" style="width: 100%; height: 180px; object-fit: cover;" onerror="this.onerror=null; this.src='assets/peerpass-icon.jpg';">
             ` : getItemPlaceholderSvg(item.category)}
 
             ${item.images && item.images.length > 1 ? `

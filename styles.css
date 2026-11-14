@@ -1343,14 +1343,20 @@ html.mobile-dark .dialog-form textarea {
     border-radius: 9px;
     overflow: hidden;
     background: #fff;
-    transition: transform 0.28s cubic-bezier(0.16, 1, 0.3, 1), box-shadow 0.28s cubic-bezier(0.16, 1, 0.3, 1), border-color 0.25s ease;
-    animation: itemCascadeIn 0.28s cubic-bezier(0.16, 1, 0.3, 1) both;
+    contain: content;
+    content-visibility: auto;
+    contain-intrinsic-size: 340px;
+    transform: translateZ(0);
+    will-change: transform;
+    backface-visibility: hidden;
+    transition: transform 0.22s cubic-bezier(0.16, 1, 0.3, 1), box-shadow 0.22s cubic-bezier(0.16, 1, 0.3, 1), border-color 0.2s ease;
+    animation: itemCascadeIn 0.25s cubic-bezier(0.16, 1, 0.3, 1) both;
 }
 
 @keyframes itemCascadeIn {
     0% {
         opacity: 0;
-        transform: translateY(12px);
+        transform: translateY(8px);
     }
     100% {
         opacity: 1;
@@ -1359,7 +1365,7 @@ html.mobile-dark .dialog-form textarea {
 }
 
 .item-card:hover {
-    transform: translateY(-6px);
+    transform: translateY(-5px) translateZ(0);
     box-shadow: 0 16px 36px -8px rgba(35, 54, 41, 0.14), 0 4px 14px rgba(0, 0, 0, 0.04);
     border-color: #cbd8cf;
 }
@@ -11280,6 +11286,86 @@ html.mobile-dark .chat-buy-badge {
   color: #fbbf24;
   transform: translateY(-1px);
 }
+
+/* ------------------------------------------------------------- */
+/* ULTRA-FAST PROGRESS BAR & SKELETON LOADING                   */
+/* ------------------------------------------------------------- */
+#topProgressBar {
+  position: fixed;
+  top: 0;
+  left: 0;
+  width: 0%;
+  height: 2.5px;
+  background: linear-gradient(90deg, #10b981 0%, #fbbf24 100%);
+  z-index: 999999;
+  transition: width 0.25s cubic-bezier(0.16, 1, 0.3, 1), opacity 0.3s ease;
+  pointer-events: none;
+  opacity: 0;
+  box-shadow: 0 0 8px rgba(251, 191, 36, 0.6);
+}
+
+#topProgressBar.is-active {
+  opacity: 1;
+}
+
+.market-skeleton-card {
+  border: 1px solid var(--line, #ecefea);
+  border-radius: 9px;
+  overflow: hidden;
+  background: var(--surface, #fff);
+  height: 330px;
+  display: flex;
+  flex-direction: column;
+  position: relative;
+  content-visibility: auto;
+  contain-intrinsic-size: 330px;
+}
+
+.skeleton-shimmer {
+  background: linear-gradient(
+    90deg,
+    rgba(15, 23, 42, 0.04) 25%,
+    rgba(15, 23, 42, 0.09) 37%,
+    rgba(15, 23, 42, 0.04) 63%
+  );
+  background-size: 400% 100%;
+  animation: skeletonPulse 1.4s ease infinite;
+}
+
+html.dark-mode .skeleton-shimmer,
+html.mobile-dark .skeleton-shimmer {
+  background: linear-gradient(
+    90deg,
+    rgba(255, 255, 255, 0.04) 25%,
+    rgba(255, 255, 255, 0.09) 37%,
+    rgba(255, 255, 255, 0.04) 63%
+  );
+  background-size: 400% 100%;
+}
+
+@keyframes skeletonPulse {
+  0% { background-position: 100% 50%; }
+  100% { background-position: 0 50%; }
+}
+
+.skeleton-image {
+  width: 100%;
+  height: 180px;
+}
+
+.skeleton-body {
+  padding: 14px;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  flex: 1;
+}
+
+.skeleton-line {
+  height: 12px;
+  border-radius: 4px;
+}
+
 
 
 
