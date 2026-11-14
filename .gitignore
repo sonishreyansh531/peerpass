@@ -1,3 +1,11 @@
+# Android Studio Artifacts
+.gradle/
+local.properties
+android/.gradle/
+android/local.properties
+android/app/build/
+android/build/
+
 # Distribution & Build Artifacts
 dist/
 peerpass_production_build.zip
