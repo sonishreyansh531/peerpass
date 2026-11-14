@@ -2116,7 +2116,23 @@
     const profile = (window.PeerPassAuth && typeof window.PeerPassAuth.getCurrentProfile === 'function')
       ? window.PeerPassAuth.getCurrentProfile()
       : null;
-    const senderName = profile?.full_name || user?.email?.split('@')[0] || 'MANIT Student';
+
+    // Strict Privacy: Never expose raw scholar numbers as student names
+    let senderName = '';
+    const profName = (profile?.full_name || '').trim();
+    if (profName && !/^\d+$/.test(profName)) {
+      senderName = profName;
+    } else if (user?.id && profilesCache[user.id]?.full_name && !/^\d+$/.test(profilesCache[user.id].full_name)) {
+      senderName = profilesCache[user.id].full_name;
+    } else {
+      const emailPrefix = (user?.email || '').split('@')[0] || '';
+      if (emailPrefix && !/^\d+$/.test(emailPrefix)) {
+        senderName = emailPrefix.replace(/[._-]/g, ' ').replace(/\b\w/g, c => c.toUpperCase());
+      }
+    }
+    if (!senderName || /^\d+$/.test(senderName)) {
+      senderName = 'Campus Student';
+    }
 
     // Register sender's outgoing message in deduplication caches
     if (newMsg?.id) seenMessageIds.add(String(newMsg.id));
@@ -2193,7 +2209,7 @@
       const isBuy = newMsg.content && newMsg.content.includes('[BUY_REQUEST]');
       sb.from('notifications').insert({
         user_id: counterpartId,
-        type: 'booking_requested',
+        type: isBuy ? 'buy_request' : 'chat_message',
         title: isBuy ? 'New Buy Request!' : `Message from ${senderName}`,
         body: isBuy ? `${senderName} sent a purchase request for "${conv?.item_title || 'your item'}".` : newMsg.content.substring(0, 80)
       }).then(() => {}).catch(() => {});

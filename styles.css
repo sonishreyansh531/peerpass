@@ -311,7 +311,6 @@ html.mobile-dark .dialog-form textarea {
     position: sticky;
     top: 0;
     z-index: 5;
-    animation: topbarSlide 0.7s cubic-bezier(0.16, 1, 0.3, 1) both;
 }
 
 @keyframes topbarSlide {
@@ -673,7 +672,6 @@ html.mobile-dark .dialog-form textarea {
     color: var(--green);
     display: inline-flex;
     align-items: center;
-    animation: heroFadeUp 0.7s cubic-bezier(0.16, 1, 0.3, 1) 0.05s both;
 }
 
 .live-dot {
@@ -698,7 +696,6 @@ html.mobile-dark .dialog-form textarea {
     letter-spacing: -2.4px;
     margin: 18px 0 13px;
     color: var(--ink);
-    animation: heroFadeUp 0.8s cubic-bezier(0.16, 1, 0.3, 1) 0.15s both;
 }
 
 .hero h1 em,
@@ -728,7 +725,6 @@ html.mobile-dark .dialog-form textarea {
     color: #6f7a74;
     max-width: 400px;
     margin: 0 0 20px;
-    animation: heroFadeUp 0.8s cubic-bezier(0.16, 1, 0.3, 1) 0.25s both;
 }
 
 .searchbar {
@@ -742,7 +738,6 @@ html.mobile-dark .dialog-form textarea {
     padding: 4px 5px 4px 14px;
     max-width: 440px;
     transition: all 0.2s cubic-bezier(0.16, 1, 0.3, 1);
-    animation: heroFadeUp 0.8s cubic-bezier(0.16, 1, 0.3, 1) 0.35s both;
 }
 
 .searchbar:focus-within {
@@ -802,7 +797,6 @@ html.mobile-dark .dialog-form textarea {
     font-size: 11px;
     color: #819088;
     flex-wrap: wrap;
-    animation: heroFadeUp 0.8s cubic-bezier(0.16, 1, 0.3, 1) 0.45s both;
 }
 
 .hero-tags-label {
@@ -832,7 +826,6 @@ html.mobile-dark .dialog-form textarea {
     margin-top: 14px;
     display: flex;
     align-items: center;
-    animation: heroFadeUp 0.8s cubic-bezier(0.16, 1, 0.3, 1) 0.52s both;
 }
 
 .shield {
@@ -854,7 +847,6 @@ html.mobile-dark .dialog-form textarea {
     right: max(calc((100vw - 1120px)/2), 8%);
     top: 25px;
     pointer-events: none;
-    animation: heroArtEnter 0.95s cubic-bezier(0.16, 1, 0.3, 1) 0.15s both;
 }
 
 @keyframes heroArtEnter {
@@ -1107,7 +1099,6 @@ html.mobile-dark .dialog-form textarea {
     align-items: center;
     justify-content: center;
     gap: 37px;
-    animation: heroFadeUp 0.8s cubic-bezier(0.16, 1, 0.3, 1) 0.6s both;
 }
 
 .hero-stats div {
@@ -1350,7 +1341,6 @@ html.mobile-dark .dialog-form textarea {
     will-change: transform;
     backface-visibility: hidden;
     transition: transform 0.22s cubic-bezier(0.16, 1, 0.3, 1), box-shadow 0.22s cubic-bezier(0.16, 1, 0.3, 1), border-color 0.2s ease;
-    animation: itemCascadeIn 0.25s cubic-bezier(0.16, 1, 0.3, 1) both;
 }
 
 @keyframes itemCascadeIn {
@@ -6597,7 +6587,6 @@ html.mobile-dark .auth-cta:hover {
   box-shadow: 0 20px 40px -15px rgba(15, 23, 42, 0.08);
   max-width: 380px;
   width: 100%;
-  animation: heroFadeUp 0.8s cubic-bezier(0.16, 1, 0.3, 1) 0.25s both;
   transition: all 0.28s ease;
 }
 

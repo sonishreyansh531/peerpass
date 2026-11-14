@@ -576,7 +576,8 @@
           setButtonLoading(verifyBtn, null);
           if (type === 'signin') {
             const mockUser = { id: 'local_' + Date.now(), email };
-            handleSuccessfulLogin(mockUser, { full_name: email.split('@')[0], manit_email: email, verification_status: 'verified' });
+            const mockName = /^\d+$/.test(email.split('@')[0]) ? 'Campus Student' : email.split('@')[0];
+            handleSuccessfulLogin(mockUser, { full_name: mockName, manit_email: email, verification_status: 'verified' });
           } else {
             renderSignUpStep2(email, { isMockSession: true });
           }
@@ -1571,7 +1572,8 @@
     updateAccountButtonUI();
     closeDialog();
 
-    const name = profile?.full_name || user.email?.split('@')[0] || 'Peer';
+    const rawName = profile?.full_name?.trim() || '';
+    const name = (rawName && !/^\d+$/.test(rawName)) ? rawName : 'Peer';
     showToast(`Welcome back, ${name}!`, 'success');
 
     window.dispatchEvent(new CustomEvent('peerpass:auth-state-changed', {

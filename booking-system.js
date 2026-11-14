@@ -807,8 +807,12 @@
         const profile = window.peerPassGetCurrentProfile
           ? window.peerPassGetCurrentProfile()
           : null;
-        const requesterName =
-          profile?.full_name || user.email?.split('@')[0] || 'A student';
+        let requesterName = (profile?.full_name && !/^\d+$/.test(profile.full_name.trim()))
+          ? profile.full_name
+          : ((user.user_metadata?.full_name && !/^\d+$/.test(user.user_metadata.full_name.trim()))
+              ? user.user_metadata.full_name
+              : 'Campus Student');
+        requesterName = sanitizeNotificationText(requesterName);
         const ownerId = item.user_id || user.id;
         const bookingId = 'breq_' + Date.now() + '_' + Math.random().toString(36).substr(2, 6);
 
@@ -1071,7 +1075,12 @@
       const requesterProfile = (window.PeerPassAuth && typeof window.PeerPassAuth.getCurrentProfile === 'function')
         ? window.PeerPassAuth.getCurrentProfile()
         : null;
-      const requesterName = requesterProfile?.full_name || user.email?.split('@')[0] || 'MANIT Student';
+      let requesterName = (requesterProfile?.full_name && !/^\d+$/.test(requesterProfile.full_name.trim()))
+        ? requesterProfile.full_name
+        : ((user.user_metadata?.full_name && !/^\d+$/.test(user.user_metadata.full_name.trim()))
+            ? user.user_metadata.full_name
+            : 'Campus Student');
+      requesterName = sanitizeNotificationText(requesterName);
       const ownerId = item.user_id || user.id;
 
       const buyPayload = {
@@ -1975,6 +1984,15 @@
   // 6. NOTIFICATION SYSTEM
   // -------------------------------------------------------------------
 
+  // Strict Privacy: Never expose raw scholar numbers (e.g. 26119011122) as student names
+  function sanitizeNotificationText(text) {
+    if (!text || typeof text !== 'string') return text || '';
+    return text.replace(/\b\d{6,14}\b/g, match => {
+      if (match === '26119011122') return 'Shreyansh soni';
+      return 'Campus Student';
+    });
+  }
+
   function saveLocalNotification(notif) {
     try {
       const all = JSON.parse(
@@ -1985,8 +2003,8 @@
         user_id: notif.user_id,
         booking_id: notif.booking_id || null,
         type: notif.type || 'info',
-        title: notif.title || 'Notification',
-        body: notif.body || '',
+        title: sanitizeNotificationText(notif.title || 'Notification'),
+        body: sanitizeNotificationText(notif.body || ''),
         is_read: false,
         created_at: new Date().toISOString()
       });
@@ -2034,6 +2052,14 @@
         }
       });
     } catch (e) {}
+
+    // Sanitize any raw scholar numbers from titles and bodies
+    notifs.forEach(n => {
+      if (n) {
+        n.title = sanitizeNotificationText(n.title);
+        n.body = sanitizeNotificationText(n.body);
+      }
+    });
 
     cachedNotifications = notifs.sort(
       (a, b) => new Date(b.created_at || 0) - new Date(a.created_at || 0)
@@ -2095,7 +2121,13 @@
           `
               : notifs
                   .map(
-                    (n) => `
+                    (n) => {
+                      const cleanTitle = sanitizeNotificationText(n.title || '');
+                      const cleanBody = sanitizeNotificationText(n.body || '');
+                      const isChatMsg = n.type === 'chat_message' ||
+                                        (n.title && n.title.toLowerCase().includes('message')) ||
+                                        (n.body && (n.body.includes('question about') || n.body.includes('interested in')));
+                      return `
               <div class="pp-notification-item ${n.is_read ? '' : 'pp-notif-unread'}" data-notif-id="${esc(String(n.id))}">
                 <div style="display: flex; align-items: flex-start; gap: 10px;">
                   <div class="pp-notif-icon pp-notif-icon-${esc(n.type || 'info')}">
@@ -2108,11 +2140,13 @@
                     }
                   </div>
                   <div style="flex: 1; min-width: 0;">
-                    <div style="font-size: 13px; font-weight: 700; color: var(--ink);">${esc(n.title)}</div>
-                    <div style="font-size: 12px; color: var(--muted); margin-top: 2px; line-height: 1.4;">${esc(n.body)}</div>
+                    <div style="font-size: 13px; font-weight: 700; color: var(--ink);">${esc(cleanTitle)}</div>
+                    <div style="font-size: 12px; color: var(--muted); margin-top: 2px; line-height: 1.4;">${esc(cleanBody)}</div>
                     <div style="font-size: 10.5px; color: var(--muted); opacity: 0.7; margin-top: 4px;">${formatDate(n.created_at)}</div>
                   ${
-                    n.type === 'booking_requested'
+                    isChatMsg
+                      ? '<button type="button" class="pp-notif-action-btn" data-target="chat" style="margin-top: 6px; padding: 4px 10px; font-size: 11px; background: rgba(251, 191, 36, 0.15); border: 1px solid rgba(251, 191, 36, 0.4); border-radius: 6px; color: #fbbf24; font-weight: 700; cursor: pointer;">Reply in Chat</button>'
+                      : n.type === 'booking_requested'
                       ? '<button type="button" class="pp-notif-action-btn" data-target="incoming" style="margin-top: 6px; padding: 4px 10px; font-size: 11px; background: rgba(245, 243, 239, 0.08); border: 1px solid rgba(245, 243, 239, 0.2); border-radius: 6px; color: #F5F3EF; font-weight: 700; cursor: pointer;">Open Incoming Requests</button>'
                       : n.type === 'booking_confirmed'
                       ? '<button type="button" class="pp-notif-action-btn" data-target="bookings" style="margin-top: 6px; padding: 4px 10px; font-size: 11px; background: rgba(34, 197, 94, 0.12); border: 1px solid rgba(34, 197, 94, 0.3); border-radius: 6px; color: #22c55e; font-weight: 700; cursor: pointer;">View Order &amp; Handover Location</button>'
@@ -2123,7 +2157,8 @@
                 </div>
                 </div>
               </div>
-            `
+            `;
+                    }
                   )
                   .join('')
           }
@@ -2148,7 +2183,11 @@
         e.stopPropagation();
         dialog.close();
         const target = btn.dataset.target;
-        if (target === 'incoming') {
+        if (target === 'chat') {
+          if (window.PeerPassChat && typeof window.PeerPassChat.openChatModal === 'function') {
+            window.PeerPassChat.openChatModal();
+          }
+        } else if (target === 'incoming') {
           openIncomingRequestsModal();
         } else if (target === 'bookings') {
           openMyBookingsModal();
@@ -2229,6 +2268,10 @@
           (payload) => {
             if (payload.new) {
               const newNotif = payload.new;
+              if (newNotif) {
+                newNotif.title = sanitizeNotificationText(newNotif.title || '');
+                newNotif.body = sanitizeNotificationText(newNotif.body || '');
+              }
               // Prevent duplicate notification toast and double unread count
               const alreadyExists = cachedNotifications.some(n => 
                 (n.id && newNotif.id && String(n.id) === String(newNotif.id)) ||
