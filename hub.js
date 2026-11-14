@@ -140,8 +140,22 @@
           <div class="settings-section-title">
             Notification Alerts
           </div>
+          <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 12px;">
+            <div>
+              <div class="settings-item-title" style="font-size: 13.5px; font-weight: 700; color: var(--ink);">Device Chat Notifications</div>
+              <div class="settings-item-desc" style="font-size: 11.5px; color: var(--muted);">Alerts when peers message you even if tab is closed</div>
+            </div>
+            ${typeof Notification !== 'undefined' && Notification.permission === 'granted' ? `
+              <div style="display: flex; align-items: center; gap: 6px;">
+                <span style="font-size: 11px; padding: 3px 8px; background: rgba(34, 197, 94, 0.12); border: 1px solid rgba(34, 197, 94, 0.3); border-radius: 6px; color: #16a34a; font-weight: 700;">Active</span>
+                <button type="button" id="btnSettingsTestPush" style="padding: 4px 10px; background: rgba(255, 255, 255, 0.08); border: 1px solid var(--line); border-radius: 6px; color: var(--ink); font-size: 11px; font-weight: 700; cursor: pointer;">Test</button>
+              </div>
+            ` : `
+              <button type="button" id="btnSettingsEnablePush" style="padding: 6px 14px; background: #FFC900; border: 1px solid #E5B500; border-radius: 8px; color: #08090B; font-weight: 800; font-size: 12px; cursor: pointer;">Enable Chat Notifications</button>
+            `}
+          </div>
           <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 8px;">
-            <span class="settings-item-title" style="font-size: 13px; color: var(--ink); font-weight: 600;">WhatsApp Handover Ping</span>
+            <span class="settings-item-title" style="font-size: 13px; color: var(--ink); font-weight: 600;">Booking &amp; Handover Ping</span>
             <input type="checkbox" checked class="settings-checkbox" style="transform: scale(1.15); cursor: pointer;">
           </div>
           <div style="display: flex; justify-content: space-between; align-items: center;">
@@ -167,6 +181,44 @@
       if (window.PeerPassTheme) {
         window.PeerPassTheme.toggleTheme();
         openSettingsModal(); // Refresh view
+      }
+    });
+
+    document.getElementById('btnSettingsEnablePush')?.addEventListener('click', async () => {
+      if (typeof Notification === 'undefined') return;
+      try {
+        const perm = await Notification.requestPermission();
+        if (perm === 'granted') {
+          if (navigator.vibrate) navigator.vibrate([200, 100, 200, 100, 200]);
+          if ('serviceWorker' in navigator) {
+            const reg = await navigator.serviceWorker.ready;
+            reg?.showNotification('💬 PeerPass Notifications Active', {
+              body: 'You will now receive device alerts for new campus messages & bookings!',
+              icon: '/assets/icons/icon-192.png',
+              badge: '/assets/icons/icon-72.png',
+              vibrate: [200, 100, 200, 100, 200]
+            });
+          }
+          if (typeof window.toast === 'function') {
+            window.toast('Chat notifications active! Lock screen alerts enabled.', 'success');
+          }
+          openSettingsModal();
+        }
+      } catch (e) {}
+    });
+
+    document.getElementById('btnSettingsTestPush')?.addEventListener('click', async () => {
+      if ('serviceWorker' in navigator) {
+        const reg = await navigator.serviceWorker.ready;
+        reg?.showNotification('💬 Test Chat Alert', {
+          body: 'Notifications work smoothly on this device!',
+          icon: '/assets/icons/icon-192.png',
+          badge: '/assets/icons/icon-72.png',
+          vibrate: [200, 100, 200, 100, 200]
+        });
+        if (typeof window.toast === 'function') {
+          window.toast('Test notification sent!', 'success');
+        }
       }
     });
   }

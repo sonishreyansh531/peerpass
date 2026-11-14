@@ -277,11 +277,19 @@
     });
     listings = initialCombined;
     setupSortButton();
-    renderListings();
-    updateCategoryCounts();
-    updateRealHeroStats();
-    if (window.PeerPassProgress && typeof window.PeerPassProgress.done === 'function') {
-      window.PeerPassProgress.done();
+
+    if (initialCombined.length === 0) {
+      if (window.PeerPassProgress && typeof window.PeerPassProgress.start === 'function') {
+        window.PeerPassProgress.start();
+      }
+      renderSkeletonGrid();
+    } else {
+      renderListings();
+      updateCategoryCounts();
+      updateRealHeroStats();
+      if (window.PeerPassProgress && typeof window.PeerPassProgress.done === 'function') {
+        window.PeerPassProgress.done();
+      }
     }
 
     // 4. Background revalidation: Fetch latest from Supabase cloud database with timeout protection
@@ -344,15 +352,27 @@
           const prevSignature = listings.map(x => `${x.id}-${x.status}-${x.price}`).join('|');
           const nextSignature = combined.map(x => `${x.id}-${x.status}-${x.price}`).join('|');
 
-          if (prevSignature !== nextSignature) {
+          if (prevSignature !== nextSignature || listings.length === 0) {
             listings = combined;
             renderListings();
             updateCategoryCounts();
             updateRealHeroStats();
           }
+        } else if (initialCombined.length === 0) {
+          renderListings();
         }
       } catch (err) {
         console.warn('Supabase query notice:', err);
+        if (initialCombined.length === 0) renderListings();
+      } finally {
+        if (window.PeerPassProgress && typeof window.PeerPassProgress.done === 'function') {
+          window.PeerPassProgress.done();
+        }
+      }
+    } else if (initialCombined.length === 0) {
+      renderListings();
+      if (window.PeerPassProgress && typeof window.PeerPassProgress.done === 'function') {
+        window.PeerPassProgress.done();
       }
     }
 
@@ -458,6 +478,28 @@
     }
 
     return `<div class="item-placeholder-ui">${iconSvg}<span class="item-placeholder-label">${label}</span></div>`;
+  }
+
+  /**
+   * Renders lightweight pulse skeleton cards during initial listings fetch.
+   */
+  function renderSkeletonGrid() {
+    const grid = document.getElementById('listingGrid') || document.getElementById('listingsGrid') || document.querySelector('.listing-grid') || document.querySelector('.listings-grid');
+    if (!grid) return;
+    grid.innerHTML = Array.from({ length: 6 }).map(() => `
+      <div class="item-card skeleton-card">
+        <div class="skeleton-shimmer skeleton-image"></div>
+        <div class="skeleton-body">
+          <div class="skeleton-shimmer skeleton-line" style="width: 35%;"></div>
+          <div class="skeleton-shimmer skeleton-line" style="width: 80%; height: 16px;"></div>
+          <div class="skeleton-shimmer skeleton-line" style="width: 50%;"></div>
+          <div style="margin-top: auto; display: flex; justify-content: space-between; align-items: center; padding-top: 10px;">
+            <div class="skeleton-shimmer skeleton-line" style="width: 30%; height: 18px;"></div>
+            <div class="skeleton-shimmer skeleton-line" style="width: 45%; height: 28px; border-radius: 6px;"></div>
+          </div>
+        </div>
+      </div>
+    `).join('');
   }
 
   /**

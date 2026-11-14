@@ -1431,11 +1431,6 @@
       return;
     }
 
-    syncConversationsFromSupabase();
-    setupRealtimeChat();
-    fetchRegisteredStudents();
-    syncUserWithServiceWorker();
-
     dialog.classList.remove('is-auth-mode');
     dialog.classList.remove('is-item-detail-mode');
     dialog.classList.remove('is-listing-form-mode');
@@ -1478,12 +1473,12 @@
               </button>
             </div>
 
-            <!-- Optional WhatsApp-Style Device Notification Opt-in Prompt -->
+            <!-- Notification Opt-in Prompt -->
             ${needsNotifPermission ? `
               <div class="chat-notif-optin-banner" id="chatNotifOptInBanner">
                 <div style="display: flex; align-items: center; gap: 8px; overflow: hidden; flex: 1;">
                   <span style="font-size: 14px;">🔔</span>
-                  <span style="font-size: 11.5px; font-weight: 700; color: var(--ink); white-space: nowrap; overflow: hidden; text-overflow: ellipsis;">Get alerts when tab is closed</span>
+                  <span style="font-size: 11.5px; font-weight: 700; color: var(--ink); white-space: nowrap; overflow: hidden; text-overflow: ellipsis;">Enable chat notifications</span>
                 </div>
                 <button type="button" class="btn-chat-optin-enable" id="btnChatOptInEnable">Enable</button>
               </div>
@@ -1587,6 +1582,14 @@
     }
 
     renderActiveThread();
+
+    // Defer network operations by 80ms so modal pops open in 0ms with zero stutter
+    setTimeout(() => {
+      syncConversationsFromSupabase();
+      setupRealtimeChat();
+      fetchRegisteredStudents();
+      syncUserWithServiceWorker();
+    }, 80);
   }
 
   // -------------------------------------------------------------

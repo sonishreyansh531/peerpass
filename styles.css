@@ -2753,8 +2753,7 @@ html.mobile-dark .product-upload-zone:hover {
 }
 
 .app-dialog::backdrop {
-    background: #15251dc0;
-    backdrop-filter: blur(3px)
+    background: rgba(10, 16, 13, 0.82);
 }
 
 .dialog-shell {
@@ -4642,10 +4641,8 @@ html.mobile-dark .dialog-close:hover {
 }
 
 .app-dialog::backdrop {
-  background: radial-gradient(circle at 50% 30%, rgba(15, 23, 42, 0.28), rgba(15, 23, 42, 0.88));
-  backdrop-filter: blur(10px);
-  -webkit-backdrop-filter: blur(10px);
-  animation: backdropFade 0.25s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+  background: rgba(15, 23, 42, 0.85);
+  animation: backdropFade 0.18s ease-out forwards;
 }
 
 @keyframes backdropFade {
@@ -4657,8 +4654,6 @@ html.mobile-dark .dialog-close:hover {
 .auth-card {
   position: relative;
   background: var(--pp-surface);
-  backdrop-filter: blur(20px);
-  -webkit-backdrop-filter: blur(20px);
   border-radius: var(--pp-radius-card);
   padding: 34px 36px 36px;
   color: var(--pp-text-main);
@@ -7403,22 +7398,15 @@ input[type="email"],
    PEERPASS NEXT-GEN UI/UX ENHANCEMENTS & MOBILE REFINEMENTS
    ==================================================================== */
 
-/* 1. Window & Dialog Spring Animations */
+/* 1. Window & Dialog Spring Animations - Hardware-Accelerated (Zero Blur/Shadow Lag) */
 @keyframes dialogSpringIn {
   0% {
     opacity: 0;
-    transform: scale(0.92) translateY(24px);
-    filter: blur(4px);
-  }
-  60% {
-    opacity: 1;
-    transform: scale(1.015) translateY(-3px);
-    filter: blur(0px);
+    transform: scale(0.95) translateY(10px);
   }
   100% {
     opacity: 1;
     transform: scale(1) translateY(0);
-    filter: blur(0px);
   }
 }
 
@@ -7432,18 +7420,16 @@ input[type="email"],
 }
 
 .app-dialog[open] {
-  animation: dialogSpringIn 0.28s cubic-bezier(0.16, 1, 0.3, 1) forwards !important;
-  border-radius: 24px !important;
-  border: 1px solid rgba(15, 23, 42, 0.22) !important;
-  box-shadow: 0 30px 100px -20px rgba(0, 0, 0, 0.7), 0 0 0 1px rgba(255, 255, 255, 0.08) inset !important;
+  animation: dialogSpringIn 0.2s cubic-bezier(0.16, 1, 0.3, 1) forwards !important;
+  border-radius: 20px !important;
+  border: 1px solid rgba(255, 255, 255, 0.1) !important;
+  box-shadow: 0 16px 40px rgba(0, 0, 0, 0.5) !important;
   overflow: hidden !important;
 }
 
 .app-dialog::backdrop {
-  background: rgba(8, 10, 16, 0.78) !important;
-  backdrop-filter: blur(10px) !important;
-  -webkit-backdrop-filter: blur(10px) !important;
-  animation: backdropGlassFade 0.22s ease-out forwards !important;
+  background: rgba(8, 10, 16, 0.8) !important;
+  animation: backdropGlassFade 0.18s ease-out forwards !important;
 }
 
 /* 2. Global Frosted Glass Close Buttons */
@@ -7457,9 +7443,7 @@ input[type="email"],
   height: 34px !important;
   border-radius: 50% !important;
   border: 1px solid rgba(255, 255, 255, 0.16) !important;
-  background: rgba(18, 20, 29, 0.75) !important;
-  backdrop-filter: blur(8px) !important;
-  -webkit-backdrop-filter: blur(8px) !important;
+  background: rgba(18, 20, 29, 0.95) !important;
   color: #f1f5f9 !important;
   font-size: 15px !important;
   font-weight: 700 !important;
@@ -7747,9 +7731,7 @@ html.dark-mode, html.mobile-dark {
   height: 32px !important;
   border-radius: 50% !important;
   border: 1px solid rgba(255, 255, 255, 0.16) !important;
-  background: rgba(255, 255, 255, 0.08) !important;
-  backdrop-filter: blur(8px) !important;
-  -webkit-backdrop-filter: blur(8px) !important;
+  background: rgba(26, 29, 36, 0.95) !important;
   color: #F5F3EF !important;
   font-size: 14px !important;
   font-weight: 700 !important;
@@ -9665,9 +9647,7 @@ html:not(.dark-mode) .item-detail-close-btn:hover {
   position: absolute;
   bottom: 12px;
   right: 12px;
-  background: rgba(8, 9, 11, 0.82);
-  backdrop-filter: blur(8px);
-  -webkit-backdrop-filter: blur(8px);
+  background: rgba(8, 9, 11, 0.92);
   color: #F5F3EF;
   font-size: 11px;
   font-weight: 700;
@@ -10028,8 +10008,7 @@ html.mobile-dark .btn-choice-sell div div {
   align-items: center;
   justify-content: space-between;
   padding: 12px 18px;
-  backdrop-filter: blur(10px);
-  -webkit-backdrop-filter: blur(10px);
+  background: var(--surface, #0d0f12);
 }
 
 html:not(.dark-mode):not(.mobile-dark) .listing-modal-sticky-header {
@@ -11385,6 +11364,55 @@ html.mobile-dark .skeleton-shimmer {
 .skeleton-line {
   height: 12px;
   border-radius: 4px;
+}
+
+/* ====================================================================
+   MOBILE & TOUCH GPU PERFORMANCE ENHANCEMENTS
+   Disable expensive blur shaders and pointer hover physics on touch devices
+   ==================================================================== */
+@media (hover: none), (max-width: 768px) {
+  * {
+    -webkit-tap-highlight-color: transparent;
+  }
+
+  .item-card {
+    transition: transform 0.15s ease, border-color 0.15s ease !important;
+    transform: none !important;
+    box-shadow: 0 4px 14px rgba(0, 0, 0, 0.08) !important;
+  }
+
+  .item-card:hover {
+    transform: none !important;
+    box-shadow: 0 4px 14px rgba(0, 0, 0, 0.08) !important;
+  }
+
+  html.dark-mode .item-card,
+  html.mobile-dark .item-card,
+  html.dark-mode .item-card:hover,
+  html.mobile-dark .item-card:hover {
+    box-shadow: 0 4px 16px rgba(0, 0, 0, 0.5) !important;
+  }
+
+  /* Strip mobile backdrop-filters for guaranteed 60fps/120fps touch scrolling */
+  .topbar,
+  .nav-drawer,
+  .mobile-search,
+  .hero-clean-preview,
+  .item-tag,
+  .app-dialog,
+  .app-dialog::backdrop {
+    backdrop-filter: none !important;
+    -webkit-backdrop-filter: none !important;
+  }
+
+  .topbar {
+    background: rgba(245, 243, 239, 0.98) !important;
+  }
+
+  html.dark-mode .topbar,
+  html.mobile-dark .topbar {
+    background: rgba(8, 9, 11, 0.98) !important;
+  }
 }
 
 

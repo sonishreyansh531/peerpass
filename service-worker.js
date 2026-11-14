@@ -2,7 +2,7 @@
 // PEERPASS SERVICE WORKER - Offline Support, Caching & Native Push
 // ============================================================
 
-const CACHE_NAME = 'peerpass-v4';
+const CACHE_NAME = 'peerpass-v5';
 const CONFIG_CACHE = 'peerpass-sw-meta';
 const STATIC_ASSETS = [
   '/',
