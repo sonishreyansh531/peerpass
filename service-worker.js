@@ -2,7 +2,7 @@
 // PEERPASS SERVICE WORKER - Offline Support, Caching & Native Push
 // ============================================================
 
-const CACHE_NAME = 'peerpass-v5';
+const CACHE_NAME = 'peerpass-v6';
 const CONFIG_CACHE = 'peerpass-sw-meta';
 const STATIC_ASSETS = [
   '/',
@@ -157,11 +157,17 @@ async function checkSupabaseNotificationsInBackground() {
     const notifs = await res.json();
     if (!Array.isArray(notifs) || notifs.length === 0) return;
 
+    const windowClients = await self.clients.matchAll({ type: 'window', includeUncontrolled: true });
+    const hasVisibleClient = windowClients.some(client => client.visibilityState === 'visible');
+
     let newestTime = lastSeenTime || 0;
     for (const n of notifs) {
       const nTime = new Date(n.created_at || 0).getTime();
       if (nTime > (lastSeenTime || 0)) {
         if (nTime > newestTime) newestTime = nTime;
+
+        // If user already has the tab open and visible, the web app displays the message in-page
+        if (hasVisibleClient) continue;
 
         const isMsg = n.type === 'chat_message' || (n.title && n.title.includes('Message'));
         const title = n.title || '💬 New PeerPass Message';
@@ -171,9 +177,9 @@ async function checkSupabaseNotificationsInBackground() {
           body: body,
           icon: '/assets/icons/icon-192.png',
           badge: '/assets/icons/icon-72.png',
-          vibrate: [200, 100, 200, 100, 200], // WhatsApp signature double buzz
+          vibrate: [], // Zero vibration per user requirement
           tag: 'peerpass_alert_' + (n.id || nTime),
-          renotify: true,
+          renotify: false,
           requireInteraction: false,
           silent: false,
           data: {
@@ -240,9 +246,9 @@ self.addEventListener('push', (event) => {
     body: cleanBody,
     icon: '/assets/icons/icon-192.png',
     badge: '/assets/icons/icon-72.png',
-    vibrate: [200, 100, 200, 100, 200], // WhatsApp signature double-buzz
+    vibrate: [], // Zero vibration per user requirement
     tag: `peerpass_chat_${convId || 'general'}`,
-    renotify: true,
+    renotify: false,
     requireInteraction: false,
     silent: false,
     data: {
@@ -285,9 +291,9 @@ self.addEventListener('message', (event) => {
       body: data.body || '',
       icon: '/assets/icons/icon-192.png',
       badge: '/assets/icons/icon-72.png',
-      vibrate: [200, 100, 200, 100, 200],
+      vibrate: [], // Zero vibration per user requirement
       tag: data.tag || `peerpass_chat_${Date.now()}`,
-      renotify: true,
+      renotify: false,
       requireInteraction: false,
       silent: false,
       data: {

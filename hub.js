@@ -189,14 +189,13 @@
       try {
         const perm = await Notification.requestPermission();
         if (perm === 'granted') {
-          if (navigator.vibrate) navigator.vibrate([200, 100, 200, 100, 200]);
           if ('serviceWorker' in navigator) {
             const reg = await navigator.serviceWorker.ready;
             reg?.showNotification('💬 PeerPass Notifications Active', {
               body: 'You will now receive device alerts for new campus messages & bookings!',
               icon: '/assets/icons/icon-192.png',
               badge: '/assets/icons/icon-72.png',
-              vibrate: [200, 100, 200, 100, 200]
+              vibrate: []
             });
           }
           if (typeof window.toast === 'function') {
@@ -214,7 +213,7 @@
           body: 'Notifications work smoothly on this device!',
           icon: '/assets/icons/icon-192.png',
           badge: '/assets/icons/icon-72.png',
-          vibrate: [200, 100, 200, 100, 200]
+          vibrate: []
         });
         if (typeof window.toast === 'function') {
           window.toast('Test notification sent!', 'success');

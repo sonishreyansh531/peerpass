@@ -143,12 +143,8 @@
     }
   });
 
-  // Native Browser / Desktop / Mobile Push Alert (WhatsApp style)
+  // Native Browser / Desktop / Mobile Push Alert (Zero Vibration, Single Notification)
   async function showNativeBrowserNotification(title, body, onClick) {
-    try {
-      if (navigator.vibrate) navigator.vibrate([200, 100, 200, 100, 200]);
-    } catch (e) {}
-
     if (document.hidden) {
       flashTabTitle(title);
     }
@@ -157,9 +153,9 @@
       body: body,
       icon: '/assets/icons/icon-192.png',
       badge: '/assets/icons/icon-72.png',
-      vibrate: [200, 100, 200, 100, 200], // WhatsApp style double buzz
+      vibrate: [],
       tag: 'peerpass_booking_' + Date.now(),
-      renotify: true,
+      renotify: false,
       requireInteraction: false,
       silent: false,
       data: {
@@ -2284,8 +2280,10 @@
                 unreadCount++;
                 refreshNotificationBadge();
               }
-              // Show toast for new notification
-              toast(newNotif.title + ': ' + (newNotif.body || '').substring(0, 80), 'info');
+              // Only show toast for non-chat events (booking requests, confirmations) to avoid duplicate toasts with PeerPassChat
+              if (newNotif.type !== 'chat_message') {
+                toast(newNotif.title + ': ' + (newNotif.body || '').substring(0, 80), 'info');
+              }
             }
           }
         )

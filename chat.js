@@ -499,27 +499,41 @@
     }).catch(() => {});
   }
 
-  // WhatsApp-Style Native Push & Device Notification
+  // Deduplication cache to guarantee notifications fire strictly once per message
+  const seenNotificationFingerprints = new Map();
+
+  // Native Device Push & Alert (Zero Vibration, Single Delivery Guarantee)
   async function showNativeChatBrowserNotification(senderName, snippet, conversationId) {
-    try {
-      if (navigator.vibrate) navigator.vibrate([200, 100, 200, 100, 200]);
-    } catch (e) {}
+    const cleanSnippet = (snippet || 'New campus message').replace(/\[BUY_REQUEST\]/g, '🛍️ Purchase: ').trim();
+    const notifKey = `${conversationId || 'general'}_${senderName}_${cleanSnippet}`;
+    const now = Date.now();
+    const lastTime = seenNotificationFingerprints.get(notifKey);
+
+    // Strictly send notification only a single time (prevent 2-3 duplicate bursts across channels)
+    if (lastTime && (now - lastTime < 7000)) {
+      return;
+    }
+    seenNotificationFingerprints.set(notifKey, now);
+    if (seenNotificationFingerprints.size > 150) {
+      for (const [k, ts] of seenNotificationFingerprints.entries()) {
+        if (now - ts > 15000) seenNotificationFingerprints.delete(k);
+      }
+    }
 
     if (document.hidden) {
       flashChatTabTitle(`Message from ${senderName}`);
     }
 
     const title = `💬 ${senderName}`;
-    const cleanSnippet = (snippet || 'New campus message').replace(/\[BUY_REQUEST\]/g, '🛍️ Purchase: ');
     const tag = `peerpass_chat_${conversationId || 'msg'}`;
 
     const options = {
       body: cleanSnippet,
       icon: '/assets/icons/icon-192.png',
       badge: '/assets/icons/icon-72.png',
-      vibrate: [200, 100, 200, 100, 200], // WhatsApp signature double buzz
+      vibrate: [], // Zero vibration per user requirement
       tag: tag,
-      renotify: true,
+      renotify: false,
       requireInteraction: false,
       silent: false,
       data: {
@@ -550,8 +564,9 @@
           body: cleanSnippet,
           icon: '/assets/icons/icon-192.png',
           badge: '/assets/icons/icon-72.png',
+          vibrate: [],
           tag: tag,
-          renotify: true
+          renotify: false
         });
         notif.onclick = () => {
           window.focus();
@@ -677,36 +692,71 @@
   }
 
   // -------------------------------------------------------------
-  // 5. FETCH ALL REGISTERED STUDENTS ON PEERPASS
+  // 5. CAMPUS STUDENTS DIRECTORY & ACTIVE USER EXCLUSION
   // -------------------------------------------------------------
+  function getCampusStudents(query = '') {
+    const user = window.peerPassGetCurrentUser ? window.peerPassGetCurrentUser() : null;
+    const myId = user?.id ? String(user.id).toLowerCase().trim() : '';
+    const myEmail = user?.email ? String(user.email).toLowerCase().trim() : '';
+
+    // Strictly exclude the active logged-in user by ID and MANIT email
+    let list = (registeredStudents || []).filter(s => {
+      if (!s) return false;
+      const sId = s.user_id ? String(s.user_id).toLowerCase().trim() : '';
+      const sEmail = (s.manit_email || s.email) ? String(s.manit_email || s.email).toLowerCase().trim() : '';
+      if (myId && sId === myId) return false;
+      if (myEmail && sEmail && sEmail === myEmail) return false;
+      return true;
+    });
+
+    const q = (query || '').toLowerCase().trim();
+    if (q) {
+      list = list.filter(s =>
+        (s.full_name && s.full_name.toLowerCase().includes(q)) ||
+        (s.branch && s.branch.toLowerCase().includes(q)) ||
+        (s.hostel && s.hostel.toLowerCase().includes(q))
+      );
+    }
+    return list;
+  }
+
+  function updateStudentsBadge() {
+    const students = getCampusStudents();
+    const studentsBadge = document.getElementById('chatTabStudentsBadge');
+    if (studentsBadge) {
+      studentsBadge.textContent = String(students.length || '0');
+    }
+  }
+
   async function fetchRegisteredStudents(force = false) {
     if (registeredStudents.length > 0 && !force) {
+      updateStudentsBadge();
       return registeredStudents;
     }
 
     isLoadingStudents = true;
-    const user = window.peerPassGetCurrentUser ? window.peerPassGetCurrentUser() : null;
     const sb = window.getSupabaseClient ? window.getSupabaseClient() : null;
 
     try {
       if (sb) {
         const { data, error } = await sb
           .from('student_profiles')
-          .select('user_id, full_name, branch, study_year, hostel, verification_status')
+          .select('*')
           .order('full_name', { ascending: true });
 
-        if (!error && Array.isArray(data) && data.length > 0) {
-          registeredStudents = data.filter(p => !user || String(p.user_id) !== String(user.id));
-          localStorage.setItem(STORAGE_STUDENTS, JSON.stringify(registeredStudents));
+        if (!error && Array.isArray(data)) {
+          registeredStudents = data;
+          try {
+            localStorage.setItem(STORAGE_STUDENTS, JSON.stringify(registeredStudents));
+          } catch (e) {}
         }
       }
 
-      if (registeredStudents.length === 0 && window.PeerPassMarketplace && typeof window.PeerPassMarketplace.getListings === 'function') {
+      // Merge any listing sellers who may not be in student_profiles yet
+      if (window.PeerPassMarketplace && typeof window.PeerPassMarketplace.getListings === 'function') {
         const listings = window.PeerPassMarketplace.getListings();
-        const seen = new Set();
         listings.forEach(l => {
-          if (l.user_id && (!user || String(l.user_id) !== String(user.id)) && !seen.has(l.user_id)) {
-            seen.add(l.user_id);
+          if (l.user_id && !registeredStudents.some(s => String(s.user_id).toLowerCase() === String(l.user_id).toLowerCase())) {
             registeredStudents.push({
               user_id: l.user_id,
               full_name: l.owner_name || 'Verified Student',
@@ -723,11 +773,7 @@
       isLoadingStudents = false;
     }
 
-    const studentsBadge = document.getElementById('chatTabStudentsBadge');
-    if (studentsBadge) {
-      studentsBadge.textContent = String(registeredStudents.length || '');
-    }
-
+    updateStudentsBadge();
     return registeredStudents;
   }
 
@@ -1469,7 +1515,7 @@
               </button>
               <button type="button" class="chat-tab-btn ${currentSidebarTab === 'students' ? 'active' : ''}" id="chatTabStudents">
                 <span>Campus Students</span>
-                <span class="chat-tab-badge" id="chatTabStudentsBadge">${registeredStudents.length || ''}</span>
+                <span class="chat-tab-badge" id="chatTabStudentsBadge">${getCampusStudents().length || ''}</span>
               </button>
             </div>
 
@@ -1530,7 +1576,6 @@
           document.getElementById('chatNotifOptInBanner')?.remove();
           syncUserWithServiceWorker();
           playChatChime();
-          if (navigator.vibrate) navigator.vibrate([200, 100, 200, 100, 200]);
           showNativeChatBrowserNotification('PeerPass Alerts', 'Notifications active! You will now receive alerts when peers message you, even when tab is closed.', null);
           if (typeof window.toast === 'function') {
             window.toast('Notifications enabled! Alerts active.', 'success');
@@ -1564,6 +1609,9 @@
         searchInput.placeholder = 'Search students by name or branch...';
       }
       renderStudentsList();
+      fetchRegisteredStudents(true).then(() => {
+        if (currentSidebarTab === 'students') renderStudentsList();
+      });
     });
 
     searchInput?.addEventListener('input', e => {
@@ -1582,12 +1630,15 @@
     }
 
     renderActiveThread();
+    updateStudentsBadge();
 
     // Defer network operations by 80ms so modal pops open in 0ms with zero stutter
     setTimeout(() => {
       syncConversationsFromSupabase();
       setupRealtimeChat();
-      fetchRegisteredStudents();
+      fetchRegisteredStudents(true).then(() => {
+        if (currentSidebarTab === 'students') renderStudentsList();
+      });
       syncUserWithServiceWorker();
     }, 80);
   }
@@ -1713,22 +1764,16 @@
       return;
     }
 
-    let students = registeredStudents;
-    const q = (query || '').toLowerCase().trim();
-    if (q) {
-      students = students.filter(s =>
-        (s.full_name && s.full_name.toLowerCase().includes(q)) ||
-        (s.branch && s.branch.toLowerCase().includes(q)) ||
-        (s.hostel && s.hostel.toLowerCase().includes(q))
-      );
-    }
+    const students = getCampusStudents(query);
+    updateStudentsBadge();
 
     if (students.length === 0) {
+      const q = (query || '').trim();
       listEl.innerHTML = `
         <div style="text-align: center; padding: 40px 16px; color: var(--muted);">
           <div style="font-size: 24px; margin-bottom: 8px;">🎓</div>
           <div style="font-size: 13.5px; font-weight: 700; color: var(--ink); margin-bottom: 4px;">
-            ${q ? 'No students match "' + esc(q) + '"' : 'No registered students found'}
+            ${q ? 'No students match "' + esc(q) + '"' : 'No other students registered yet'}
           </div>
           <div style="font-size: 12px; line-height: 1.4;">
             ${q ? 'Try searching by a different name or branch.' : 'When other MANIT students register, they will appear here.'}
