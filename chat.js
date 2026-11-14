@@ -470,22 +470,87 @@
     }
   });
 
-  function showNativeChatBrowserNotification(senderName, snippet, conversationId) {
+  // -------------------------------------------------------------
+  // SERVICE WORKER PERSISTENT SYNC (FOR BACKGROUND NOTIFICATIONS)
+  // -------------------------------------------------------------
+  function syncUserWithServiceWorker() {
+    const user = window.peerPassGetCurrentUser ? window.peerPassGetCurrentUser() : null;
+    if (!user?.id || !('serviceWorker' in navigator)) return;
+
+    const payload = {
+      type: 'PEERPASS_USER_SYNC',
+      userId: user.id,
+      supabaseUrl: window.PEERPASS_SUPABASE_URL || 'https://spambtycfsinmwgkiavz.supabase.co',
+      supabaseKey: window.PEERPASS_SUPABASE_PUBLISHABLE_KEY || 'sb_publishable_jsqES7jKFis35WG9oCpBgg_oooRaKAs'
+    };
+
+    if (navigator.serviceWorker.controller) {
+      navigator.serviceWorker.controller.postMessage(payload);
+    }
+    navigator.serviceWorker.ready.then(reg => {
+      if (reg.active) {
+        reg.active.postMessage(payload);
+      }
+      if ('periodicSync' in reg) {
+        reg.periodicSync.register('peerpass-unread-check', {
+          minInterval: 60 * 1000
+        }).catch(() => {});
+      }
+    }).catch(() => {});
+  }
+
+  // WhatsApp-Style Native Push & Device Notification
+  async function showNativeChatBrowserNotification(senderName, snippet, conversationId) {
     try {
-      if (navigator.vibrate) navigator.vibrate([120, 60, 120]);
+      if (navigator.vibrate) navigator.vibrate([200, 100, 200, 100, 200]);
     } catch (e) {}
 
     if (document.hidden) {
       flashChatTabTitle(`Message from ${senderName}`);
     }
 
+    const title = `💬 ${senderName}`;
+    const cleanSnippet = (snippet || 'New campus message').replace(/\[BUY_REQUEST\]/g, '🛍️ Purchase: ');
+    const tag = `peerpass_chat_${conversationId || 'msg'}`;
+
+    const options = {
+      body: cleanSnippet,
+      icon: '/assets/icons/icon-192.png',
+      badge: '/assets/icons/icon-72.png',
+      vibrate: [200, 100, 200, 100, 200], // WhatsApp signature double buzz
+      tag: tag,
+      renotify: true,
+      requireInteraction: false,
+      silent: false,
+      data: {
+        conversation_id: conversationId,
+        url: `/?chat=${conversationId}`
+      },
+      actions: [
+        { action: 'open_chat', title: 'Reply' },
+        { action: 'dismiss', title: 'Dismiss' }
+      ]
+    };
+
+    // 1. Prefer Service Worker registration (native Android & Desktop OS push tray integration)
+    if ('serviceWorker' in navigator) {
+      try {
+        const reg = await navigator.serviceWorker.ready;
+        if (reg && typeof reg.showNotification === 'function') {
+          await reg.showNotification(title, options);
+          return;
+        }
+      } catch (err) {}
+    }
+
+    // 2. Standard Notification constructor fallback
     try {
       if (typeof Notification !== 'undefined' && Notification.permission === 'granted') {
-        const notif = new Notification(`💬 Message from ${senderName}`, {
-          body: snippet,
-          icon: 'assets/peerpass-icon.jpg',
-          badge: 'assets/peerpass-icon.jpg',
-          tag: 'peerpass_chat_' + Date.now(),
+        const notif = new Notification(title, {
+          body: cleanSnippet,
+          icon: '/assets/icons/icon-192.png',
+          badge: '/assets/icons/icon-72.png',
+          tag: tag,
           renotify: true
         });
         notif.onclick = () => {
@@ -1369,6 +1434,7 @@
     syncConversationsFromSupabase();
     setupRealtimeChat();
     fetchRegisteredStudents();
+    syncUserWithServiceWorker();
 
     dialog.classList.remove('is-auth-mode');
     dialog.classList.remove('is-item-detail-mode');
@@ -1381,6 +1447,8 @@
     } else {
       currentSidebarTab = 'students';
     }
+
+    const needsNotifPermission = (typeof Notification !== 'undefined' && Notification.permission === 'default');
 
     content.innerHTML = `
       <div id="peerpassChatContainer" class="peerpass-chat-modal ${activeConversationId ? 'has-active-thread' : ''}">
@@ -1409,6 +1477,17 @@
                 <span class="chat-tab-badge" id="chatTabStudentsBadge">${registeredStudents.length || ''}</span>
               </button>
             </div>
+
+            <!-- Optional WhatsApp-Style Device Notification Opt-in Prompt -->
+            ${needsNotifPermission ? `
+              <div class="chat-notif-optin-banner" id="chatNotifOptInBanner">
+                <div style="display: flex; align-items: center; gap: 8px; overflow: hidden; flex: 1;">
+                  <span style="font-size: 14px;">🔔</span>
+                  <span style="font-size: 11.5px; font-weight: 700; color: var(--ink); white-space: nowrap; overflow: hidden; text-overflow: ellipsis;">Get alerts when tab is closed</span>
+                </div>
+                <button type="button" class="btn-chat-optin-enable" id="btnChatOptInEnable">Enable</button>
+              </div>
+            ` : ''}
 
             <!-- Search Input -->
             <div class="chat-search-wrap" style="position: relative;">
@@ -1447,6 +1526,23 @@
     dialog.addEventListener('close', () => {
       dialog.classList.remove('is-chat-mode');
     }, { once: true });
+
+    // WhatsApp-Style Notification Opt-in Click Handler
+    document.getElementById('btnChatOptInEnable')?.addEventListener('click', async () => {
+      try {
+        const perm = await Notification.requestPermission();
+        if (perm === 'granted') {
+          document.getElementById('chatNotifOptInBanner')?.remove();
+          syncUserWithServiceWorker();
+          playChatChime();
+          if (navigator.vibrate) navigator.vibrate([200, 100, 200, 100, 200]);
+          showNativeChatBrowserNotification('PeerPass Alerts', 'Notifications active! You will now receive alerts when peers message you, even when tab is closed.', null);
+          if (typeof window.toast === 'function') {
+            window.toast('Notifications enabled! Alerts active.', 'success');
+          }
+        }
+      } catch (e) {}
+    });
 
     // Tab buttons event listeners
     const tabChatsBtn = document.getElementById('chatTabChats');
@@ -2204,12 +2300,46 @@
     });
   }
 
+  function checkDeepLinkedChat() {
+    try {
+      const params = new URLSearchParams(window.location.search);
+      const targetConvId = params.get('chat');
+      if (targetConvId) {
+        const cleanUrl = window.location.pathname + window.location.hash;
+        window.history.replaceState({}, document.title, cleanUrl);
+
+        if (targetConvId === 'latest') {
+          if (conversations.length > 0) activeConversationId = conversations[0].id;
+        } else {
+          activeConversationId = targetConvId;
+        }
+        currentSidebarTab = 'chats';
+        openChatModal();
+      }
+    } catch (e) {}
+  }
+
+  // Listen for deep-link messages from Service Worker notification clicks
+  if ('serviceWorker' in navigator) {
+    navigator.serviceWorker.addEventListener('message', e => {
+      if (e.data?.type === 'PEERPASS_OPEN_CHAT' && e.data.conversationId) {
+        activeConversationId = e.data.conversationId;
+        currentSidebarTab = 'chats';
+        openChatModal();
+        renderConversationsList();
+        renderActiveThread();
+      }
+    });
+  }
+
   function autoInitRealtime() {
     const user = window.peerPassGetCurrentUser ? window.peerPassGetCurrentUser() : null;
     if (user?.id) {
       setupRealtimeChat();
       syncConversationsFromSupabase();
       fetchRegisteredStudents();
+      syncUserWithServiceWorker();
+      checkDeepLinkedChat();
     }
   }
 

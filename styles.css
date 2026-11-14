@@ -11147,6 +11147,38 @@ html:not(.dark-mode):not(.mobile-dark) .chat-input-bar input {
   color: #F8FAFC;
 }
 
+/* WhatsApp-Style Notification Opt-in Banner */
+.chat-notif-optin-banner {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  background: rgba(16, 185, 129, 0.1);
+  border: 1px solid rgba(16, 185, 129, 0.3);
+  border-radius: 9px;
+  padding: 8px 12px;
+  margin: 10px 0;
+  animation: itemCascadeIn 0.2s ease both;
+}
+
+.btn-chat-optin-enable {
+  background: #10b981;
+  color: #ffffff;
+  border: none;
+  border-radius: 7px;
+  font-size: 11.5px;
+  font-weight: 700;
+  padding: 5px 11px;
+  cursor: pointer;
+  white-space: nowrap;
+  transition: all 0.15s ease;
+}
+
+.btn-chat-optin-enable:hover {
+  background: #059669;
+  transform: translateY(-1px);
+}
+
 /* Structured Purchase Request Card Inside Chat Thread */
 .chat-buy-card {
   background: rgba(251, 191, 36, 0.08);

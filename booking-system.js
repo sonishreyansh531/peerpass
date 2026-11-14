@@ -143,23 +143,53 @@
     }
   });
 
-  // Native Browser / Desktop / Mobile Push Alert
-  function showNativeBrowserNotification(title, body, onClick) {
+  // Native Browser / Desktop / Mobile Push Alert (WhatsApp style)
+  async function showNativeBrowserNotification(title, body, onClick) {
     try {
-      if (navigator.vibrate) navigator.vibrate([150, 75, 150]);
+      if (navigator.vibrate) navigator.vibrate([200, 100, 200, 100, 200]);
     } catch (e) {}
 
     if (document.hidden) {
       flashTabTitle(title);
     }
 
+    const options = {
+      body: body,
+      icon: '/assets/icons/icon-192.png',
+      badge: '/assets/icons/icon-72.png',
+      vibrate: [200, 100, 200, 100, 200], // WhatsApp style double buzz
+      tag: 'peerpass_booking_' + Date.now(),
+      renotify: true,
+      requireInteraction: false,
+      silent: false,
+      data: {
+        url: '/?tab=hub'
+      },
+      actions: [
+        { action: 'open', title: 'View Request' },
+        { action: 'dismiss', title: 'Dismiss' }
+      ]
+    };
+
+    // 1. Prefer Service Worker registration (native Android & Desktop OS push tray integration)
+    if ('serviceWorker' in navigator) {
+      try {
+        const reg = await navigator.serviceWorker.ready;
+        if (reg && typeof reg.showNotification === 'function') {
+          await reg.showNotification(title, options);
+          return;
+        }
+      } catch (err) {}
+    }
+
+    // 2. Standard Notification constructor fallback
     try {
       if (typeof Notification !== 'undefined' && Notification.permission === 'granted') {
         const notif = new Notification(title, {
           body: body,
-          icon: 'assets/peerpass-icon.jpg',
-          badge: 'assets/peerpass-icon.jpg',
-          tag: 'peerpass_booking_' + Date.now(),
+          icon: '/assets/icons/icon-192.png',
+          badge: '/assets/icons/icon-72.png',
+          tag: options.tag,
           renotify: true
         });
         notif.onclick = () => {

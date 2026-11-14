@@ -554,11 +554,15 @@
 
   </script>
 
-  <!-- Service Worker Registration -->
+  <!-- Service Worker Registration & WhatsApp-Style Push Readiness -->
   <script>
     if ('serviceWorker' in navigator) {
       window.addEventListener('load', function() {
-        navigator.serviceWorker.register('/service-worker.js').catch(function() {});
+        navigator.serviceWorker.register('/service-worker.js').then(function(reg) {
+          if (reg && typeof reg.update === 'function') reg.update();
+        }).catch(function(e) {
+          console.warn('ServiceWorker registration notice:', e);
+        });
       });
     }
   </script>
