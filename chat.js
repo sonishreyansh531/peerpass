@@ -184,6 +184,20 @@
 
     const user = window.peerPassGetCurrentUser ? window.peerPassGetCurrentUser() : null;
     const myId = user?.id ? String(user.id).toLowerCase() : '';
+    const myName = (user?.user_metadata?.full_name || '').trim().toLowerCase();
+
+    // 0. Eliminate true self-chats where user is chatting with themselves
+    conversations = conversations.filter(c => {
+      if (!c) return false;
+      const bId = c.buyer_id ? String(c.buyer_id).toLowerCase() : '';
+      const sId = c.seller_id ? String(c.seller_id).toLowerCase() : '';
+      const cpId = c.counterpart_id ? String(c.counterpart_id).toLowerCase() : '';
+
+      // If user is both buyer and seller, or user is counterpart and there is no other participant
+      if (myId && bId === myId && sId === myId) return false;
+      if (myId && cpId === myId && (!bId || bId === myId) && (!sId || sId === myId)) return false;
+      return true;
+    });
 
     // Gather listings pool to resolve item titles, images, and prices
     const allListings = (window.PeerPassMarketplace && typeof window.PeerPassMarketplace.getListings === 'function')
@@ -203,11 +217,39 @@
 
     // 1. Resolve and normalize metadata for all conversations
     conversations.forEach(c => {
-      if (!c.counterpart_id) {
-        if (myId && String(c.buyer_id).toLowerCase() === myId) {
-          c.counterpart_id = c.seller_id;
-        } else {
+      const bId = c.buyer_id ? String(c.buyer_id).toLowerCase() : '';
+      const sId = c.seller_id ? String(c.seller_id).toLowerCase() : '';
+      let cpId = c.counterpart_id ? String(c.counterpart_id).toLowerCase() : '';
+
+      // Fix counterpart if it was mistakenly set to the active user!
+      if (myId && (cpId === myId || !cpId)) {
+        if (bId && bId !== myId) {
           c.counterpart_id = c.buyer_id;
+        } else if (sId && sId !== myId) {
+          c.counterpart_id = c.seller_id;
+        }
+      } else if (!c.counterpart_id) {
+        c.counterpart_id = (myId && bId === myId) ? c.seller_id : c.buyer_id;
+      }
+
+      // If counterpart name matches the current user or is a scholar number, fix it!
+      const currentCpName = (c.counterpart_name || '').trim();
+      const isScholarNum = /^\d+$/.test(currentCpName);
+      const isMyName = myName && currentCpName.toLowerCase() === myName;
+      if (isScholarNum || isMyName || !currentCpName) {
+        const effectiveCpId = c.counterpart_id ? String(c.counterpart_id).toLowerCase() : '';
+        const foundStudent = (registeredStudents || []).find(s => 
+          (s.user_id && String(s.user_id).toLowerCase() === effectiveCpId) ||
+          (effectiveCpId && s.user_id && String(s.user_id).toLowerCase().includes(effectiveCpId))
+        );
+        if (foundStudent && foundStudent.full_name && !/^\d+$/.test(foundStudent.full_name.trim())) {
+          c.counterpart_name = foundStudent.full_name.trim();
+          c.counterpart_year = formatStudyYearLabel(foundStudent.study_year);
+        } else if (profilesCache[c.counterpart_id]?.full_name && !/^\d+$/.test(profilesCache[c.counterpart_id].full_name)) {
+          c.counterpart_name = profilesCache[c.counterpart_id].full_name;
+          c.counterpart_year = profilesCache[c.counterpart_id].academic_year || c.counterpart_year;
+        } else {
+          c.counterpart_name = 'Peer Student';
         }
       }
 
@@ -248,11 +290,29 @@
       }
     });
 
+    // Cross-conversation counterpart normalization:
+    // If one conversation has counterpart_name (e.g. 'Rishabh') and has a valid counterpart_id,
+    // backfill that counterpart_id into any other conversation with counterpart_name 'Rishabh'
+    const nameToId = new Map();
+    conversations.forEach(c => {
+      const name = (c.counterpart_name || '').trim().toLowerCase();
+      if (name && name !== 'peer student' && name !== 'student' && c.counterpart_id) {
+        nameToId.set(name, c.counterpart_id);
+      }
+    });
+    conversations.forEach(c => {
+      const name = (c.counterpart_name || '').trim().toLowerCase();
+      if ((!c.counterpart_id || (myId && String(c.counterpart_id).toLowerCase() === myId)) && nameToId.has(name)) {
+        c.counterpart_id = nameToId.get(name);
+      }
+    });
+
     // 2. Group conversations by composite key: counterpart + item
     const groups = new Map();
 
     conversations.forEach(c => {
-      const counterpartKey = String(c.counterpart_id || '').toLowerCase();
+      const counterpartKey = String(c.counterpart_id || '').toLowerCase() || 
+                             String(c.counterpart_name || '').trim().toLowerCase();
       const cleanTitle = (c.item_title || '').trim().toLowerCase();
 
       let itemKey = 'direct';
@@ -308,7 +368,7 @@
         if (!primary.item_price && dup.item_price) {
           primary.item_price = dup.item_price;
         }
-        if (!primary.counterpart_name && dup.counterpart_name) {
+        if ((!primary.counterpart_name || primary.counterpart_name === 'Peer Student') && dup.counterpart_name && dup.counterpart_name !== 'Peer Student') {
           primary.counterpart_name = dup.counterpart_name;
         }
         if (!primary.counterpart_year && dup.counterpart_year) {
@@ -323,7 +383,7 @@
             (pm.id && dm.id && String(pm.id) === String(dm.id)) ||
             (String(pm.sender_id).toLowerCase() === String(dm.sender_id).toLowerCase() &&
              (pm.content || '').trim() === (dm.content || '').trim() &&
-             Math.abs(new Date(pm.created_at || 0) - new Date(dm.created_at || 0)) < 15000)
+             Math.abs(new Date(pm.created_at || 0) - new Date(dm.created_at || 0)) < 60000)
           );
           if (!alreadyExists) {
             primaryMsgs.push({
@@ -709,6 +769,15 @@
       return true;
     });
 
+    // Deduplicate students by user_id and full_name
+    const seen = new Set();
+    list = list.filter(s => {
+      const key = (s.user_id ? String(s.user_id).toLowerCase() : '') || (s.full_name ? s.full_name.toLowerCase().trim() : '');
+      if (!key || seen.has(key)) return false;
+      seen.add(key);
+      return true;
+    });
+
     const q = (query || '').toLowerCase().trim();
     if (q) {
       list = list.filter(s =>
@@ -753,20 +822,31 @@
       }
 
       // Merge any listing sellers who may not be in student_profiles yet
+      let allListings = [];
       if (window.PeerPassMarketplace && typeof window.PeerPassMarketplace.getListings === 'function') {
-        const listings = window.PeerPassMarketplace.getListings();
-        listings.forEach(l => {
-          if (l.user_id && !registeredStudents.some(s => String(s.user_id).toLowerCase() === String(l.user_id).toLowerCase())) {
-            registeredStudents.push({
-              user_id: l.user_id,
-              full_name: l.owner_name || 'Verified Student',
-              branch: 'Engineering',
-              study_year: 1,
-              verification_status: 'verified'
-            });
-          }
-        });
+        allListings = window.PeerPassMarketplace.getListings();
       }
+      try {
+        const custom = JSON.parse(localStorage.getItem('peerpass_custom_listings') || '[]');
+        if (Array.isArray(custom)) allListings = [...allListings, ...custom];
+      } catch (e) {}
+      try {
+        const cached = JSON.parse(localStorage.getItem('peerpass_cached_listings') || '[]');
+        if (Array.isArray(cached)) allListings = [...allListings, ...cached];
+      } catch (e) {}
+
+      allListings.forEach(l => {
+        if (l.user_id && !registeredStudents.some(s => String(s.user_id).toLowerCase() === String(l.user_id).toLowerCase())) {
+          let sellerName = (l.owner_name && !/^\d+$/.test(String(l.owner_name).trim())) ? l.owner_name.trim() : 'Verified Student';
+          registeredStudents.push({
+            user_id: l.user_id,
+            full_name: sellerName,
+            branch: 'Engineering',
+            study_year: 1,
+            verification_status: 'verified'
+          });
+        }
+      });
     } catch (err) {
       console.warn('Fetch registered students error:', err);
     } finally {
@@ -1461,7 +1541,7 @@
   // -------------------------------------------------------------
   // 12. OPEN CHAT MODAL & SHELL
   // -------------------------------------------------------------
-  function openChatModal() {
+  function openChatModal(targetConvId = null) {
     const user = window.peerPassGetCurrentUser ? window.peerPassGetCurrentUser() : null;
     const dialog = document.getElementById('appDialog');
     const content = document.getElementById('dialogContent');
@@ -1472,7 +1552,7 @@
         window.toast('Please sign in to view your messages.');
       }
       if (window.peerPassRequireAuth) {
-        window.peerPassRequireAuth(openChatModal);
+        window.peerPassRequireAuth(() => openChatModal(targetConvId));
       }
       return;
     }
@@ -1482,8 +1562,13 @@
     dialog.classList.remove('is-listing-form-mode');
     dialog.classList.add('is-chat-mode');
 
-    // Default active thread or tab selection
-    if (conversations.length > 0) {
+    // Handle direct target conversation selection
+    if (targetConvId) {
+      activeConversationId = targetConvId;
+      currentSidebarTab = 'chats';
+      const targetConv = conversations.find(c => c.id === targetConvId);
+      if (targetConv) targetConv.unread_count = 0;
+    } else if (conversations.length > 0) {
       if (!activeConversationId) activeConversationId = conversations[0].id;
     } else {
       currentSidebarTab = 'students';
@@ -1683,6 +1768,25 @@
         (c.last_message && c.last_message.toLowerCase().includes(query))
       );
     }
+
+    const myId = user?.id ? String(user.id).toLowerCase() : '';
+    const myName = (user?.user_metadata?.full_name || '').trim().toLowerCase();
+
+    // Render-time safety guard: guarantees ZERO duplicate chats and zero self-chats in the UI
+    const seenDisplayKeys = new Set();
+    displayList = displayList.filter(c => {
+      if (!c) return false;
+      const cpId = c.counterpart_id ? String(c.counterpart_id).toLowerCase() : '';
+      const cpName = (c.counterpart_name || '').trim().toLowerCase();
+      if (myId && cpId === myId) return false;
+      if (myName && cpName && cpName === myName) return false;
+
+      const titleKey = (c.item_title || 'direct').trim().toLowerCase();
+      const uniqueKey = `${cpId || cpName}____${titleKey}`;
+      if (seenDisplayKeys.has(uniqueKey)) return false;
+      seenDisplayKeys.add(uniqueKey);
+      return true;
+    });
 
     listEl.innerHTML = displayList.map(c => {
       const isActive = c.id === activeConversationId;

@@ -1983,10 +1983,34 @@
   // Strict Privacy: Never expose raw scholar numbers (e.g. 26119011122) as student names
   function sanitizeNotificationText(text) {
     if (!text || typeof text !== 'string') return text || '';
-    return text.replace(/\b\d{6,14}\b/g, match => {
-      if (match === '26119011122') return 'Shreyansh soni';
-      return 'Campus Student';
-    });
+    let sanitized = text;
+
+    // Check registered students cache to map scholar numbers to student names
+    try {
+      const raw = localStorage.getItem('peerpass_chat_students');
+      if (raw) {
+        const students = JSON.parse(raw);
+        if (Array.isArray(students)) {
+          students.forEach(s => {
+            const num = s.scholar_number || s.student_id || (s.manit_email ? s.manit_email.split('@')[0] : '');
+            const cleanName = s.full_name && !/^\d+$/.test(s.full_name.trim()) ? s.full_name.trim() : '';
+            if (num && /^\d{6,14}$/.test(String(num)) && cleanName) {
+              const reg = new RegExp('\\b' + num + '\\b', 'g');
+              sanitized = sanitized.replace(reg, cleanName);
+            }
+          });
+        }
+      }
+    } catch (e) {}
+
+    // Specific mapping for known student test profiles
+    sanitized = sanitized.replace(/\b26119011122\b/g, 'Shreyansh soni');
+
+    // Replace any remaining raw digits/scholar numbers in notification titles or bodies
+    sanitized = sanitized.replace(/Message from \d{6,14}\b/gi, 'Message from Campus Student');
+    sanitized = sanitized.replace(/\b\d{6,14}\b/g, 'Campus Student');
+
+    return sanitized;
   }
 
   function saveLocalNotification(notif) {
@@ -2098,12 +2122,12 @@
         <button type="button" class="dialog-card-close-x" aria-label="Close">
           <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
         </button>
-        <div style="display: flex; justify-content: space-between; align-items: flex-start; margin-bottom: 16px;">
+        <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 18px; padding-right: 46px; gap: 10px; flex-wrap: wrap;">
           <div>
             <h2 style="font-size: 20px; font-weight: 800; color: var(--ink); margin: 0 0 4px;">Notifications</h2>
             <p style="font-size: 12.5px; color: var(--muted); margin: 0;">Booking updates and alerts</p>
           </div>
-          <button type="button" id="btnSwitchToCampusHub" style="font-size: 11.5px; padding: 6px 12px; background: rgba(245, 243, 239, 0.08); border: 1px solid rgba(245, 243, 239, 0.2); border-radius: 8px; color: #F5F3EF; cursor: pointer; font-weight: 700;">Campus Activity Hub &rarr;</button>
+          <button type="button" id="btnSwitchToCampusHub" style="font-size: 11px; padding: 6px 12px; background: rgba(245, 243, 239, 0.08); border: 1px solid rgba(245, 243, 239, 0.2); border-radius: 8px; color: #F5F3EF; cursor: pointer; font-weight: 700; white-space: nowrap;">Campus Activity Hub &rarr;</button>
         </div>
         <div id="notificationsList" style="display: flex; flex-direction: column; gap: 8px;">
           ${
@@ -2121,8 +2145,9 @@
                       const cleanTitle = sanitizeNotificationText(n.title || '');
                       const cleanBody = sanitizeNotificationText(n.body || '');
                       const isChatMsg = n.type === 'chat_message' ||
-                                        (n.title && n.title.toLowerCase().includes('message')) ||
-                                        (n.body && (n.body.includes('question about') || n.body.includes('interested in')));
+                                        n.type === 'buy_request' ||
+                                        (n.title && (n.title.toLowerCase().includes('message') || n.title.toLowerCase().includes('buy request') || n.title.toLowerCase().includes('chat'))) ||
+                                        (n.body && (n.body.includes('question about') || n.body.includes('interested in') || n.body.includes('purchase request') || n.body.includes('[BUY_REQUEST]')));
                       return `
               <div class="pp-notification-item ${n.is_read ? '' : 'pp-notif-unread'}" data-notif-id="${esc(String(n.id))}">
                 <div style="display: flex; align-items: flex-start; gap: 10px;">
