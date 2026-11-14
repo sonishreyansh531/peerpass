@@ -2004,7 +2004,7 @@
     } catch (e) {}
 
     // Specific mapping for known student test profiles
-    sanitized = sanitized.replace(/\b26119011122\b/g, 'Shreyansh soni');
+    sanitized = sanitized.replace(/\b26119011122\b/g, 'Team Zeficates');
 
     // Replace any remaining raw digits/scholar numbers in notification titles or bodies
     sanitized = sanitized.replace(/Message from \d{6,14}\b/gi, 'Message from Campus Student');

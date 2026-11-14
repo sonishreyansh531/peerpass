@@ -167,7 +167,7 @@
         <!-- Platform Info -->
         <div style="text-align: center; margin-top: 18px; font-size: 11.5px; color: var(--muted);">
           PeerPass · Built by Team Zeficates at MANIT<br>
-          <span style="font-weight: 600;">Built by Shreyansh Soni &amp; Team Zeficates</span>
+          <span style="font-weight: 600;">Zeficates Student Innovation</span>
         </div>
       </div>
     `;
@@ -461,7 +461,7 @@
         </div>
         <div style="color: #FFC900; font-weight: 800; font-size: 10.5px; letter-spacing: 1.5px; margin-bottom: 4px;">STUDENT INNOVATION TEAM</div>
         <h2 style="font-size: 22px; font-weight: 800; letter-spacing: 2px; margin: 0 0 6px; color: var(--ink);">Z E F I C A T E S</h2>
-        <div style="font-size: 12.5px; font-weight: 700; color: var(--muted); margin-bottom: 12px;">Built by Shreyansh Soni &amp; Team Zeficates</div>
+        <div style="font-size: 12.5px; font-weight: 700; color: var(--muted); margin-bottom: 12px;">Student Innovation &amp; Campus Technology</div>
         <p style="font-size: 13px; color: var(--muted); line-height: 1.6; margin: 0 0 18px;">
           Building student-first micro-economies and peer sharing networks across premier Indian engineering universities.
         </p>
@@ -478,6 +478,50 @@
     document.getElementById('btnCloseZefModal')?.addEventListener('click', () => {
       dialog.close();
     });
+  }
+
+  // -------------------------------------------------------------
+  // 5A-2. CAMPUS CREDITS: COMING SOON DISPLAY / POPUP
+  // -------------------------------------------------------------
+  function openCreditsComingSoonModal() {
+    const dialog = document.getElementById('appDialog');
+    const content = document.getElementById('dialogContent');
+    if (!dialog || !content) return;
+
+    content.innerHTML = `
+      <div style="text-align: center; padding: 26px 20px 22px; position: relative; max-width: 360px; margin: 0 auto;">
+        <button type="button" id="creditsCloseBtn" class="dialog-card-close-x" aria-label="Close" style="position: absolute; top: 12px; right: 12px; background: transparent; border: none; color: var(--muted); cursor: pointer; padding: 6px;">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+        </button>
+
+        <div style="width: 62px; height: 62px; margin: 6px auto 14px; border-radius: 50%; background: rgba(251, 191, 36, 0.12); border: 1.5px solid rgba(251, 191, 36, 0.35); display: flex; align-items: center; justify-content: center; color: #fbbf24;">
+          <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+            <circle cx="12" cy="12" r="9"/>
+            <path d="M12 6v12M9 9h6"/>
+          </svg>
+        </div>
+
+        <div style="color: #fbbf24; font-weight: 800; font-size: 11px; letter-spacing: 1.5px; text-transform: uppercase; margin-bottom: 6px;">
+          CAMPUS CREDITS
+        </div>
+        <h2 style="font-size: 22px; font-weight: 800; margin: 0 0 8px; color: var(--ink);">
+          Coming Soon
+        </h2>
+        <p style="font-size: 13.5px; color: var(--muted); line-height: 1.55; margin: 0 0 20px;">
+          Campus Trust &amp; Rental Credits are currently in development. You will soon be able to earn and redeem credits for verified peer handovers!
+        </p>
+
+        <button type="button" id="btnCloseCreditsModal" style="width: 100%; padding: 11px 20px; background: #fbbf24; border: 1px solid #f59e0b; border-radius: 10px; color: #08090B; font-weight: 800; font-size: 13.5px; cursor: pointer; transition: transform 0.15s ease;">
+          Got It
+        </button>
+      </div>
+    `;
+
+    dialog.classList.remove('is-auth-mode', 'is-listing-form-mode', 'is-chat-mode', 'is-favorites-mode');
+    if (!dialog.open) dialog.showModal();
+
+    document.getElementById('creditsCloseBtn')?.addEventListener('click', () => dialog.close());
+    document.getElementById('btnCloseCreditsModal')?.addEventListener('click', () => dialog.close());
   }
 
   // -------------------------------------------------------------
@@ -850,12 +894,12 @@
       });
     });
 
-    // Drawer Tab: Credits
+    // Drawer Tab: Credits -> Coming Soon Popup
     document.querySelectorAll('#drawerTabCredits, #creditsButton').forEach(btn => {
       btn.addEventListener('click', e => {
         e.preventDefault();
         setActiveDrawerTab('drawerTabCredits');
-        openHubModal();
+        openCreditsComingSoonModal();
       });
     });
 
@@ -911,11 +955,13 @@
     openSettingsModal,
     openHowItWorksModal,
     openZeficatesModal,
+    openCreditsComingSoonModal,
     openCampusSelectModal,
     openMyListingsModal,
     openMyBookingsModal,
     setActiveDrawerTab
   };
+  window.openCreditsComingSoonModal = openCreditsComingSoonModal;
 
   if (document.readyState === 'loading') {
     document.addEventListener('DOMContentLoaded', bindHubTriggers);

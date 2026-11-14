@@ -59,6 +59,7 @@
   const seenMessageIds = new Set();
   const seenContentFingerprints = new Map(); // key -> timestamp
   let lastChatChimeTime = 0;
+  const conversationAliasMap = new Map(); // secondary_conversation_id -> primary_conversation_id
 
   // -------------------------------------------------------------
   // 1. HELPERS, UUID GENERATOR & STRING ESCAPING
@@ -163,20 +164,78 @@
   }
 
   // -------------------------------------------------------------
-  // 2. CONVERSATION DEDUPLICATION & MESSAGE SAFETY RESOLVER
+  // 2. CONVERSATION DEDUPLICATION & PRODUCT HIGHLIGHT RESOLVER
+  // ARCHITECTURE: 1 Person = 1 Chat Thread (No Duplicate Chats Per Item)
   // -------------------------------------------------------------
   function extractItemTitleFromMessages(msgs) {
     if (!Array.isArray(msgs)) return '';
-    for (const m of msgs) {
-      const text = m.content || '';
+    // Reverse scan to prioritize the most recently discussed product
+    for (let i = msgs.length - 1; i >= 0; i--) {
+      const text = msgs[i]?.content || '';
       const buyMatch = text.match(/\[BUY_REQUEST\]\s*(?:🛍️\s*)?Purchase Request for\s+([^\n•]+)/i);
       if (buyMatch && buyMatch[1]) return buyMatch[1].trim();
-      const interestMatch = text.match(/interested in (?:buying your |borrowing your |your )([^.?\n]+)/i);
+      const regMatch = text.match(/Regarding (?:📦\s*)?([^:\n]+):/i);
+      if (regMatch && regMatch[1]) return regMatch[1].trim();
+      const interestMatch = text.match(/interested in (?:buying your |borrowing your |your )([^.?\n(]+)/i);
       if (interestMatch && interestMatch[1]) return interestMatch[1].trim();
-      const questionMatch = text.match(/question about your ([^.?\n]+)/i);
+      const questionMatch = text.match(/question about your ([^.?\n(]+)/i);
       if (questionMatch && questionMatch[1]) return questionMatch[1].trim();
     }
     return '';
+  }
+
+  function extractAllItemTitlesFromMessages(msgs) {
+    if (!Array.isArray(msgs)) return [];
+    const titles = new Set();
+    for (const m of msgs) {
+      const text = m?.content || '';
+      const buyMatch = text.match(/\[BUY_REQUEST\]\s*(?:🛍️\s*)?Purchase Request for\s+([^\n•]+)/i);
+      if (buyMatch && buyMatch[1]) titles.add(buyMatch[1].trim());
+      const regMatch = text.match(/Regarding (?:📦\s*)?([^:\n]+):/i);
+      if (regMatch && regMatch[1]) titles.add(regMatch[1].trim());
+      const interestMatch = text.match(/interested in (?:buying your |borrowing your |your )([^.?\n(]+)/i);
+      if (interestMatch && interestMatch[1]) titles.add(interestMatch[1].trim());
+      const questionMatch = text.match(/question about your ([^.?\n(]+)/i);
+      if (questionMatch && questionMatch[1]) titles.add(questionMatch[1].trim());
+    }
+    return Array.from(titles);
+  }
+
+  function highlightProductsInText(rawText, activeTitle = '', allTitles = []) {
+    if (!rawText) return '';
+    let escaped = esc(rawText).replace(/\n/g, '<br>');
+
+    const candidates = new Set();
+    if (activeTitle && activeTitle !== 'Direct Chat' && activeTitle !== 'Campus Item' && activeTitle.trim().length >= 3) {
+      candidates.add(activeTitle.trim());
+    }
+    if (Array.isArray(allTitles)) {
+      allTitles.forEach(t => {
+        if (t && t !== 'Direct Chat' && t !== 'Campus Item' && t.trim().length >= 3) {
+          candidates.add(t.trim());
+        }
+      });
+    }
+
+    if (candidates.size === 0) return escaped;
+
+    // Sort by length descending so longer compound titles match before substrings
+    const sorted = Array.from(candidates).sort((a, b) => b.length - a.length);
+    const pattern = sorted
+      .map(t => esc(t).replace(/[.*+?^${}()|[\]\\]/g, '\\$&'))
+      .join('|');
+
+    if (!pattern) return escaped;
+
+    try {
+      const regex = new RegExp(`(^|[^a-zA-Z0-9_])(${pattern})([^a-zA-Z0-9_]|$)`, 'gi');
+      return escaped.replace(regex, (fullMatch, prefix, match, suffix) => {
+        const badge = `<span class="chat-product-highlight"><svg class="chat-product-icon" width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M21 16V8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16z"/></svg><span>${match}</span></span>`;
+        return `${prefix}${badge}${suffix}`;
+      });
+    } catch (e) {
+      return escaped;
+    }
   }
 
   function mergeAndDeduplicateConversations() {
@@ -307,22 +366,20 @@
       }
     });
 
-    // 2. Group conversations by composite key: counterpart + item
+    // 2. UNIFIED 1-ON-1 ARCHITECTURE: Group conversations STRICTLY by counterpart student
+    // One person = One chat thread. No separate chats for different items.
     const groups = new Map();
 
     conversations.forEach(c => {
-      const counterpartKey = String(c.counterpart_id || '').toLowerCase() || 
-                             String(c.counterpart_name || '').trim().toLowerCase();
-      const cleanTitle = (c.item_title || '').trim().toLowerCase();
-
-      let itemKey = 'direct';
-      if (cleanTitle && cleanTitle !== 'direct chat' && cleanTitle !== 'campus item') {
-        itemKey = `title_${cleanTitle}`;
-      } else if (c.item_id && c.item_id !== cachedFallbackListingId && c.item_id !== 'd4bbaaea-f012-4269-b6aa-4083cd9367cb') {
-        itemKey = `item_${String(c.item_id).toLowerCase()}`;
+      let cpId = c.counterpart_id ? String(c.counterpart_id).toLowerCase() : '';
+      if (!cpId) {
+        if (myId && String(c.buyer_id).toLowerCase() === myId) {
+          cpId = String(c.seller_id || '').toLowerCase();
+        } else if (myId && String(c.seller_id).toLowerCase() === myId) {
+          cpId = String(c.buyer_id || '').toLowerCase();
+        }
       }
-
-      const groupKey = `${counterpartKey}____${itemKey}`;
+      const groupKey = cpId || (c.counterpart_name ? String(c.counterpart_name).trim().toLowerCase() : 'peer');
       if (!groups.has(groupKey)) {
         groups.set(groupKey, [c]);
       } else {
@@ -330,24 +387,31 @@
       }
     });
 
-    // 3. Merge duplicate conversations within each group
+    // 3. Merge duplicate conversations within each counterpart group
     const deduplicated = [];
 
     for (const [groupKey, convList] of groups.entries()) {
       if (convList.length === 1) {
-        deduplicated.push(convList[0]);
+        const single = convList[0];
+        const sMsgs = messagesMap[single.id] || [];
+        const latestTitle = extractItemTitleFromMessages(sMsgs);
+        if (latestTitle) {
+          single.item_title = latestTitle;
+          const found = listingsPool.find(l => l.title && l.title.trim().toLowerCase() === latestTitle.toLowerCase());
+          if (found) {
+            if (found.image_url || found.photo) single.item_photo = found.image_url || found.photo;
+            if (found.selling_price || found.price) single.item_price = found.selling_price || found.price;
+          }
+        }
+        deduplicated.push(single);
         continue;
       }
 
-      // Prioritize valid cloud UUID, then specific item title, then newest timestamp
+      // Prioritize valid cloud UUID, then newest timestamp
       convList.sort((a, b) => {
         const aIsUUID = isValidUUID(a.id) ? 1 : 0;
         const bIsUUID = isValidUUID(b.id) ? 1 : 0;
         if (aIsUUID !== bIsUUID) return bIsUUID - aIsUUID;
-
-        const aSpecific = (a.item_title && a.item_title !== 'Campus Item' && a.item_title !== 'Direct Chat') ? 1 : 0;
-        const bSpecific = (b.item_title && b.item_title !== 'Campus Item' && b.item_title !== 'Direct Chat') ? 1 : 0;
-        if (aSpecific !== bSpecific) return bSpecific - aSpecific;
 
         return new Date(b.updated_at || 0) - new Date(a.updated_at || 0);
       });
@@ -359,7 +423,10 @@
       const primaryMsgs = messagesMap[primary.id];
 
       for (const dup of duplicates) {
-        if ((!primary.item_title || primary.item_title === 'Campus Item') && dup.item_title && dup.item_title !== 'Campus Item') {
+        conversationAliasMap.set(dup.id, primary.id);
+
+        if ((!primary.item_title || primary.item_title === 'Campus Item' || primary.item_title === 'Direct Chat') &&
+            dup.item_title && dup.item_title !== 'Campus Item' && dup.item_title !== 'Direct Chat') {
           primary.item_title = dup.item_title;
         }
         if (!primary.item_photo && dup.item_photo) {
@@ -408,6 +475,17 @@
         const lastMsg = primaryMsgs[primaryMsgs.length - 1];
         primary.last_message = lastMsg.content;
         primary.updated_at = lastMsg.created_at || primary.updated_at;
+      }
+
+      // Extract the most recently discussed item title from the combined message history
+      const latestTitle = extractItemTitleFromMessages(primaryMsgs);
+      if (latestTitle) {
+        primary.item_title = latestTitle;
+        const found = listingsPool.find(l => l.title && l.title.trim().toLowerCase() === latestTitle.toLowerCase());
+        if (found) {
+          if (found.image_url || found.photo) primary.item_photo = found.image_url || found.photo;
+          if (found.selling_price || found.price) primary.item_price = found.selling_price || found.price;
+        }
       }
 
       deduplicated.push(primary);
@@ -949,15 +1027,18 @@
   });
 
   // -------------------------------------------------------------
-  // 7. INCOMING MESSAGE HANDLER (AUTO-CREATES CONVERSATION & PERSISTS)
+  // 7. INCOMING MESSAGE HANDLER (UNIFIED 1-ON-1 THREAD ROUTING)
   // -------------------------------------------------------------
   function handleIncomingRealtimeMessage(payload, senderProfile = null) {
     if (!payload) return;
     const user = window.peerPassGetCurrentUser ? window.peerPassGetCurrentUser() : null;
 
     const msg = payload.message || payload;
-    const conversationId = payload.conversation_id || msg.conversation_id;
-    if (!msg || !conversationId) return;
+    const rawConvId = payload.conversation_id || msg.conversation_id;
+    if (!msg || !rawConvId) return;
+
+    // Resolve conversation ID through alias map if needed
+    const resolvedConvId = conversationAliasMap.get(rawConvId) || rawConvId;
 
     // Never process or notify for messages sent by the active user
     const myId = user?.id ? String(user.id).toLowerCase() : '';
@@ -970,9 +1051,27 @@
       return; // Already processed, ignore redundant realtime broadcast
     }
 
-    // 2. Check content fingerprint to debounce bursts across multiple WebSocket channels
+    // 2. Find existing 1-on-1 conversation with this counterpart student
+    let conv = conversations.find(c => {
+      if (c.id === resolvedConvId || c.id === rawConvId) return true;
+      if (conversationAliasMap.get(c.id) === resolvedConvId) return true;
+      const cpId = c.counterpart_id ? String(c.counterpart_id).toLowerCase() : '';
+      if (senderId && cpId === senderId) return true;
+      const bId = c.buyer_id ? String(c.buyer_id).toLowerCase() : '';
+      const sId = c.seller_id ? String(c.seller_id).toLowerCase() : '';
+      if (senderId && (bId === senderId || sId === senderId)) return true;
+      return false;
+    });
+
+    const targetConvId = conv?.id || resolvedConvId;
+    if (rawConvId !== targetConvId) {
+      conversationAliasMap.set(rawConvId, targetConvId);
+    }
+    msg.conversation_id = targetConvId;
+
+    // 3. Check content fingerprint to debounce bursts across multiple WebSocket channels
     const cleanContent = (msg.content || '').trim();
-    const contentKey = `${conversationId}_${senderId}_${cleanContent}`;
+    const contentKey = `${targetConvId}_${senderId}_${cleanContent}`;
     const lastSeenTime = seenContentFingerprints.get(contentKey);
     const now = Date.now();
     if (lastSeenTime && (now - lastSeenTime < 4000)) {
@@ -980,12 +1079,12 @@
       return; // Duplicate message burst across channels, skip safely
     }
 
-    if (!messagesMap[conversationId]) {
-      messagesMap[conversationId] = [];
+    if (!messagesMap[targetConvId]) {
+      messagesMap[targetConvId] = [];
     }
 
-    // 3. Check existing messages in thread to avoid duplicates
-    const alreadyExistsInMap = messagesMap[conversationId].some(m => 
+    // 4. Check existing messages in thread to avoid duplicates
+    const alreadyExistsInMap = messagesMap[targetConvId].some(m => 
       (m.id && msg.id && String(m.id) === String(msg.id)) ||
       (String(m.sender_id).toLowerCase() === senderId && 
        (m.content || '').trim() === cleanContent && 
@@ -1006,16 +1105,15 @@
       }
     }
 
-    messagesMap[conversationId].push(msg);
-    messagesMap[conversationId].sort((a, b) => new Date(a.created_at) - new Date(b.created_at));
+    messagesMap[targetConvId].push(msg);
+    messagesMap[targetConvId].sort((a, b) => new Date(a.created_at) - new Date(b.created_at));
 
-    let conv = conversations.find(c => c.id === conversationId);
     const senderName = payload.sender_name || senderProfile?.full_name || 'MANIT Student';
     const senderYear = payload.sender_year || senderProfile?.academic_year || 'Student';
 
     if (!conv) {
       conv = {
-        id: conversationId,
+        id: targetConvId,
         buyer_id: payload.sender_id || msg.sender_id,
         seller_id: user?.id,
         counterpart_id: payload.sender_id || msg.sender_id,
@@ -1033,7 +1131,13 @@
     } else {
       conv.last_message = msg.content;
       conv.updated_at = msg.created_at || new Date().toISOString();
-      if (activeConversationId !== conversationId) {
+      if (payload.item_title && payload.item_title !== 'Direct Chat' && payload.item_title !== 'Campus Item') {
+        conv.item_title = payload.item_title;
+        if (payload.item_photo) conv.item_photo = payload.item_photo;
+        if (payload.item_price) conv.item_price = payload.item_price;
+        if (payload.item_id) conv.item_id = payload.item_id;
+      }
+      if (activeConversationId !== targetConvId) {
         conv.unread_count = (conv.unread_count || 0) + 1;
       }
     }
@@ -1048,7 +1152,7 @@
 
     if (isChatOpen) {
       if (currentSidebarTab === 'chats') renderConversationsList();
-      if (activeConversationId === conversationId) {
+      if (activeConversationId === targetConvId) {
         renderActiveThread();
       }
     }
@@ -1057,7 +1161,7 @@
       playChatChime();
       showIncomingChatToast(msg, { full_name: senderName, academic_year: senderYear });
       const snippet = (msg.content || '').replace(/\[BUY_REQUEST\]/g, '🛍️ Purchase: ').substring(0, 80);
-      showNativeChatBrowserNotification(senderName, snippet, conversationId);
+      showNativeChatBrowserNotification(senderName, snippet, targetConvId);
     }
   }
 
@@ -1240,16 +1344,17 @@
     if (!sb || !buyerId || !sellerId) return null;
 
     try {
-      // 1. Check existing in Supabase (use limit(1) to avoid PGRST116 when duplicate rows exist)
+      // 1. Check existing in Supabase (1-on-1 between buyer and seller, regardless of specific item)
       let query = sb.from('conversations').select('*');
-      if (itemId && isValidUUID(itemId)) {
-        query = query.eq('item_id', itemId);
-      }
       query = query.or(`and(buyer_id.eq.${buyerId},seller_id.eq.${sellerId}),and(buyer_id.eq.${sellerId},seller_id.eq.${buyerId})`);
 
       const { data: existingList } = await query.order('updated_at', { ascending: false }).limit(1);
       const existing = (Array.isArray(existingList) && existingList.length > 0) ? existingList[0] : null;
       if (existing?.id && isValidUUID(existing.id)) {
+        if (itemId && isValidUUID(itemId) && existing.item_id !== itemId) {
+          sb.from('conversations').update({ item_id: itemId, updated_at: new Date().toISOString() }).eq('id', existing.id).then(() => {}).catch(() => {});
+          existing.item_id = itemId;
+        }
         return existing;
       }
 
@@ -1304,16 +1409,26 @@
       return;
     }
 
+    const myId = String(user.id).toLowerCase();
+    const studentId = String(student.user_id).toLowerCase();
+
+    // Self-chat guard
+    if (myId === studentId) {
+      if (typeof window.toast === 'function') {
+        window.toast('You cannot message yourself.', 'info');
+      }
+      return;
+    }
+
     // Merge duplicates first to ensure clean state
     mergeAndDeduplicateConversations();
 
-    // Check if direct conversation already exists locally with this student
+    // Check if 1-on-1 conversation already exists locally with this student
     let conv = conversations.find(c => {
-      const isPeer = (c.counterpart_id && String(c.counterpart_id) === String(student.user_id)) ||
-                     (String(c.buyer_id) === String(user.id) && String(c.seller_id) === String(student.user_id)) ||
-                     (String(c.seller_id) === String(user.id) && String(c.buyer_id) === String(student.user_id));
-      if (!isPeer) return false;
-      return !c.item_title || c.item_title === 'Direct Chat' || !c.item_id || c.item_id === cachedFallbackListingId || c.item_id === 'd4bbaaea-f012-4269-b6aa-4083cd9367cb';
+      const isPeer = (c.counterpart_id && String(c.counterpart_id).toLowerCase() === studentId) ||
+                     (String(c.buyer_id).toLowerCase() === myId && String(c.seller_id).toLowerCase() === studentId) ||
+                     (String(c.seller_id).toLowerCase() === myId && String(c.buyer_id).toLowerCase() === studentId);
+      return isPeer;
     });
 
     // Ensure conversation exists in Supabase Cloud Database with valid UUID
@@ -1345,6 +1460,7 @@
     } else if (conv.id !== realConvId) {
       // Migrate non-UUID ID to Cloud UUID
       const oldId = conv.id;
+      conversationAliasMap.set(oldId, realConvId);
       conv.id = realConvId;
       if (messagesMap[oldId]) {
         messagesMap[realConvId] = messagesMap[oldId];
@@ -1372,14 +1488,11 @@
 
     renderConversationsList();
     renderActiveThread();
-
-    setTimeout(() => {
-      document.getElementById('chatInputMessage')?.focus();
-    }, 60);
   }
 
   // -------------------------------------------------------------
   // 11. INITIATE / OPEN CONVERSATION FOR ITEM (BUY & MESSAGE FLOW)
+  // ARCHITECTURE: Uses the 1 Unified Conversation with the Seller
   // -------------------------------------------------------------
   async function openConversationForItem(item, mode = 'message', buyDetails = null) {
     const user = window.peerPassGetCurrentUser ? window.peerPassGetCurrentUser() : null;
@@ -1396,20 +1509,30 @@
     if (!item) return;
 
     const itemId = String(item.id || '');
-    const sellerId = String(item.user_id || item.seller_id || '');
-    const buyerId = String(user.id || '');
+    const myId = String(user.id || '').toLowerCase();
+
+    // Identify counterpart: if I am seller, counterpart is buyer. If I am buyer, counterpart is seller.
+    let sellerId = String(item.user_id || item.seller_id || '').toLowerCase();
+    let buyerId = myId;
+    let counterpartId = sellerId;
+
+    if (item.buyer_id && String(item.buyer_id).toLowerCase() !== myId) {
+      counterpartId = String(item.buyer_id).toLowerCase();
+      sellerId = myId;
+      buyerId = counterpartId;
+    }
 
     // Self-Buy & Self-Chat Prevention Guard
-    if (buyerId && sellerId && buyerId === sellerId) {
+    if (myId && counterpartId && myId === counterpartId) {
       if (typeof window.toast === 'function') {
         window.toast('You listed this item. You cannot chat with yourself.', 'info');
       }
       return;
     }
 
-    const isOwner = (item.user_id && String(item.user_id) === String(user.id)) ||
+    const isOwner = (item.user_id && String(item.user_id).toLowerCase() === myId) ||
       (window.PeerPassMarketplace && typeof window.PeerPassMarketplace.isItemOwner === 'function' && window.PeerPassMarketplace.isItemOwner(item));
-    if (isOwner) {
+    if (isOwner && (!item.buyer_id || String(item.buyer_id).toLowerCase() === myId)) {
       if (typeof window.toast === 'function') {
         window.toast('You listed this item. You cannot chat with yourself.', 'info');
       }
@@ -1419,17 +1542,16 @@
     // Merge duplicates first to ensure clean state
     mergeAndDeduplicateConversations();
 
-    // Look for existing conversation locally (bidirectional match by item_id or item_title)
-    const itemTitleNorm = (item.title || '').trim().toLowerCase();
+    // Look for ANY existing 1-on-1 conversation with this counterpart student
     let conv = conversations.find(c => {
-      const isParticipants = (String(c.buyer_id) === buyerId && String(c.seller_id) === sellerId) ||
-                             (String(c.buyer_id) === sellerId && String(c.seller_id) === buyerId) ||
-                             (c.counterpart_id && String(c.counterpart_id) === sellerId);
-      if (!isParticipants) return false;
-
-      const sameItemId = (itemId && c.item_id && String(c.item_id).toLowerCase() === itemId.toLowerCase());
-      const sameTitle = (c.item_title && itemTitleNorm && c.item_title.trim().toLowerCase() === itemTitleNorm);
-      return sameItemId || sameTitle;
+      const cCpId = c.counterpart_id ? String(c.counterpart_id).toLowerCase() : '';
+      if (counterpartId && cCpId === counterpartId) return true;
+      const cBuyer = c.buyer_id ? String(c.buyer_id).toLowerCase() : '';
+      const cSeller = c.seller_id ? String(c.seller_id).toLowerCase() : '';
+      if (counterpartId && (cBuyer === counterpartId || cSeller === counterpartId)) return true;
+      if (cBuyer === myId && cSeller === counterpartId) return true;
+      if (cBuyer === counterpartId && cSeller === myId) return true;
+      return false;
     });
 
     const buyPrice = item.selling_price || item.price || 0;
@@ -1458,6 +1580,7 @@
     if (conv) {
       if (conv.id !== realConvId) {
         const oldId = conv.id;
+        conversationAliasMap.set(oldId, realConvId);
         conv.id = realConvId;
         if (messagesMap[oldId]) {
           messagesMap[realConvId] = messagesMap[oldId];
@@ -1466,12 +1589,33 @@
         saveLocalChatData();
       }
 
+      // Update active product details on the unified 1-on-1 thread
+      conv.item_id = itemId || conv.item_id;
+      conv.item_title = item.title;
+      if (item.image_url || item.photo) conv.item_photo = item.image_url || item.photo;
+      if (buyPrice) conv.item_price = buyPrice;
+      if (item.condition) conv.item_condition = item.condition;
+
+      saveLocalChatData();
+
       activeConversationId = conv.id;
       currentSidebarTab = 'chats';
       openChatModal();
 
       if (mode === 'buy_request' && buyDetails) {
         await sendChatMessage(conv.id, initialMessageContent);
+      } else {
+        const threadMsgs = messagesMap[conv.id] || [];
+        const lastMsg = threadMsgs[threadMsgs.length - 1];
+        const itemLower = (item.title || '').toLowerCase().trim();
+        const alreadyInquiredRecently = lastMsg &&
+          String(lastMsg.sender_id).toLowerCase() === myId &&
+          (Date.now() - new Date(lastMsg.created_at).getTime() < 45000) &&
+          lastMsg.content.toLowerCase().includes(itemLower);
+
+        if (!alreadyInquiredRecently) {
+          await sendChatMessage(conv.id, initialMessageContent);
+        }
       }
       return;
     }
@@ -1592,10 +1736,10 @@
               </button>
             </div>
 
-            <!-- Segmented Control: Chats vs Campus Students -->
+            <!-- Segmented Control: Recent vs Campus Students -->
             <div class="chat-sidebar-tabs">
               <button type="button" class="chat-tab-btn ${currentSidebarTab === 'chats' ? 'active' : ''}" id="chatTabChats">
-                <span>Chats</span>
+                <span>Recent</span>
                 <span class="chat-tab-badge" id="chatTabChatsBadge">${conversations.length}</span>
               </button>
               <button type="button" class="chat-tab-btn ${currentSidebarTab === 'students' ? 'active' : ''}" id="chatTabStudents">
@@ -1744,7 +1888,7 @@
           <div style="width: 44px; height: 44px; border-radius: 50%; background: rgba(251, 191, 36, 0.12); color: #fbbf24; display: inline-flex; align-items: center; justify-content: center; margin-bottom: 10px;">
             <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg>
           </div>
-          <h4 style="font-size: 14.5px; font-weight: 800; color: var(--ink); margin: 0 0 4px;">No active chats</h4>
+          <h4 style="font-size: 14.5px; font-weight: 800; color: var(--ink); margin: 0 0 4px;">No recent chats</h4>
           <p style="font-size: 12px; margin: 0 0 14px; line-height: 1.45;">Pick any registered campus student to start messaging.</p>
           <button type="button" id="btnSwitchToStudents" style="font-size: 12px; font-weight: 700; padding: 8px 14px; border-radius: 8px; background: #fbbf24; color: #08090B; border: none; cursor: pointer; display: inline-flex; align-items: center; gap: 6px;">
             <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg>
@@ -1772,7 +1916,7 @@
     const myId = user?.id ? String(user.id).toLowerCase() : '';
     const myName = (user?.user_metadata?.full_name || '').trim().toLowerCase();
 
-    // Render-time safety guard: guarantees ZERO duplicate chats and zero self-chats in the UI
+    // Render-time safety guard: strictly 1 chat per counterpart person in the UI
     const seenDisplayKeys = new Set();
     displayList = displayList.filter(c => {
       if (!c) return false;
@@ -1781,10 +1925,9 @@
       if (myId && cpId === myId) return false;
       if (myName && cpName && cpName === myName) return false;
 
-      const titleKey = (c.item_title || 'direct').trim().toLowerCase();
-      const uniqueKey = `${cpId || cpName}____${titleKey}`;
-      if (seenDisplayKeys.has(uniqueKey)) return false;
-      seenDisplayKeys.add(uniqueKey);
+      const personKey = cpId || cpName;
+      if (seenDisplayKeys.has(personKey)) return false;
+      seenDisplayKeys.add(personKey);
       return true;
     });
 
@@ -1795,7 +1938,8 @@
       // STRICT PRIVACY RULE: ONLY Show Name and Academic Year
       const counterpartName = esc(c.counterpart_name || (isBuyer ? 'Seller Peer' : 'Student Buyer'));
       const counterpartYear = esc(c.counterpart_year || '1st Year');
-      const itemTitle = esc(c.item_title || 'Campus Item');
+      const itemTitle = esc(c.item_title || '');
+      const hasProduct = Boolean(c.item_title && c.item_title !== 'Direct Chat' && c.item_title !== 'Campus Item');
       const lastSnippet = esc((c.last_message || 'Chat started').replace(/\[BUY_REQUEST\]/g, '🛍️ Purchase: '));
       const timeStr = formatChatTimestamp(c.updated_at);
       const hasUnread = Boolean(c.unread_count && c.unread_count > 0);
@@ -1804,9 +1948,9 @@
         <article class="chat-conv-item ${isActive ? 'active' : ''} ${hasUnread ? 'has-unread' : ''}" data-conv-id="${c.id}" tabindex="0" role="button">
           <div class="conv-item-avatar">
             ${c.item_photo ? `
-              <img src="${c.item_photo}" alt="${itemTitle}" style="width: 100%; height: 100%; object-fit: cover;">
+              <img src="${c.item_photo}" alt="${hasProduct ? itemTitle : counterpartName}" style="width: 100%; height: 100%; object-fit: cover; border-radius: 50%;">
             ` : `
-              <div style="width: 100%; height: 100%; background: #0f172a; color: #fbbf24; display: flex; align-items: center; justify-content: center; font-size: 14px; font-weight: 800;">
+              <div style="width: 100%; height: 100%; background: #0f172a; color: #fbbf24; display: flex; align-items: center; justify-content: center; font-size: 14px; font-weight: 800; border-radius: 50%;">
                 ${counterpartName[0] || 'S'}
               </div>
             `}
@@ -1819,9 +1963,14 @@
               <span class="conv-time">${timeStr}</span>
             </div>
 
-            <div class="conv-item-tag-line">
-              <span class="conv-item-badge">${itemTitle}</span>
-            </div>
+            ${hasProduct ? `
+              <div class="conv-item-tag-line">
+                <span class="conv-product-highlight-badge" title="Discussing Product: ${itemTitle}">
+                  <svg class="chat-product-icon" width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M21 16V8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16z"/></svg>
+                  <span>${itemTitle}</span>
+                </span>
+              </div>
+            ` : ''}
 
             <p class="conv-last-message">${lastSnippet}</p>
           </div>
@@ -1978,18 +2127,33 @@
     const counterpartName = esc(counterpart.full_name);
     const counterpartYear = esc(counterpart.academic_year);
 
-    const isDirectChat = !conv.item_id || String(conv.item_id).startsWith('direct') || conv.item_title === 'Direct Chat';
+    const msgs = messagesMap[conv.id] || [];
+
+    // Extract all product titles discussed across this unified conversation
+    const discussedTitles = extractAllItemTitlesFromMessages(msgs);
+    if (conv.item_title && conv.item_title !== 'Direct Chat' && conv.item_title !== 'Campus Item') {
+      if (!discussedTitles.includes(conv.item_title)) discussedTitles.push(conv.item_title);
+    }
+
+    // Determine current active product (latest product discussed in messages, or fallback to conv.item_title)
+    const latestItemTitle = extractItemTitleFromMessages(msgs) || conv.item_title;
+    if (latestItemTitle && latestItemTitle !== 'Direct Chat' && latestItemTitle !== 'Campus Item') {
+      conv.item_title = latestItemTitle;
+    }
+
+    const isDirectChat = !conv.item_title || conv.item_title === 'Direct Chat' || conv.item_title === 'Campus Item';
 
     let liveItem = null;
     if (!isDirectChat && window.PeerPassMarketplace && typeof window.PeerPassMarketplace.getListings === 'function') {
-      liveItem = window.PeerPassMarketplace.getListings().find(x => String(x.id) === String(conv.item_id));
+      liveItem = window.PeerPassMarketplace.getListings().find(x => 
+        (conv.item_id && String(x.id).toLowerCase() === String(conv.item_id).toLowerCase()) ||
+        (x.title && x.title.trim().toLowerCase() === conv.item_title.trim().toLowerCase())
+      );
     }
     const itemTitle = esc(liveItem?.title || conv.item_title || 'Campus Item');
     const itemPhoto = liveItem?.image_url || conv.item_photo || '';
     const itemSellingPrice = liveItem?.selling_price != null ? liveItem.selling_price : (liveItem?.price != null ? liveItem.price : (conv.item_price || 0));
     const itemCondition = esc(liveItem?.condition || conv.item_condition || 'Good');
-
-    const msgs = messagesMap[conv.id] || [];
 
     pane.innerHTML = `
       <div class="chat-thread-wrapper">
@@ -2053,14 +2217,19 @@
                 `}
               </div>
               <div style="overflow: hidden; flex: 1; min-width: 0;">
-                <strong class="pinned-item-title" style="font-size: 13px; font-weight: 800; color: var(--ink); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; display: block; margin-bottom: 2px;">
-                  ${itemTitle}
-                </strong>
+                <div style="display: flex; align-items: center; gap: 6px;">
+                  <strong class="pinned-item-title" style="font-size: 13px; font-weight: 800; color: var(--ink); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; display: block; margin-bottom: 2px;">
+                    ${itemTitle}
+                  </strong>
+                </div>
                 <div style="display: flex; align-items: center; gap: 8px;">
                   <span class="pinned-item-price" style="font-size: 12px; font-weight: 800; color: var(--ink);">₹${itemSellingPrice}</span>
                   <span class="pinned-condition-badge" style="padding: 1.5px 6px; border-radius: 4px; font-size: 10px; font-weight: 700; background: rgba(251, 191, 36, 0.2); color: #d97706; border: 1px solid rgba(251, 191, 36, 0.4);">
                     ${itemCondition}
                   </span>
+                  ${discussedTitles.length > 1 ? `
+                    <span style="font-size: 10px; color: var(--muted); font-weight: 600;">(${discussedTitles.length} items discussed)</span>
+                  ` : ''}
                 </div>
               </div>
             </div>
@@ -2088,6 +2257,8 @@
 
             if (isBuyReq) {
               const cleanContent = m.content.replace(/\[BUY_REQUEST\]/g, '').trim();
+              const reqTitleMatch = cleanContent.match(/Purchase Request for\s+([^\n•]+)/i);
+              const cardItemTitle = reqTitleMatch ? reqTitleMatch[1].trim() : itemTitle;
               const priceMatch = cleanContent.match(/Price:\s*₹?(\d+)/i);
               const spotMatch = cleanContent.match(/(?:Handover\s+)?Spot:\s*([^|\n]+)/i);
               const payMatch = cleanContent.match(/Payment:\s*([^|\n]+)/i);
@@ -2105,7 +2276,12 @@
                       <span class="chat-buy-badge">🛍️ PURCHASE REQUEST</span>
                       <span class="chat-buy-price">₹${priceVal}</span>
                     </div>
-                    <div class="chat-buy-title">${itemTitle}</div>
+                    <div class="chat-buy-title">
+                      <span class="chat-product-highlight">
+                        <svg class="chat-product-icon" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M21 16V8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16z"/></svg>
+                        <span>${esc(cardItemTitle)}</span>
+                      </span>
+                    </div>
                     <div class="chat-buy-details">
                       <div class="chat-buy-row"><span>📍 Meetup Spot:</span> <strong>${esc(spotVal)}</strong></div>
                       <div class="chat-buy-row"><span>💳 Payment:</span> <strong>${esc(payVal)}</strong></div>
@@ -2129,7 +2305,7 @@
             return `
               <div class="chat-message-row ${isMe ? 'outgoing' : 'incoming'}">
                 <div class="chat-message-bubble">
-                  <div class="chat-message-text">${esc(m.content).replace(/\n/g, '<br>')}</div>
+                  <div class="chat-message-text">${highlightProductsInText(m.content, conv.item_title, discussedTitles)}</div>
                   <div class="chat-message-meta">
                     <span class="chat-message-time">${time}</span>
                     ${isMe ? `<span class="chat-tick">✓✓</span>` : ''}
@@ -2256,8 +2432,6 @@
         if (btnSend) btnSend.disabled = false;
       }
     });
-
-    setTimeout(() => input?.focus(), 60);
   }
 
   // -------------------------------------------------------------
@@ -2372,17 +2546,18 @@
     const user = window.peerPassGetCurrentUser ? window.peerPassGetCurrentUser() : null;
     if (!user?.id || !conversationId || !contentText) return;
 
-    let conv = conversations.find(c => c.id === conversationId);
+    let targetConvId = conversationAliasMap.get(conversationId) || conversationId;
+    let conv = conversations.find(c => c.id === targetConvId || c.id === conversationId);
     let counterpartId = conv?.counterpart_id || 
       (String(conv?.buyer_id) === String(user.id) ? conv?.seller_id : conv?.buyer_id);
 
     // If conversation is missing in Supabase Cloud or has non-UUID ID, ensure cloud registration
-    let targetConvId = conversationId;
     if (!isValidUUID(targetConvId) && counterpartId) {
       const cloudConv = await getOrCreateCloudConversation(user.id, counterpartId, conv?.item_id, contentText);
       if (cloudConv?.id) {
         const oldConvId = targetConvId;
         targetConvId = cloudConv.id;
+        conversationAliasMap.set(oldConvId, targetConvId);
         if (conv) conv.id = targetConvId;
         if (activeConversationId === oldConvId) activeConversationId = targetConvId;
         if (messagesMap[oldConvId]) {
