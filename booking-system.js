@@ -172,8 +172,12 @@
   }
 
   // Subtle instant audio chime on receiving requests/notifications (<5ms)
+  let lastNotificationChimeTime = 0;
   function playNotificationChime() {
     try {
+      const now = Date.now();
+      if (now - lastNotificationChimeTime < 700) return; // Prevent duplicate chime bursts within 700ms
+      lastNotificationChimeTime = now;
       const ctx = getSharedAudioContext();
       if (!ctx) return;
       const osc = ctx.createOscillator();
@@ -195,7 +199,6 @@
     const existing = document.getElementById('ppLiveBorrowPopup');
     if (existing) existing.remove();
 
-    playNotificationChime();
     showNativeBrowserNotification(
       '📦 New Borrow Request!',
       `${payload.requester_name || 'A student'} wants to borrow "${payload.item_title}" at ₹${payload.offered_price}/day.`,
@@ -254,7 +257,6 @@
     const existing = document.getElementById('ppLiveBorrowPopup');
     if (existing) existing.remove();
 
-    playNotificationChime();
     showNativeBrowserNotification(
       '🛍️ New Buy Request!',
       `${payload.requester_name || 'A student'} wants to buy "${payload.item_title}" for ₹${payload.offered_price}. Spot: ${payload.proposed_location || 'Campus'}`,
@@ -2196,13 +2198,21 @@
           },
           (payload) => {
             if (payload.new) {
-              cachedNotifications.unshift(payload.new);
-              if (!payload.new.is_read) {
+              const newNotif = payload.new;
+              // Prevent duplicate notification toast and double unread count
+              const alreadyExists = cachedNotifications.some(n => 
+                (n.id && newNotif.id && String(n.id) === String(newNotif.id)) ||
+                (n.booking_id && newNotif.booking_id && String(n.booking_id) === String(newNotif.booking_id) && n.type === newNotif.type)
+              );
+              if (alreadyExists) return;
+
+              cachedNotifications.unshift(newNotif);
+              if (!newNotif.is_read) {
                 unreadCount++;
                 refreshNotificationBadge();
               }
               // Show toast for new notification
-              toast(payload.new.title + ': ' + (payload.new.body || '').substring(0, 80), 'info');
+              toast(newNotif.title + ': ' + (newNotif.body || '').substring(0, 80), 'info');
             }
           }
         )

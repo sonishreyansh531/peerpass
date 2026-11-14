@@ -55,6 +55,10 @@
   let profilesCache = {}; // user_id -> { id, full_name, academic_year }
   let isLoadingStudents = false;
   let cachedFallbackListingId = null;
+  let isSendingMessage = false;
+  const seenMessageIds = new Set();
+  const seenContentFingerprints = new Map(); // key -> timestamp
+  let lastChatChimeTime = 0;
 
   // -------------------------------------------------------------
   // 1. HELPERS, UUID GENERATOR & STRING ESCAPING
@@ -170,6 +174,13 @@
       const rawM = localStorage.getItem(STORAGE_MESSAGES);
       if (rawM) messagesMap = JSON.parse(rawM);
       if (typeof messagesMap !== 'object' || messagesMap === null) messagesMap = {};
+      Object.values(messagesMap).forEach(msgs => {
+        if (Array.isArray(msgs)) {
+          msgs.forEach(m => {
+            if (m && m.id) seenMessageIds.add(String(m.id));
+          });
+        }
+      });
 
       const rawS = localStorage.getItem(STORAGE_STUDENTS);
       if (rawS) registeredStudents = JSON.parse(rawS);
@@ -294,6 +305,9 @@
 
   function playChatChime() {
     try {
+      const now = Date.now();
+      if (now - lastChatChimeTime < 700) return; // Prevent duplicate chime bursts within 700ms
+      lastChatChimeTime = now;
       const ctx = getSharedAudioContext();
       if (!ctx) return;
       const osc = ctx.createOscillator();
@@ -471,7 +485,7 @@
         liveChatBroadcastChannel.on('broadcast', { event: 'new_chat_message' }, ({ payload }) => {
           if (!payload) return;
           const u = window.peerPassGetCurrentUser ? window.peerPassGetCurrentUser() : null;
-          if (u && String(payload.counterpart_id) === String(u.id)) {
+          if (u && String(payload.counterpart_id).toLowerCase() === String(u.id).toLowerCase()) {
             handleIncomingRealtimeMessage(payload);
           }
         });
@@ -495,7 +509,6 @@
             filter: `user_id=eq.${user.id}`
           }, notif => {
             if (notif?.new) {
-              playChatChime();
               syncConversationsFromSupabase();
             }
           })
@@ -523,7 +536,7 @@
       bc.onmessage = e => {
         const user = window.peerPassGetCurrentUser ? window.peerPassGetCurrentUser() : null;
         if (e.data?.event === 'new_chat_message' && e.data.payload) {
-          if (user && String(e.data.payload.counterpart_id) === String(user.id)) {
+          if (user && String(e.data.payload.counterpart_id).toLowerCase() === String(user.id).toLowerCase()) {
             handleIncomingRealtimeMessage(e.data.payload);
           }
         }
@@ -538,7 +551,7 @@
         const data = JSON.parse(e.newValue);
         const user = window.peerPassGetCurrentUser ? window.peerPassGetCurrentUser() : null;
         if (data.event === 'new_chat_message' && data.payload) {
-          if (user && String(data.payload.counterpart_id) === String(user.id)) {
+          if (user && String(data.payload.counterpart_id).toLowerCase() === String(user.id).toLowerCase()) {
             handleIncomingRealtimeMessage(data.payload);
           }
         }
@@ -557,16 +570,55 @@
     const conversationId = payload.conversation_id || msg.conversation_id;
     if (!msg || !conversationId) return;
 
-    if (user && msg.sender_id === user.id) return;
+    // Never process or notify for messages sent by the active user
+    const myId = user?.id ? String(user.id).toLowerCase() : '';
+    const senderId = msg.sender_id ? String(msg.sender_id).toLowerCase() : '';
+    if (myId && senderId && myId === senderId) return;
+
+    // 1. Check if this exact message ID was already processed
+    const msgIdStr = msg.id ? String(msg.id) : '';
+    if (msgIdStr && seenMessageIds.has(msgIdStr)) {
+      return; // Already processed, ignore redundant realtime broadcast
+    }
+
+    // 2. Check content fingerprint to debounce bursts across multiple WebSocket channels
+    const cleanContent = (msg.content || '').trim();
+    const contentKey = `${conversationId}_${senderId}_${cleanContent}`;
+    const lastSeenTime = seenContentFingerprints.get(contentKey);
+    const now = Date.now();
+    if (lastSeenTime && (now - lastSeenTime < 4000)) {
+      if (msgIdStr) seenMessageIds.add(msgIdStr);
+      return; // Duplicate message burst across channels, skip safely
+    }
 
     if (!messagesMap[conversationId]) {
       messagesMap[conversationId] = [];
     }
 
-    if (!messagesMap[conversationId].some(m => m.id === msg.id)) {
-      messagesMap[conversationId].push(msg);
-      messagesMap[conversationId].sort((a, b) => new Date(a.created_at) - new Date(b.created_at));
+    // 3. Check existing messages in thread to avoid duplicates
+    const alreadyExistsInMap = messagesMap[conversationId].some(m => 
+      (m.id && msg.id && String(m.id) === String(msg.id)) ||
+      (String(m.sender_id).toLowerCase() === senderId && 
+       (m.content || '').trim() === cleanContent && 
+       Math.abs(new Date(m.created_at || now) - new Date(msg.created_at || now)) < 4000)
+    );
+
+    if (alreadyExistsInMap) {
+      if (msgIdStr) seenMessageIds.add(msgIdStr);
+      return; // Already present in local store
     }
+
+    // Mark as seen in deduplication sets
+    if (msgIdStr) seenMessageIds.add(msgIdStr);
+    seenContentFingerprints.set(contentKey, now);
+    if (seenContentFingerprints.size > 200) {
+      for (const [k, ts] of seenContentFingerprints.entries()) {
+        if (now - ts > 10000) seenContentFingerprints.delete(k);
+      }
+    }
+
+    messagesMap[conversationId].push(msg);
+    messagesMap[conversationId].sort((a, b) => new Date(a.created_at) - new Date(b.created_at));
 
     let conv = conversations.find(c => c.id === conversationId);
     const senderName = payload.sender_name || senderProfile?.full_name || 'MANIT Student';
@@ -612,7 +664,7 @@
       }
     }
 
-    if (user && msg.sender_id !== user.id) {
+    if (user && senderId && senderId !== myId) {
       playChatChime();
       showIncomingChatToast(msg, { full_name: senderName, academic_year: senderYear });
       const snippet = (msg.content || '').replace(/\[BUY_REQUEST\]/g, '🛍️ Purchase: ').substring(0, 80);
@@ -651,7 +703,13 @@
             dbMsgs.forEach(m => {
               const cId = m.conversation_id;
               if (!messagesMap[cId]) messagesMap[cId] = [];
-              if (!messagesMap[cId].some(ex => ex.id === m.id)) {
+              const exists = messagesMap[cId].some(ex => 
+                (ex.id && m.id && String(ex.id) === String(m.id)) ||
+                (String(ex.sender_id).toLowerCase() === String(m.sender_id).toLowerCase() &&
+                 (ex.content || '').trim() === (m.content || '').trim() &&
+                 Math.abs(new Date(ex.created_at) - new Date(m.created_at)) < 4000)
+              );
+              if (!exists) {
                 messagesMap[cId].push({
                   id: m.id,
                   conversation_id: cId,
@@ -660,6 +718,7 @@
                   created_at: m.created_at,
                   is_read: m.is_read
                 });
+                seenMessageIds.add(String(m.id));
               }
             });
 
@@ -706,7 +765,19 @@
             // Migrate messages from non-UUID local ID if needed
             const oldId = conversations[localIdx].id;
             if (oldId !== dbC.id && messagesMap[oldId]) {
-              messagesMap[dbC.id] = (messagesMap[dbC.id] || []).concat(messagesMap[oldId]);
+              const targetList = messagesMap[dbC.id] || [];
+              messagesMap[oldId].forEach(oldM => {
+                const alreadyExists = targetList.some(ex => 
+                  (ex.id && oldM.id && String(ex.id) === String(oldM.id)) ||
+                  (String(ex.sender_id).toLowerCase() === String(oldM.sender_id).toLowerCase() &&
+                   (ex.content || '').trim() === (oldM.content || '').trim() &&
+                   Math.abs(new Date(ex.created_at) - new Date(oldM.created_at)) < 4000)
+                );
+                if (!alreadyExists) {
+                  targetList.push({ ...oldM, conversation_id: dbC.id });
+                }
+              });
+              messagesMap[dbC.id] = targetList.sort((a, b) => new Date(a.created_at) - new Date(b.created_at));
               delete messagesMap[oldId];
             }
             conversations[localIdx] = { ...conversations[localIdx], ...mergedConv };
@@ -714,6 +785,21 @@
             conversations.push(mergedConv);
           }
         }
+
+        const uniqueConvMap = new Map();
+        conversations.forEach(c => {
+          if (!uniqueConvMap.has(c.id)) {
+            uniqueConvMap.set(c.id, c);
+          } else {
+            const prev = uniqueConvMap.get(c.id);
+            uniqueConvMap.set(c.id, {
+              ...prev,
+              ...c,
+              unread_count: Math.max(prev.unread_count || 0, c.unread_count || 0)
+            });
+          }
+        });
+        conversations = Array.from(uniqueConvMap.values());
 
         conversations.sort((a, b) => new Date(b.updated_at) - new Date(a.updated_at));
         saveLocalChatData();
@@ -989,7 +1075,14 @@
       is_read: false
     };
 
-    messagesMap[realConvId] = [initialMsg];
+    seenMessageIds.add(String(initialMsg.id));
+    const initKey = `${realConvId}_${String(buyerId).toLowerCase()}_${initialMessageContent.trim()}`;
+    seenContentFingerprints.set(initKey, Date.now());
+
+    if (!messagesMap[realConvId]) messagesMap[realConvId] = [];
+    if (!messagesMap[realConvId].some(m => m.content === initialMessageContent)) {
+      messagesMap[realConvId].push(initialMsg);
+    }
     saveLocalChatData();
 
     // Broadcast initial message
@@ -1655,12 +1748,23 @@
 
     const form = document.getElementById('chatInputForm');
     const input = document.getElementById('chatInputMessage');
+    const btnSend = document.getElementById('btnSendChat');
     form?.addEventListener('submit', async e => {
       e.preventDefault();
+      if (isSendingMessage) return;
       const text = input?.value.trim();
       if (!text) return;
+
+      isSendingMessage = true;
+      if (btnSend) btnSend.disabled = true;
       input.value = '';
-      await sendChatMessage(conv.id, text);
+
+      try {
+        await sendChatMessage(conv.id, text);
+      } finally {
+        isSendingMessage = false;
+        if (btnSend) btnSend.disabled = false;
+      }
     });
 
     setTimeout(() => input?.focus(), 60);
@@ -1675,6 +1779,13 @@
       ? window.PeerPassAuth.getCurrentProfile()
       : null;
     const senderName = profile?.full_name || user?.email?.split('@')[0] || 'MANIT Student';
+
+    // Register sender's outgoing message in deduplication caches
+    if (newMsg?.id) seenMessageIds.add(String(newMsg.id));
+    if (user?.id && newMsg?.content) {
+      const contentKey = `${conversationId}_${String(user.id).toLowerCase()}_${(newMsg.content || '').trim()}`;
+      seenContentFingerprints.set(contentKey, Date.now());
+    }
 
     const payload = {
       message: newMsg,
@@ -1701,7 +1812,7 @@
       }
     } catch (e) {}
 
-    // 2. Direct broadcast on target counterpart's private channel
+    // 2. Direct broadcast on target counterpart's private channel (auto-cleanup to prevent listener leak)
     const sb = window.getSupabaseClient ? window.getSupabaseClient() : null;
     if (sb && counterpartId) {
       try {
@@ -1712,7 +1823,11 @@
               type: 'broadcast',
               event: 'new_chat_message',
               payload: payload
-            });
+            }).then(() => {
+              setTimeout(() => {
+                try { sb.removeChannel(directChan); } catch (e) {}
+              }, 1200);
+            }).catch(() => {});
           }
         });
       } catch (e) {}
@@ -1760,12 +1875,33 @@
     if (!isValidUUID(targetConvId) && counterpartId) {
       const cloudConv = await getOrCreateCloudConversation(user.id, counterpartId, conv?.item_id, contentText);
       if (cloudConv?.id) {
+        const oldConvId = targetConvId;
         targetConvId = cloudConv.id;
         if (conv) conv.id = targetConvId;
+        if (activeConversationId === oldConvId) activeConversationId = targetConvId;
+        if (messagesMap[oldConvId]) {
+          messagesMap[targetConvId] = messagesMap[oldConvId];
+          delete messagesMap[oldConvId];
+        }
       }
     }
 
+    // Duplicate send prevention check (within 1.8 seconds)
+    if (!messagesMap[targetConvId]) messagesMap[targetConvId] = [];
+    const thread = messagesMap[targetConvId];
+    const lastMsg = thread[thread.length - 1];
+    if (lastMsg && 
+        String(lastMsg.sender_id).toLowerCase() === String(user.id).toLowerCase() && 
+        (lastMsg.content || '').trim() === contentText.trim() && 
+        (Date.now() - new Date(lastMsg.created_at).getTime() < 1800)) {
+      return; // Duplicate send prevention
+    }
+
     const msgId = generateUUID();
+    seenMessageIds.add(String(msgId));
+    const contentKey = `${targetConvId}_${String(user.id).toLowerCase()}_${contentText.trim()}`;
+    seenContentFingerprints.set(contentKey, Date.now());
+
     const newMsg = {
       id: msgId,
       conversation_id: targetConvId,
@@ -1775,7 +1911,6 @@
       is_read: false
     };
 
-    if (!messagesMap[targetConvId]) messagesMap[targetConvId] = [];
     messagesMap[targetConvId].push(newMsg);
 
     if (conv) {
