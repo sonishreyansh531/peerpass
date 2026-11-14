@@ -11585,21 +11585,7 @@ html.mobile-dark .skeleton-shimmer {
 
 /* Offline state subtle indicator */
 html.is-offline body::before {
-  content: "Offline Mode — Cached Campus Gear";
-  position: fixed;
-  top: max(4px, env(safe-area-inset-top, 4px));
-  left: 50%;
-  transform: translateX(-50%);
-  background: rgba(245, 158, 11, 0.92);
-  color: #08090B;
-  font-size: 11px;
-  font-weight: 800;
-  padding: 3px 12px;
-  border-radius: 20px;
-  z-index: 99999;
-  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.25);
-  pointer-events: none;
-  letter-spacing: 0.02em;
+  display: none !important;
 }
 
 
