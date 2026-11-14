@@ -2,3 +2,4 @@ User-agent: *
 Allow: /
 
 Sitemap: https://peerpass.shop/sitemap.xml
+Host: https://peerpass.shop

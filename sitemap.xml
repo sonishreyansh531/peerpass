@@ -1,9 +1,15 @@
 <?xml version="1.0" encoding="UTF-8"?>
-<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
+<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9"
+        xmlns:image="http://www.google.com/schemas/sitemap-image/1.1">
   <url>
     <loc>https://peerpass.shop/</loc>
-    <lastmod>2026-11-13</lastmod>
+    <lastmod>2026-11-14</lastmod>
     <changefreq>daily</changefreq>
     <priority>1.0</priority>
+    <image:image>
+      <image:loc>https://peerpass.shop/assets/peerpass-logo-dark.jpg</image:loc>
+      <image:title>PeerPass - MANIT Campus Marketplace</image:title>
+      <image:caption>Verified student peer-to-peer campus marketplace for MANIT Bhopal</image:caption>
+    </image:image>
   </url>
 </urlset>
