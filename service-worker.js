@@ -10,6 +10,7 @@ const STATIC_ASSETS = [
   '/styles.css',
   '/auth.css',
   '/app.js',
+  '/error-guard.js',
   '/auth.js',
   '/theme.js',
   '/marketplace.js',

@@ -1,0 +1,35 @@
+{
+  "appId": "shop.peerpass.app",
+  "appName": "PeerPass",
+  "webDir": "dist",
+  "bundledWebRuntime": false,
+  "server": {
+    "url": "https://peerpass.shop",
+    "cleartext": false,
+    "allowNavigation": [
+      "peerpass.shop",
+      "*.peerpass.shop",
+      "spambtycfsinmwgkiavz.supabase.co",
+      "*.supabase.co"
+    ]
+  },
+  "android": {
+    "allowMixedContent": true,
+    "backgroundColor": "#08090B"
+  },
+  "plugins": {
+    "SplashScreen": {
+      "launchShowDuration": 1200,
+      "launchAutoHide": true,
+      "backgroundColor": "#08090B",
+      "androidSplashResourceName": "splash",
+      "androidScaleType": "CENTER_CROP",
+      "showSpinner": false
+    },
+    "StatusBar": {
+      "style": "DARK",
+      "backgroundColor": "#08090B",
+      "overlaysWebView": false
+    }
+  }
+}

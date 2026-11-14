@@ -27,6 +27,7 @@ PRODUCTION_FILES = [
     "index.html",
     "styles.css",
     "auth.css",
+    "error-guard.js",
     "app.js",
     "auth.js",
     "theme.js",

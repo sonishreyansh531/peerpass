@@ -61,6 +61,11 @@ window.getSupabaseClient = function() {
           autoRefreshToken: true,
           detectSessionInUrl: true,
           storage: window.localStorage
+        },
+        realtime: {
+          params: {
+            eventsPerSecond: 10
+          }
         }
       });
       // Attach to global window for seamless cross-module access
@@ -76,6 +81,36 @@ window.getSupabaseClient = function() {
 
 // Global function alias for non-window scoped calls
 var getSupabaseClient = window.getSupabaseClient;
+
+// Network Health Ping Helper
+window.peerPassCheckConnection = async function() {
+  var sb = window.getSupabaseClient ? window.getSupabaseClient() : null;
+  if (!sb) return false;
+  try {
+    var timer = new Promise(function(_, reject) { setTimeout(function() { reject(new Error('timeout')); }, 3500); });
+    var query = sb.from('listings').select('id').limit(1);
+    await Promise.race([query, timer]);
+    return true;
+  } catch (e) {
+    return false;
+  }
+};
+
+// Listen to network recovery from error-guard
+window.addEventListener('peerpass:network-recovery', function() {
+  if (sbClient && sbClient.realtime) {
+    try {
+      if (typeof sbClient.realtime.disconnect === 'function') {
+        sbClient.realtime.disconnect();
+      }
+      setTimeout(function() {
+        if (typeof sbClient.realtime.connect === 'function') {
+          sbClient.realtime.connect();
+        }
+      }, 500);
+    } catch (e) {}
+  }
+});
 
 // Perform immediate initialization attempt
 try {
