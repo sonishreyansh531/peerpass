@@ -2,7 +2,7 @@
 // PEERPASS SERVICE WORKER - Offline Support, Caching & Native Push
 // ============================================================
 
-const CACHE_NAME = 'peerpass-v7';
+const CACHE_NAME = 'peerpass-v8-seo';
 const CONFIG_CACHE = 'peerpass-sw-meta';
 const STATIC_ASSETS = [
   '/',
@@ -20,6 +20,14 @@ const STATIC_ASSETS = [
   '/booking-system.js',
   '/supabase.js',
   '/supabase-config.js',
+  '/sitemap.xml',
+  '/robots.txt',
+  '/categories/calculators.html',
+  '/categories/cycles.html',
+  '/categories/drafters.html',
+  '/categories/lab-coats.html',
+  '/categories/textbooks.html',
+  '/categories/hostel.html',
   '/assets/peerpass-logo-dark.jpg',
   '/assets/peerpass-logo.jpg',
   '/assets/peerpass-icon.jpg',

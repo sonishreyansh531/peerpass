@@ -72,7 +72,7 @@
   }
 
   // -------------------------------------------------------------
-  // 2. CATEGORY FILTER CONTROLLER
+  // 2. CATEGORY FILTER & SEO ROUTE CONTROLLER
   // -------------------------------------------------------------
   function setupCategoryFilters() {
     const filterButtons = document.querySelectorAll('.filter-pill, .filter-chip, .side-link[data-category]');
@@ -95,8 +95,77 @@
       e.preventDefault();
       if (window.PeerPassMarketplace) {
         window.PeerPassMarketplace.setCategory('All');
+        window.PeerPassMarketplace.setSearchTerm('');
       }
     });
+
+    // Handle clicks on SEO Category Strip
+    document.querySelectorAll('.cat-strip-link[data-category-link]').forEach(link => {
+      link.addEventListener('click', e => {
+        if (e.metaKey || e.ctrlKey || e.button === 1) return; // Allow opening static landing page in new tab
+        e.preventDefault();
+        const cat = link.dataset.categoryLink || 'All';
+        const title = (link.getAttribute('title') || '').toLowerCase();
+        let query = '';
+        if (title.includes('calculator')) query = 'calculator';
+        else if (title.includes('drafter')) query = 'drafter';
+        else if (title.includes('lab coat')) query = 'lab coat';
+        else if (title.includes('textbook')) query = 'book';
+
+        if (window.PeerPassMarketplace) {
+          window.PeerPassMarketplace.setCategory(cat);
+          if (query) {
+            const searchInput = document.getElementById('searchInput');
+            if (searchInput) searchInput.value = query;
+            window.PeerPassMarketplace.setSearchTerm(query);
+          } else {
+            window.PeerPassMarketplace.setSearchTerm('');
+          }
+          const marketEl = document.getElementById('marketplace');
+          if (marketEl) marketEl.scrollIntoView({ behavior: 'smooth' });
+        }
+      });
+    });
+  }
+
+  // -------------------------------------------------------------
+  // 2B. SEO URL QUERY & HASH ROUTE PARSER
+  // -------------------------------------------------------------
+  function handleUrlRoutes() {
+    try {
+      const url = new URL(window.location.href);
+      const categoryParam = url.searchParams.get('category') || url.searchParams.get('cat');
+      const queryParam = url.searchParams.get('q') || url.searchParams.get('search');
+      const hash = (window.location.hash || '').replace('#', '').toLowerCase();
+
+      let activeCat = null;
+      if (categoryParam) {
+        activeCat = categoryParam;
+      } else if (hash === 'study' || hash === 'calculators' || hash === 'drafters') {
+        activeCat = 'Study';
+      } else if (hash === 'cycles' || hash === 'commute') {
+        activeCat = 'Cycles';
+      } else if (hash === 'hostel') {
+        activeCat = 'Hostel';
+      } else if (hash === 'fest') {
+        activeCat = 'Fest';
+      } else if (hash === 'free') {
+        activeCat = 'Free';
+      }
+
+      if (window.PeerPassMarketplace) {
+        if (activeCat) {
+          window.PeerPassMarketplace.setCategory(activeCat);
+        }
+        if (queryParam) {
+          const searchInput = document.getElementById('searchInput');
+          if (searchInput) searchInput.value = queryParam;
+          window.PeerPassMarketplace.setSearchTerm(queryParam);
+        }
+      }
+    } catch (e) {
+      console.warn('URL route parse notice:', e);
+    }
   }
 
   // -------------------------------------------------------------
@@ -202,6 +271,9 @@
     setupSearchInteraction();
     setupCategoryFilters();
     setupMobileDrawer();
+    handleUrlRoutes();
+    window.addEventListener('popstate', handleUrlRoutes);
+    window.addEventListener('hashchange', handleUrlRoutes);
     console.log('[PeerPass] MANIT Campus Hub ready.');
   }
 

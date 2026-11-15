@@ -1,15 +1,102 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9"
         xmlns:image="http://www.google.com/schemas/sitemap-image/1.1">
+  <!-- Homepage -->
   <url>
     <loc>https://peerpass.shop/</loc>
-    <lastmod>2026-11-14</lastmod>
+    <lastmod>2026-11-15</lastmod>
     <changefreq>daily</changefreq>
     <priority>1.0</priority>
     <image:image>
       <image:loc>https://peerpass.shop/assets/peerpass-logo-dark.jpg</image:loc>
-      <image:title>PeerPass - MANIT Campus Marketplace</image:title>
-      <image:caption>Verified student peer-to-peer campus marketplace for MANIT Bhopal</image:caption>
+      <image:title>PeerPass Shop – MANIT Bhopal Campus Marketplace</image:title>
+      <image:caption>Verified student peer-to-peer campus rental and buying marketplace for MANIT Bhopal</image:caption>
+    </image:image>
+  </url>
+
+  <!-- Campus Marketplace Browse Route -->
+  <url>
+    <loc>https://peerpass.shop/#marketplace</loc>
+    <lastmod>2026-11-15</lastmod>
+    <changefreq>daily</changefreq>
+    <priority>0.9</priority>
+  </url>
+
+  <!-- Category: Scientific Calculators & Electronics -->
+  <url>
+    <loc>https://peerpass.shop/categories/calculators.html</loc>
+    <lastmod>2026-11-15</lastmod>
+    <changefreq>weekly</changefreq>
+    <priority>0.8</priority>
+    <image:image>
+      <image:loc>https://peerpass.shop/assets/peerpass-logo-dark.jpg</image:loc>
+      <image:title>Scientific Calculators for Rent &amp; Sale at MANIT Bhopal</image:title>
+      <image:caption>Casio fx-991CW and fx-991EX scientific calculators for MANIT Bhopal students</image:caption>
+    </image:image>
+  </url>
+
+  <!-- Category: Campus Cycles & Commute -->
+  <url>
+    <loc>https://peerpass.shop/categories/cycles.html</loc>
+    <lastmod>2026-11-15</lastmod>
+    <changefreq>weekly</changefreq>
+    <priority>0.8</priority>
+    <image:image>
+      <image:loc>https://peerpass.shop/assets/peerpass-logo-dark.jpg</image:loc>
+      <image:title>Bicycles &amp; Campus Commute at MANIT Bhopal</image:title>
+      <image:caption>Student bicycle rentals and sales across MANIT Bhopal Hostels 1 to 12</image:caption>
+    </image:image>
+  </url>
+
+  <!-- Category: Engineering Drawing Kits & Drafters -->
+  <url>
+    <loc>https://peerpass.shop/categories/drafters.html</loc>
+    <lastmod>2026-11-15</lastmod>
+    <changefreq>weekly</changefreq>
+    <priority>0.8</priority>
+    <image:image>
+      <image:loc>https://peerpass.shop/assets/peerpass-logo-dark.jpg</image:loc>
+      <image:title>Engineering Drafters &amp; Drawing Kits at MANIT Bhopal</image:title>
+      <image:caption>Mini drafters, drawing boards, and sheet containers for first-year engineering graphics</image:caption>
+    </image:image>
+  </url>
+
+  <!-- Category: Lab Coats & Workshop Aprons -->
+  <url>
+    <loc>https://peerpass.shop/categories/lab-coats.html</loc>
+    <lastmod>2026-11-15</lastmod>
+    <changefreq>weekly</changefreq>
+    <priority>0.8</priority>
+    <image:image>
+      <image:loc>https://peerpass.shop/assets/peerpass-logo-dark.jpg</image:loc>
+      <image:title>Lab Coats &amp; Workshop Aprons at MANIT Bhopal</image:title>
+      <image:caption>White cotton lab coats and workshop gear for Chemistry, Physics, and Mechanical labs</image:caption>
+    </image:image>
+  </url>
+
+  <!-- Category: Engineering Textbooks & Academic Notes -->
+  <url>
+    <loc>https://peerpass.shop/categories/textbooks.html</loc>
+    <lastmod>2026-11-15</lastmod>
+    <changefreq>weekly</changefreq>
+    <priority>0.8</priority>
+    <image:image>
+      <image:loc>https://peerpass.shop/assets/peerpass-logo-dark.jpg</image:loc>
+      <image:title>Engineering Textbooks &amp; Academic Notes at MANIT Bhopal</image:title>
+      <image:caption>B.Tech semester textbooks, reference books, and GATE notes at MANIT Bhopal</image:caption>
+    </image:image>
+  </url>
+
+  <!-- Category: Hostel Life Essentials & Appliances -->
+  <url>
+    <loc>https://peerpass.shop/categories/hostel.html</loc>
+    <lastmod>2026-11-15</lastmod>
+    <changefreq>weekly</changefreq>
+    <priority>0.8</priority>
+    <image:image>
+      <image:loc>https://peerpass.shop/assets/peerpass-logo-dark.jpg</image:loc>
+      <image:title>Hostel Life Essentials &amp; Appliances at MANIT Bhopal</image:title>
+      <image:caption>Electric kettles, study lamps, mattresses, and hostel appliances at MANIT Bhopal</image:caption>
     </image:image>
   </url>
 </urlset>

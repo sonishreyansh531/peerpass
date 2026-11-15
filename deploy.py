@@ -28,15 +28,21 @@ def deploy():
         "index.html",
         "styles.css",
         "auth.css",
+        "error-guard.js",
         "app.js",
         "auth.js",
         "theme.js",
         "marketplace.js",
         "listing-create.js",
+        "chat.js",
         "hub.js",
         "booking-system.js",
         "supabase.js",
         "supabase-config.js",
+        "manifest.json",
+        "service-worker.js",
+        "sitemap.xml",
+        "robots.txt",
         "netlify.toml",
         "_headers",
         "_redirects"
@@ -50,13 +56,15 @@ def deploy():
                 zf.write(fpath, arcname=fname)
                 print(f"  + {fname}")
 
-        assets_dir = os.path.join(root_dir, "assets")
-        if os.path.exists(assets_dir):
-            for r, dirs, files in os.walk(assets_dir):
-                for file in files:
-                    full_path = os.path.join(r, file)
-                    rel_path = os.path.relpath(full_path, root_dir).replace("\\", "/")
-                    zf.write(full_path, arcname=rel_path)
+        for folder_name in ["assets", "categories", "public"]:
+            folder_dir = os.path.join(root_dir, folder_name)
+            if os.path.exists(folder_dir):
+                for r, dirs, files in os.walk(folder_dir):
+                    for file in files:
+                        full_path = os.path.join(r, file)
+                        rel_path = os.path.relpath(full_path, root_dir).replace("\\", "/")
+                        zf.write(full_path, arcname=rel_path)
+                        print(f"  + {rel_path}")
                     print(f"  + {rel_path}")
 
     zip_data = zip_buffer.getvalue()

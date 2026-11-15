@@ -1,7 +1,7 @@
 {
-  "name": "PeerPass — MANIT Student Marketplace",
-  "short_name": "PeerPass",
-  "description": "Verified student peer-to-peer campus marketplace for MANIT Bhopal. Borrow, rent, buy, and sell essentials securely.",
+  "name": "PeerPass Shop – MANIT Bhopal Campus Marketplace",
+  "short_name": "PeerPass Shop",
+  "description": "Verified student campus marketplace for MANIT Bhopal (NIT Bhopal). Rent, buy, and sell temporary student gear including scientific calculators, cycles, drafters, and books securely.",
   "start_url": "/",
   "scope": "/",
   "display": "standalone",

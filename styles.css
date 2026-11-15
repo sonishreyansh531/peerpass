@@ -11588,6 +11588,64 @@ html.is-offline body::before {
   display: none !important;
 }
 
+/* ============================================================
+   SEO CATEGORY DIRECTORY & STRIP (MANIT BHOPAL CAMPUS)
+   ============================================================ */
+.campus-category-strip {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: 14px;
+  justify-content: flex-start;
+  align-items: center;
+}
+
+.cat-strip-link {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 6px 12px;
+  border-radius: 20px;
+  background: rgba(255, 255, 255, 0.05);
+  border: 1px solid var(--line);
+  color: var(--ink);
+  font-size: 12px;
+  font-weight: 600;
+  text-decoration: none;
+  transition: all 0.18s ease;
+}
+
+.cat-strip-link:hover {
+  background: rgba(251, 191, 36, 0.12);
+  border-color: #fbbf24;
+  color: #fbbf24;
+  transform: translateY(-1px);
+}
+
+.cat-strip-emoji {
+  font-size: 13px;
+  line-height: 1;
+}
+
+@media (max-width: 640px) {
+  .campus-category-strip {
+    overflow-x: auto;
+    flex-wrap: nowrap;
+    padding-bottom: 4px;
+    -webkit-overflow-scrolling: touch;
+    scrollbar-width: none;
+  }
+  .campus-category-strip::-webkit-scrollbar {
+    display: none;
+  }
+  .cat-strip-link {
+    white-space: nowrap;
+    font-size: 11.5px;
+    padding: 5px 10px;
+  }
+}
+
+
 
 
 

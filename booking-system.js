@@ -1389,7 +1389,7 @@
                   <div style="font-size: 10.5px; color: var(--muted);">PNG, JPG, or WEBP</div>
                 </div>
                 <div id="qrPreviewWrap" style="display: none; position: relative;">
-                  <img id="qrPreviewImg" src="" alt="QR Preview" style="max-width: 160px; max-height: 160px; border-radius: 8px; margin: 0 auto; display: block;">
+                  <img id="qrPreviewImg" src="" alt="UPI Payment QR Code Preview" style="max-width: 160px; max-height: 160px; border-radius: 8px; margin: 0 auto; display: block;">
                   <button type="button" id="removeQrBtn" style="position: absolute; top: 4px; right: 4px; background: rgba(0,0,0,0.7); border: none; border-radius: 50%; color: #fff; width: 22px; height: 22px; font-size: 12px; cursor: pointer; display: flex; align-items: center; justify-content: center;">
                     <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
                   </button>
@@ -1967,7 +1967,7 @@
           <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
         </button>
         <h3 style="font-size: 18px; font-weight: 800; color: var(--ink); margin: 0 0 14px;">Payment QR Code</h3>
-        <img src="${esc(src)}" alt="Payment QR Code" style="max-width: 260px; max-height: 260px; border-radius: 12px; border: 1px solid rgba(255,255,255,0.1); margin: 0 auto;">
+        <img src="${esc(src)}" alt="UPI Payment QR Code for Booking" style="max-width: 260px; max-height: 260px; border-radius: 12px; border: 1px solid rgba(255,255,255,0.1); margin: 0 auto;">
         <p style="font-size: 12px; color: var(--muted); margin-top: 12px;">Scan this QR code with any UPI app to make the payment.</p>
       </div>
     `;

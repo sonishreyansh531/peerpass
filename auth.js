@@ -33,6 +33,7 @@
   const MANIT_DOMAIN = 'stu.manit.ac.in';
   const STORAGE_USER_KEY = 'peerpass_active_user';
   const STORAGE_PROFILE_KEY = 'peerpass_active_profile';
+  const STORAGE_REGISTERED_ACCOUNTS_KEY = 'peerpass_registered_accounts';
 
   // State Variables
   let currentUser = null;
@@ -97,8 +98,8 @@
     if (msg.includes('Invalid login credentials') || msg.includes('invalid_credentials')) {
       return 'Invalid college email or password. Please double-check your credentials.';
     }
-    if (msg.includes('User already registered') || msg.includes('user_already_exists')) {
-      return 'An account with this student email already exists. Please switch to "Sign In".';
+    if (msg.includes('User already registered') || msg.includes('user_already_exists') || msg.includes('already exist')) {
+      return 'Account already exist(pls sign in)';
     }
     if (msg.includes('Token has expired') || msg.includes('otp_expired')) {
       return 'The verification code has expired. Please click "Resend Code" to get a fresh one.';
@@ -150,7 +151,112 @@
       ? '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M20 6L9 17l-5-5"/></svg>'
       : '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="12"/><line x1="12" y1="16" x2="12.01" y2="16"/></svg>';
 
-    box.innerHTML = `<span>${iconSvg}</span><div>${msg}</div>`;
+    box.innerHTML = `<span>${iconSvg}</span><div style="flex:1;">${msg}</div>`;
+  }
+
+  /**
+   * Retrieves the local persistent cache of known registered MANIT accounts.
+   */
+  function getKnownRegisteredAccounts() {
+    try {
+      const raw = localStorage.getItem(STORAGE_REGISTERED_ACCOUNTS_KEY);
+      return raw ? JSON.parse(raw) : {};
+    } catch (e) {
+      return {};
+    }
+  }
+
+  /**
+   * Records an account in the local persistent registry.
+   */
+  function recordRegisteredAccount(email, profile = null) {
+    const cleaned = cleanEmail(email);
+    if (!cleaned) return;
+    try {
+      const registry = getKnownRegisteredAccounts();
+      const existing = registry[cleaned] || {};
+      registry[cleaned] = {
+        email: cleaned,
+        registeredAt: existing.registeredAt || new Date().toISOString(),
+        lastSeen: new Date().toISOString(),
+        scholarNumber: profile?.scholar_number || profile?.student_id || existing.scholarNumber || '',
+        fullName: profile?.full_name || existing.fullName || ''
+      };
+      localStorage.setItem(STORAGE_REGISTERED_ACCOUNTS_KEY, JSON.stringify(registry));
+    } catch (e) {}
+  }
+
+  /**
+   * Checks whether an account already exists for the given MANIT email or scholar number.
+   * Checks active session, cached profile, persistent registered registry, and live Supabase database.
+   * Returns: Promise<{ exists: boolean, profile: object | null }>
+   */
+  async function checkIfAccountExists(email) {
+    const cleaned = cleanEmail(email);
+    if (!cleaned) return { exists: false, profile: null };
+
+    // 1. Check active session in memory
+    if (currentUser && cleanEmail(currentUser.email) === cleaned && hasCompleteStudentProfile(currentProfile)) {
+      return { exists: true, profile: currentProfile };
+    }
+
+    // 2. Check cached active profile in localStorage
+    try {
+      const storedProfRaw = localStorage.getItem(STORAGE_PROFILE_KEY);
+      if (storedProfRaw) {
+        const storedProf = JSON.parse(storedProfRaw);
+        if (storedProf && (cleanEmail(storedProf.manit_email) === cleaned || (storedProf.scholar_number && cleaned.startsWith(storedProf.scholar_number)))) {
+          return { exists: true, profile: storedProf };
+        }
+      }
+    } catch (e) {}
+
+    // 3. Check persistent registered registry
+    const localRegistry = getKnownRegisteredAccounts();
+    const emailPrefix = cleaned.split('@')[0];
+    if (localRegistry[cleaned]) {
+      return { exists: true, profile: localRegistry[cleaned] };
+    }
+    for (const acc of Object.values(localRegistry)) {
+      if (acc?.scholarNumber && acc.scholarNumber === emailPrefix) {
+        return { exists: true, profile: acc };
+      }
+    }
+
+    // 4. Query Supabase student_profiles table (unrestricted select permitted for anon by RLS)
+    try {
+      const sb = getSupabaseClient();
+      if (sb) {
+        const { data, error } = await sb
+          .from('student_profiles')
+          .select('user_id, manit_email, full_name, student_id, scholar_number, branch, study_year, hostel, room_number, verification_status')
+          .ilike('manit_email', cleaned)
+          .maybeSingle();
+
+        if (!error && data && (data.manit_email || data.user_id || data.scholar_number)) {
+          recordRegisteredAccount(cleaned, data);
+          return { exists: true, profile: data };
+        }
+
+        // Check if the email prefix matches a scholar number in database
+        if (/^\d+$/.test(emailPrefix)) {
+          const { data: sData } = await sb
+            .from('student_profiles')
+            .select('user_id, manit_email, full_name, student_id, scholar_number, branch, study_year, hostel, room_number, verification_status')
+            .or(`scholar_number.eq.${emailPrefix},student_id.eq.${emailPrefix}`)
+            .maybeSingle();
+
+          if (sData && (sData.manit_email || sData.user_id || sData.scholar_number)) {
+            recordRegisteredAccount(cleaned, sData);
+            return { exists: true, profile: sData };
+          }
+        }
+      }
+    } catch (err) {
+      console.warn('Database account check notice:', err);
+    }
+
+    return { exists: false, profile: null };
   }
 
   /**
@@ -224,6 +330,12 @@
    * Renders Step 1 of Sign Up: Student Email input & verification request.
    */
   function renderSignUpStep1(prefilledEmail = '') {
+    if (currentUser && hasCompleteStudentProfile(currentProfile)) {
+      showToast('Account already exist(pls sign in)', 'default');
+      openAccountModal();
+      return;
+    }
+
     clearInterval(otpTimerInterval);
     const html = `
       <div class="auth-card" style="padding: 24px 20px; position: relative;">
@@ -338,6 +450,26 @@
         return;
       }
 
+      setButtonLoading(submitBtn, 'Checking account…');
+
+      // Guard: Check if an account already exists before sending OTP
+      const accountCheck = await checkIfAccountExists(email);
+      if (accountCheck.exists) {
+        setButtonLoading(submitBtn, null);
+        const alertHtml = `
+          <div style="display: flex; align-items: center; justify-content: space-between; width: 100%; gap: 10px;">
+            <span>Account already exist(pls sign in)</span>
+            <button type="button" id="alertGoToSignInBtn" style="padding: 5px 12px; background: #F5F3EF; border: 1px solid #F5F3EF; border-radius: 6px; color: #08090B; font-size: 11.5px; font-weight: 800; cursor: pointer; flex-shrink: 0; transition: transform 0.15s;">Sign In</button>
+          </div>
+        `;
+        renderInlineAlert(alertHtml);
+        document.getElementById('alertGoToSignInBtn')?.addEventListener('click', () => {
+          renderSignInScreen(email);
+        });
+        showToast('Account already exist(pls sign in)', 'error');
+        return;
+      }
+
       pendingEmail = email;
       pendingOtpType = 'signup';
       setButtonLoading(submitBtn, 'Sending verification code…');
@@ -366,6 +498,12 @@
 
         if (error) {
           console.warn('Supabase OTP send notice:', error);
+          const errStr = String(error.message || '').toLowerCase();
+          if (errStr.includes('already registered') || errStr.includes('user_already_exists') || errStr.includes('already exist')) {
+            renderInlineAlert('Account already exist(pls sign in)');
+            showToast('Account already exist(pls sign in)', 'error');
+            return;
+          }
           // If error is domain/SMTP related, offer preview verification
           renderOtpVerificationScreen(email, 'signup', true, friendlyAuthError(error));
         } else {
@@ -380,10 +518,10 @@
     });
 
     // Tab switchers
-    document.getElementById('tabSignIn')?.addEventListener('click', () => renderSignInScreen());
+    document.getElementById('tabSignIn')?.addEventListener('click', () => renderSignInScreen(cleanEmail(emailInput?.value)));
     document.getElementById('linkSwitchToSignIn')?.addEventListener('click', e => {
       e.preventDefault();
-      renderSignInScreen();
+      renderSignInScreen(cleanEmail(emailInput?.value));
     });
   }
 
@@ -536,35 +674,43 @@
       if (allowBypass && code === devPreviewCode) {
         setTimeout(async () => {
           setButtonLoading(verifyBtn, null);
-          showToast('Email successfully verified!', 'success');
 
-          if (type === 'signin') {
-            let existingProfile = null;
-            try {
-              const stored = localStorage.getItem(STORAGE_PROFILE_KEY);
-              if (stored) existingProfile = JSON.parse(stored);
-            } catch (e) {}
+          // Check if an existing profile is found
+          let existingProfile = null;
+          try {
+            const stored = localStorage.getItem(STORAGE_PROFILE_KEY);
+            if (stored) existingProfile = JSON.parse(stored);
+          } catch (e) {}
 
-            const mockUser = { id: 'local_' + Date.now(), email };
-            if (existingProfile && (existingProfile.full_name || existingProfile.student_id || existingProfile.scholar_number)) {
-              handleSuccessfulLogin(mockUser, existingProfile);
-              return;
-            }
-
+          const mockUser = { id: 'local_' + Date.now(), email };
+          if (!existingProfile) {
             try {
               const sb = getSupabaseClient();
               if (sb) {
-                const { data: pData } = await sb.from('student_profiles').select('*').eq('manit_email', email).maybeSingle();
-                if (pData) {
-                  handleSuccessfulLogin(mockUser, pData);
-                  return;
-                }
+                const { data: pData } = await sb.from('student_profiles').select('*').ilike('manit_email', email).maybeSingle();
+                if (pData) existingProfile = pData;
               }
             } catch (e) {}
+          }
 
-            renderSignUpStep2(email, { user: mockUser, isMockSession: true });
+          const hasProfile = existingProfile && (existingProfile.scholar_number || existingProfile.student_id) && existingProfile.full_name;
+
+          if (hasProfile) {
+            recordRegisteredAccount(email, existingProfile);
+            if (type === 'signup') {
+              showToast('Account already exist(pls sign in)', 'error');
+            } else {
+              showToast('Email successfully verified!', 'success');
+            }
+            handleSuccessfulLogin(mockUser, existingProfile);
+            return;
+          }
+
+          showToast('Email successfully verified!', 'success');
+          if (type === 'signin') {
+            renderSignUpStep2(email, { user: mockUser, isMandatory: true });
           } else {
-            renderSignUpStep2(email, { isMockSession: true });
+            renderSignUpStep2(email, { user: mockUser, isMockSession: true });
           }
         }, 500);
         return;
@@ -574,8 +720,18 @@
         const sb = getSupabaseClient();
         if (!sb || !sb.auth) {
           setButtonLoading(verifyBtn, null);
+          const mockUser = { id: 'local_' + Date.now(), email };
+          const accountCheck = await checkIfAccountExists(email);
+          if (accountCheck.exists && accountCheck.profile && (accountCheck.profile.full_name || accountCheck.profile.scholar_number)) {
+            if (type === 'signup') {
+              showToast('Account already exist(pls sign in)', 'error');
+            } else {
+              showToast('Email successfully verified!', 'success');
+            }
+            handleSuccessfulLogin(mockUser, accountCheck.profile);
+            return;
+          }
           if (type === 'signin') {
-            const mockUser = { id: 'local_' + Date.now(), email };
             const mockName = /^\d+$/.test(email.split('@')[0]) ? 'Campus Student' : email.split('@')[0];
             handleSuccessfulLogin(mockUser, { full_name: mockName, manit_email: email, verification_status: 'verified' });
           } else {
@@ -596,23 +752,40 @@
           console.warn('Verify OTP error:', error);
           renderInlineAlert(friendlyAuthError(error));
         } else {
-          showToast('Email successfully verified!', 'success');
           currentUser = data?.user || { id: 'temp_' + Date.now(), email };
 
-          if (type === 'signin') {
-            let existingProfile = null;
-            try {
-              const { data: pData } = await sb.from('student_profiles').select('*').eq('user_id', currentUser.id).maybeSingle();
-              existingProfile = pData;
-            } catch (pErr) {}
-
-            if (existingProfile && (existingProfile.full_name || existingProfile.student_id || existingProfile.scholar_number)) {
-              handleSuccessfulLogin(currentUser, existingProfile);
-              return;
+          // Check if an existing student profile is already registered
+          let existingProfile = null;
+          try {
+            const { data: pData } = await sb.from('student_profiles').select('*').eq('user_id', currentUser.id).maybeSingle();
+            if (pData) existingProfile = pData;
+            else {
+              const { data: pDataByEmail } = await sb.from('student_profiles').select('*').ilike('manit_email', email).maybeSingle();
+              if (pDataByEmail) existingProfile = pDataByEmail;
             }
+          } catch (pErr) {}
+
+          const hasProfile = existingProfile && (existingProfile.scholar_number || existingProfile.student_id) && (existingProfile.branch || existingProfile.hostel);
+
+          if (hasProfile) {
+            recordRegisteredAccount(email, existingProfile);
+            if (type === 'signup') {
+              showToast('Account already exist(pls sign in)', 'error');
+            } else {
+              showToast('Email successfully verified!', 'success');
+            }
+            handleSuccessfulLogin(currentUser, existingProfile);
+            return;
           }
 
-          // Proceed to Step 2 for new sign-ups or incomplete profiles
+          if (type === 'signin') {
+            // Profile is incomplete but user authenticated via OTP
+            renderSignUpStep2(email, { user: currentUser, isMandatory: true });
+            return;
+          }
+
+          // New sign-up: proceed to Step 2 profile setup
+          showToast('Email successfully verified!', 'success');
           renderSignUpStep2(email, { user: currentUser });
         }
       } catch (err) {
@@ -864,6 +1037,26 @@
         const sb = getSupabaseClient();
         let userId = sessionMeta?.user?.id || currentUser?.id;
 
+        // Guard against duplicate scholar number or account already existing under another user
+        if (sb) {
+          try {
+            const { data: dupProfile } = await sb
+              .from('student_profiles')
+              .select('user_id, manit_email, scholar_number, student_id')
+              .or(`scholar_number.eq.${scholarNo},student_id.eq.${scholarNo}`)
+              .maybeSingle();
+
+            if (dupProfile && dupProfile.user_id !== userId && cleanEmail(dupProfile.manit_email) !== cleanEmail(email)) {
+              setButtonLoading(submitBtn, null);
+              renderInlineAlert('Account already exist(pls sign in)');
+              showToast('Account already exist(pls sign in)', 'error');
+              return;
+            }
+          } catch (checkErr) {
+            console.warn('Scholar uniqueness check notice:', checkErr);
+          }
+        }
+
         // If connected to Supabase Auth:
         if (sb && sb.auth) {
           // 1. Set password on the authenticated user
@@ -904,6 +1097,9 @@
         };
         currentProfile = profileData;
 
+        // Record in persistent registered cache
+        recordRegisteredAccount(email, profileData);
+
         // Save active session to persistent localStorage
         try {
           localStorage.setItem(STORAGE_USER_KEY, JSON.stringify(currentUser));
@@ -943,7 +1139,7 @@
    * Renders the Sign In screen with support for Password login
    * and 1-Click Email OTP sign in.
    */
-  function renderSignInScreen() {
+  function renderSignInScreen(prefilledEmail = '') {
     clearInterval(otpTimerInterval);
 
     const html = `
@@ -971,8 +1167,10 @@
               <input 
                 type="email" 
                 id="loginEmail" 
+                name="email"
                 class="auth-input no-icon"
                 placeholder="211112045@stu.manit.ac.in" 
+                value="${esc(prefilledEmail)}"
                 required
                 autocomplete="email"
                 style="text-transform: lowercase !important;"
@@ -997,6 +1195,7 @@
               <input 
                 type="password" 
                 id="loginPassword" 
+                name="password"
                 class="auth-input no-icon"
                 placeholder="••••••••" 
                 required
@@ -1041,6 +1240,13 @@
     const form = document.getElementById('signInForm');
     const submitBtn = document.getElementById('signInSubmitBtn');
     const togglePwd = document.getElementById('toggleLoginPwd');
+
+    // Autofocus password field if email was already prefilled
+    if (prefilledEmail) {
+      setTimeout(() => {
+        pwdInput?.focus();
+      }, 100);
+    }
 
     // Auto Lowercase
     emailInput?.addEventListener('input', e => {
@@ -1117,6 +1323,7 @@
               return;
             }
 
+            recordRegisteredAccount(email, existingProfile);
             handleSuccessfulLogin(mockUser, existingProfile);
           }, 600);
           return;
@@ -1148,6 +1355,7 @@
             return;
           }
 
+          recordRegisteredAccount(data.user.email, profile);
           handleSuccessfulLogin(data.user, profile);
         }
       } catch (err) {
@@ -1158,10 +1366,10 @@
     });
 
     // Switch to Sign Up
-    document.getElementById('tabSignUp')?.addEventListener('click', () => renderSignUpStep1());
+    document.getElementById('tabSignUp')?.addEventListener('click', () => renderSignUpStep1(cleanEmail(emailInput?.value)));
     document.getElementById('linkSwitchToSignUp')?.addEventListener('click', e => {
       e.preventDefault();
-      renderSignUpStep1();
+      renderSignUpStep1(cleanEmail(emailInput?.value));
     });
 
     // Quick OTP sign in (send OTP and enter 'signin' verification flow)
@@ -1564,6 +1772,9 @@
     currentUser = user;
     currentProfile = profile;
 
+    // Record registered account in persistent registry
+    recordRegisteredAccount(user?.email || profile?.manit_email, profile);
+
     try {
       localStorage.setItem(STORAGE_USER_KEY, JSON.stringify(currentUser));
       localStorage.setItem(STORAGE_PROFILE_KEY, JSON.stringify(currentProfile));
@@ -1619,6 +1830,7 @@
       const cachedProfile = localStorage.getItem(STORAGE_PROFILE_KEY);
       if (cachedUser) currentUser = JSON.parse(cachedUser);
       if (cachedProfile) currentProfile = JSON.parse(cachedProfile);
+      if (currentProfile?.manit_email) recordRegisteredAccount(currentProfile.manit_email, currentProfile);
       updateAccountButtonUI();
     } catch (e) {}
 
@@ -1634,6 +1846,7 @@
             const { data: pData } = await sb.from('student_profiles').select('*').eq('user_id', session.user.id).maybeSingle();
             if (pData) {
               currentProfile = pData;
+              recordRegisteredAccount(session.user.email || currentProfile.manit_email, currentProfile);
               localStorage.setItem(STORAGE_PROFILE_KEY, JSON.stringify(currentProfile));
             }
           } catch (pe) {}

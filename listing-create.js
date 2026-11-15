@@ -401,7 +401,7 @@
         const sizeLabel = (item && item.sizeKB) ? `${item.sizeKB} KB` : '';
         return `
         <div style="position: relative; width: 68px; height: 68px; border-radius: 9px; overflow: hidden; border: 1.5px solid var(--line); flex-shrink: 0; box-shadow: 0 2px 6px rgba(0,0,0,0.12); background: #000;">
-          <img src="${esc(displaySrc)}" alt="Photo ${idx + 1}" style="width: 100%; height: 100%; object-fit: cover;">
+          <img src="${esc(displaySrc)}" alt="Item photo upload preview ${idx + 1}" style="width: 100%; height: 100%; object-fit: cover;">
           ${sizeLabel ? `<span style="position: absolute; bottom: 2px; left: 2px; background: rgba(0,0,0,0.75); color: #fff; font-size: 8px; font-weight: 700; padding: 1px 4px; border-radius: 3px; letter-spacing: 0.3px;">${esc(sizeLabel)}</span>` : ''}
           <button type="button" class="btn-del-photo" data-idx="${idx}" style="position: absolute; top: 2px; right: 2px; width: 20px; height: 20px; background: rgba(0,0,0,0.75); color: #fff; border: none; border-radius: 50%; font-size: 11px; line-height: 1; cursor: pointer; display: flex; align-items: center; justify-content: center;" title="Remove photo">✕</button>
         </div>

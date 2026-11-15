@@ -43,6 +43,7 @@ PRODUCTION_FILES = [
     "sitemap.xml",
     "robots.txt",
     "_headers",
+    "_redirects",
     "wrangler.toml"
 ]
 
@@ -71,16 +72,18 @@ def build_package():
         else:
             print(f"  [!] Missing expected file: {fname}")
 
-    # 3. Copy assets
-    assets_src = os.path.join(root_dir, "assets")
-    assets_dst = os.path.join(dist_dir, "assets")
-    if os.path.exists(assets_src):
-        shutil.copytree(assets_src, assets_dst)
-        for r, dirs, files in os.walk(assets_dst):
-            for f in files:
-                rel = os.path.relpath(os.path.join(r, f), dist_dir).replace("\\", "/")
-                print(f"  [+] {rel}")
-                packaged_count += 1
+    # 3. Copy assets, categories, and public folders
+    extra_dirs = ["assets", "categories", "public"]
+    for dir_name in extra_dirs:
+        dir_src = os.path.join(root_dir, dir_name)
+        dir_dst = os.path.join(dist_dir, dir_name)
+        if os.path.exists(dir_src):
+            shutil.copytree(dir_src, dir_dst)
+            for r, dirs, files in os.walk(dir_dst):
+                for f in files:
+                    rel = os.path.relpath(os.path.join(r, f), dist_dir).replace("\\", "/")
+                    print(f"  [+] {rel}")
+                    packaged_count += 1
 
     # 4. Generate standalone zip archive
     zip_path = os.path.join(root_dir, "peerpass_cloudflare_build.zip")

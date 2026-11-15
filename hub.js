@@ -457,7 +457,7 @@
         <button type="button" id="zefCloseBtn" class="dialog-card-close-x" aria-label="Close Team Zeficates"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg></button>
 
         <div style="width: 72px; height: 72px; margin: 4px auto 12px; border-radius: 50%; overflow: hidden; background: #fff; display: flex; align-items: center; justify-content: center; border: 2px solid #F5F3EF;">
-          <img src="assets/zeficates-logo.jpg" alt="Zeficates Eagle" style="width: 100%; height: 100%; object-fit: contain;">
+          <img src="assets/zeficates-logo.jpg" alt="Team Zeficates Student Innovation Logo" style="width: 100%; height: 100%; object-fit: contain;">
         </div>
         <div style="color: #FFC900; font-weight: 800; font-size: 10.5px; letter-spacing: 1.5px; margin-bottom: 4px;">STUDENT INNOVATION TEAM</div>
         <h2 style="font-size: 22px; font-weight: 800; letter-spacing: 2px; margin: 0 0 6px; color: var(--ink);">Z E F I C A T E S</h2>

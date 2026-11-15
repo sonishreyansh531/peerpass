@@ -83,7 +83,137 @@
   // -------------------------------------------------------------
   // 2. VERIFIED MANIT CAMPUS SEED GEAR (Academic & Hostel Essentials)
   // -------------------------------------------------------------
-  const DEFAULT_CAMPUS_ITEMS = [];
+  const DEFAULT_CAMPUS_ITEMS = [
+    {
+      id: 'seed-casio-cw',
+      title: 'Casio fx-991CW ClassWiz Scientific Calculator',
+      description: 'Ideal for semester end-term exams, engineering maths, and electrical engineering calculations at MANIT Bhopal.',
+      category: 'Study',
+      listing_type: 'rent',
+      price: 30,
+      daily_price: 30,
+      deposit: 200,
+      tag: 'FOR RENT',
+      emoji: '📐',
+      condition: 'Like New',
+      location: 'Hostel 8, MANIT Bhopal',
+      campus: 'MANIT Bhopal',
+      owner_name: 'MANIT Student',
+      owner_initial: 'M',
+      rating: 4.9,
+      status: 'available',
+      created_at: '2026-11-14T10:00:00Z',
+      images: []
+    },
+    {
+      id: 'seed-hero-cycle',
+      title: 'Hero Sprint 26T Campus Mountain Bicycle',
+      description: 'Smooth campus commute between MANIT hostels and teaching blocks. Front suspension, working bell, and lock included.',
+      category: 'Cycles',
+      listing_type: 'both',
+      price: 40,
+      daily_price: 40,
+      selling_price: 2400,
+      deposit: 400,
+      tag: 'RENT & BUY',
+      emoji: '🚲',
+      condition: 'Good',
+      location: 'Hostel 10, MANIT Bhopal',
+      campus: 'MANIT Bhopal',
+      owner_name: 'MANIT Student',
+      owner_initial: 'S',
+      rating: 4.8,
+      status: 'available',
+      created_at: '2026-11-14T10:30:00Z',
+      images: []
+    },
+    {
+      id: 'seed-omega-drafter',
+      title: 'Omega Engineering Mini Drafter with Sheet Holder',
+      description: 'Unbreakable scale, stainless steel clamp. Perfect for first-year Engineering Graphics & Design lab submissions at NIT Bhopal.',
+      category: 'Study',
+      listing_type: 'rent',
+      price: 25,
+      daily_price: 25,
+      deposit: 150,
+      tag: 'FOR RENT',
+      emoji: '📏',
+      condition: 'Like New',
+      location: 'Hostel 4, MANIT Bhopal',
+      campus: 'MANIT Bhopal',
+      owner_name: 'MANIT Student',
+      owner_initial: 'A',
+      rating: 5.0,
+      status: 'available',
+      created_at: '2026-11-14T11:00:00Z',
+      images: []
+    },
+    {
+      id: 'seed-lab-coat',
+      title: 'White Cotton Chemistry & Physics Lab Coat',
+      description: 'Full sleeve pure cotton white apron (Size L) with deep front pockets. Sanitized and compliant with MANIT laboratory requirements.',
+      category: 'Study',
+      listing_type: 'sell',
+      price: 220,
+      selling_price: 220,
+      original_price: 450,
+      deposit: 0,
+      tag: 'FOR SALE',
+      emoji: '🥼',
+      condition: 'Like New',
+      location: 'Hostel 7, MANIT Bhopal',
+      campus: 'MANIT Bhopal',
+      owner_name: 'MANIT Student',
+      owner_initial: 'R',
+      rating: 4.9,
+      status: 'available',
+      created_at: '2026-11-14T11:30:00Z',
+      images: []
+    },
+    {
+      id: 'seed-grewal-book',
+      title: 'Higher Engineering Mathematics – B.S. Grewal (44th Ed.)',
+      description: 'Complete syllabus coverage for B.Tech Semesters 1, 2 & 3 at MANIT Bhopal. Clean pages with zero tears.',
+      category: 'Study',
+      listing_type: 'rent',
+      price: 15,
+      daily_price: 15,
+      deposit: 250,
+      tag: 'FOR RENT',
+      emoji: '📚',
+      condition: 'Good',
+      location: 'Central Library, MANIT Bhopal',
+      campus: 'MANIT Bhopal',
+      owner_name: 'MANIT Student',
+      owner_initial: 'K',
+      rating: 5.0,
+      status: 'available',
+      created_at: '2026-11-14T12:00:00Z',
+      images: []
+    },
+    {
+      id: 'seed-kettle',
+      title: 'Prestige 1.5L Stainless Steel Electric Kettle',
+      description: 'Fast boiling 1500W electric kettle for Maggi, coffee, and hot water during late night study sessions in MANIT hostels.',
+      category: 'Hostel',
+      listing_type: 'both',
+      price: 25,
+      daily_price: 25,
+      selling_price: 480,
+      deposit: 200,
+      tag: 'RENT & BUY',
+      emoji: '⚡',
+      condition: 'Good',
+      location: 'Hostel 6, MANIT Bhopal',
+      campus: 'MANIT Bhopal',
+      owner_name: 'MANIT Student',
+      owner_initial: 'V',
+      rating: 4.9,
+      status: 'available',
+      created_at: '2026-11-14T12:30:00Z',
+      images: []
+    }
+  ];
 
   // -------------------------------------------------------------
   // 3. PERSISTENT LISTINGS LOADING (Supabase + localStorage)
@@ -477,7 +607,7 @@
       iconSvg = '<svg width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75"><rect width="18" height="18" x="3" y="3" rx="2"/><path d="m3 9 18 0"/><path d="m9 21 0-12"/></svg>';
     }
 
-    return `<div class="item-placeholder-ui">${iconSvg}<span class="item-placeholder-label">${label}</span></div>`;
+    return `<div class="item-placeholder-ui" role="img" aria-label="${label} placeholder">${iconSvg}<span class="item-placeholder-label">${label}</span></div>`;
   }
 
   /**
@@ -1155,7 +1285,7 @@
       ` : ''}
 
       <div style="max-width: 92vw; max-height: 82vh; display: flex; align-items: center; justify-content: center; overflow: hidden;">
-        <img id="lbMainImg" src="${photoList[currIdx]}" alt="Full photo view" style="max-width: 92vw; max-height: 82vh; object-fit: contain; border-radius: 12px; box-shadow: 0 16px 50px rgba(0,0,0,0.85); transition: opacity 0.15s ease;">
+        <img id="lbMainImg" src="${photoList[currIdx]}" alt="PeerPass MANIT listing photo view ${currIdx + 1}" style="max-width: 92vw; max-height: 82vh; object-fit: contain; border-radius: 12px; box-shadow: 0 16px 50px rgba(0,0,0,0.85); transition: opacity 0.15s ease;">
       </div>
 
       ${photoList.length > 1 ? `
@@ -1270,7 +1400,7 @@
               <div id="galleryThumbnailsBar" class="gallery-thumbnails-bar">
                 ${photos.map((src, idx) => `
                   <button type="button" class="gallery-thumb-item" data-idx="${idx}" style="position: relative; width: 54px; height: 54px; border-radius: 9px; overflow: hidden; padding: 0; cursor: pointer; flex-shrink: 0; border: 2px solid ${idx === 0 ? '#FFC900' : 'rgba(245, 243, 239, 0.18)'}; opacity: ${idx === 0 ? '1' : '0.55'}; background: #000; transition: all 0.18s; transform: ${idx === 0 ? 'scale(1.04)' : 'scale(1)'};" aria-label="Select photo ${idx + 1}">
-                    <img src="${src}" alt="Thumbnail ${idx + 1}" style="width: 100%; height: 100%; object-fit: cover; display: block;">
+                    <img src="${src}" alt="${item.title} photo thumbnail ${idx + 1}" style="width: 100%; height: 100%; object-fit: cover; display: block;">
                   </button>
                 `).join('')}
               </div>
@@ -1638,6 +1768,24 @@
         btn.classList.remove('active', 'selected');
       }
     });
+
+    // Update dynamic document title for single-page SEO & browser history
+    try {
+      if (activeCategory === 'Study') {
+        document.title = 'Study Essentials & Scientific Calculators – MANIT Bhopal | PeerPass Shop';
+      } else if (activeCategory === 'Cycles') {
+        document.title = 'Campus Cycles & Student Commute – MANIT Bhopal | PeerPass Shop';
+      } else if (activeCategory === 'Hostel') {
+        document.title = 'Hostel Life Essentials & Appliances – MANIT Bhopal | PeerPass Shop';
+      } else if (activeCategory === 'Fest') {
+        document.title = 'Fest Attire & Ethnic Wear – MANIT Bhopal | PeerPass Shop';
+      } else if (activeCategory === 'Free') {
+        document.title = 'Free to Borrow Student Essentials – MANIT Bhopal | PeerPass Shop';
+      } else {
+        document.title = 'PeerPass Shop – MANIT Bhopal Campus Rental & Buying Marketplace';
+      }
+    } catch (e) {}
+
     renderListings();
   }
 
