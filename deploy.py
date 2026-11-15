@@ -26,6 +26,7 @@ def deploy():
     root_dir = os.path.abspath(os.path.dirname(__file__))
     files_to_include = [
         "index.html",
+        "200.html",
         "terms.html",
         "privacy.html",
         "styles.css",

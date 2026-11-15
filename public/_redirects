@@ -17,5 +17,3 @@
 /terms                          /terms.html                      200
 /privacy                        /privacy.html                    200
 
-# SPA fallback
-/*                           /index.html                      200
