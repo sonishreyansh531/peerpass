@@ -9032,6 +9032,17 @@ body {
     align-items: flex-start;
     gap: 16px;
   }
+  .footer-nav-links {
+    display: flex !important;
+    flex-direction: column !important;
+    align-items: flex-start !important;
+    gap: 12px !important;
+    width: 100% !important;
+  }
+  .footer-nav-links a {
+    font-size: 13.5px !important;
+    padding: 2px 0 !important;
+  }
   .footer-credit-bar {
     flex-direction: column;
     align-items: flex-start;
