@@ -1,19 +1,7 @@
-# Category pretty URLs
-/categories/calculators      /categories/calculators.html     200
-/categories/cycles           /categories/cycles.html          200
-/categories/drafters         /categories/drafters.html        200
-/categories/lab-coats        /categories/lab-coats.html       200
-/categories/textbooks        /categories/textbooks.html       200
-/categories/hostel           /categories/hostel.html          200
-
-/category/calculators        /categories/calculators.html     301
-/category/cycles             /categories/cycles.html          301
-/category/drafters           /categories/drafters.html        301
-/category/lab-coats          /categories/lab-coats.html       301
-/category/textbooks          /categories/textbooks.html       301
-/category/hostel             /categories/hostel.html          301
-
-# Legal pages
-/terms                          /terms.html                      200
-/privacy                        /privacy.html                    200
-
+# Category legacy redirects
+/category/calculators        /categories/calculators          301
+/category/cycles             /categories/cycles               301
+/category/drafters           /categories/drafters             301
+/category/lab-coats          /categories/lab-coats            301
+/category/textbooks          /categories/textbooks            301
+/category/hostel             /categories/hostel               301

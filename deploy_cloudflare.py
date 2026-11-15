@@ -75,8 +75,8 @@ def build_package():
         else:
             print(f"  [!] Missing expected file: {fname}")
 
-    # 3. Copy assets, categories, and public folders
-    extra_dirs = ["assets", "categories", "public"]
+    # 3. Copy assets, categories, terms, privacy, and public folders
+    extra_dirs = ["assets", "categories", "terms", "privacy", "public"]
     for dir_name in extra_dirs:
         dir_src = os.path.join(root_dir, dir_name)
         dir_dst = os.path.join(dist_dir, dir_name)

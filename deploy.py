@@ -59,7 +59,7 @@ def deploy():
                 zf.write(fpath, arcname=fname)
                 print(f"  + {fname}")
 
-        for folder_name in ["assets", "categories", "public"]:
+        for folder_name in ["assets", "categories", "terms", "privacy", "public"]:
             folder_dir = os.path.join(root_dir, folder_name)
             if os.path.exists(folder_dir):
                 for r, dirs, files in os.walk(folder_dir):
