@@ -395,7 +395,14 @@
           </button>
         </form>
 
-        <div style="margin-top: 18px; text-align: center; font-size: 12px; color: var(--muted);">
+        <div style="margin-top: 14px; text-align: center; font-size: 11px; color: var(--muted); line-height: 1.45;">
+          By continuing, you agree to the PeerPass 
+          <a href="/terms" target="_blank" rel="noopener noreferrer" style="color: #F5F3EF; text-decoration: underline;">Terms of Service</a> 
+          &amp; 
+          <a href="/privacy" target="_blank" rel="noopener noreferrer" style="color: #F5F3EF; text-decoration: underline;">Privacy Policy</a>.
+        </div>
+
+        <div style="margin-top: 14px; text-align: center; font-size: 12px; color: var(--muted);">
           Already have an account? 
           <a href="#" id="linkSwitchToSignIn" class="auth-link-highlight" style="color: #F5F3EF; font-weight: 700; text-decoration: underline;">Sign in here</a>
         </div>
@@ -973,6 +980,24 @@
             </div>
           </div>
 
+          <!-- Mandatory Legal Agreement Checkbox (Unchecked by default) -->
+          <div style="margin-bottom: 18px; padding: 12px 14px; background: rgba(245, 243, 239, 0.05); border: 1px solid rgba(245, 243, 239, 0.15); border-radius: 10px;">
+            <label for="termsCheckbox" style="display: flex; align-items: flex-start; gap: 10px; cursor: pointer; font-size: 12px; line-height: 1.45; color: var(--ink); margin: 0;">
+              <input 
+                type="checkbox" 
+                id="termsCheckbox" 
+                name="terms_agreement"
+                style="width: 17px; height: 17px; margin-top: 1px; accent-color: #fbbf24; cursor: pointer; flex-shrink: 0;"
+              >
+              <span>
+                I am a MANIT student and I agree to the PeerPass 
+                <a href="/terms" target="_blank" rel="noopener noreferrer" style="color: #fbbf24; font-weight: 700; text-decoration: underline;">Terms of Service</a> 
+                and 
+                <a href="/privacy" target="_blank" rel="noopener noreferrer" style="color: #fbbf24; font-weight: 700; text-decoration: underline;">Privacy Policy</a>.
+              </span>
+            </label>
+          </div>
+
           <!-- Submit Button -->
           <button 
             type="submit" 
@@ -1004,6 +1029,15 @@
     form?.addEventListener('submit', async e => {
       e.preventDefault();
       renderInlineAlert(null);
+
+      // Verify terms agreement checkbox for first-time sign-up
+      if (isMandatory) {
+        const termsAgreed = document.getElementById('termsCheckbox')?.checked;
+        if (!termsAgreed) {
+          renderInlineAlert('Please check the box confirming you are a MANIT student and agree to the Terms of Service and Privacy Policy.');
+          return;
+        }
+      }
 
       const fullName = document.getElementById('profFullName')?.value.trim();
       const scholarNo = document.getElementById('profScholarNo')?.value.trim();

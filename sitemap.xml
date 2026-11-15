@@ -99,4 +99,20 @@
       <image:caption>Electric kettles, study lamps, mattresses, and hostel appliances at MANIT Bhopal</image:caption>
     </image:image>
   </url>
+
+  <!-- Legal: Terms of Service -->
+  <url>
+    <loc>https://peerpass.shop/terms</loc>
+    <lastmod>2026-11-15</lastmod>
+    <changefreq>monthly</changefreq>
+    <priority>0.5</priority>
+  </url>
+
+  <!-- Legal: Privacy Policy -->
+  <url>
+    <loc>https://peerpass.shop/privacy</loc>
+    <lastmod>2026-11-15</lastmod>
+    <changefreq>monthly</changefreq>
+    <priority>0.5</priority>
+  </url>
 </urlset>

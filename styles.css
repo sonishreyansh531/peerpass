@@ -11645,6 +11645,147 @@ html.is-offline body::before {
   }
 }
 
+/* ====================================================================
+   LEGAL PAGES (TERMS OF SERVICE & PRIVACY POLICY)
+   ==================================================================== */
+.legal-page-wrap {
+  max-width: 860px;
+  margin: 36px auto 60px;
+  padding: 0 20px;
+}
+
+.legal-header {
+  margin-bottom: 30px;
+  padding-bottom: 22px;
+  border-bottom: 1px solid var(--line);
+}
+
+.legal-badge-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 4px 12px;
+  background: rgba(251, 191, 36, 0.12);
+  border: 1px solid rgba(251, 191, 36, 0.3);
+  border-radius: 999px;
+  font-size: 11px;
+  font-weight: 800;
+  color: #fbbf24;
+  letter-spacing: 0.5px;
+  margin-bottom: 14px;
+}
+
+.legal-title {
+  font-size: 32px;
+  font-weight: 900;
+  letter-spacing: -0.8px;
+  margin: 0 0 10px;
+  color: var(--ink);
+}
+
+.legal-meta {
+  font-size: 13px;
+  color: var(--muted);
+  display: flex;
+  flex-wrap: wrap;
+  gap: 16px;
+  align-items: center;
+}
+
+.legal-card-section {
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  padding: 24px 28px;
+  margin-bottom: 20px;
+  line-height: 1.65;
+}
+
+.legal-card-section h2 {
+  font-size: 19px;
+  font-weight: 800;
+  color: var(--ink);
+  margin: 0 0 14px;
+  letter-spacing: -0.3px;
+}
+
+.legal-card-section p {
+  font-size: 14px;
+  color: var(--ink);
+  opacity: 0.92;
+  margin: 0 0 12px;
+}
+
+.legal-card-section p:last-child {
+  margin-bottom: 0;
+}
+
+.legal-card-section ul {
+  margin: 10px 0 14px 20px;
+  padding: 0;
+  font-size: 13.5px;
+  color: var(--ink);
+  opacity: 0.92;
+}
+
+.legal-card-section li {
+  margin-bottom: 8px;
+  line-height: 1.6;
+}
+
+.legal-callout-warning {
+  background: rgba(239, 68, 68, 0.08);
+  border: 1px solid rgba(239, 68, 68, 0.28);
+  border-radius: 10px;
+  padding: 14px 16px;
+  margin: 14px 0;
+  font-size: 13px;
+  color: #f87171;
+  line-height: 1.55;
+}
+
+.legal-callout-notice {
+  background: rgba(251, 191, 36, 0.08);
+  border: 1px solid rgba(251, 191, 36, 0.28);
+  border-radius: 10px;
+  padding: 14px 16px;
+  margin: 14px 0;
+  font-size: 13px;
+  color: #fbbf24;
+  line-height: 1.55;
+}
+
+.legal-email-link {
+  color: #fbbf24;
+  font-weight: 700;
+  text-decoration: underline;
+}
+
+.legal-back-nav {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  color: var(--muted);
+  text-decoration: none;
+  font-size: 13px;
+  font-weight: 700;
+  margin-bottom: 18px;
+  transition: color 0.15s;
+}
+
+.legal-back-nav:hover {
+  color: #fbbf24;
+}
+
+@media (max-width: 640px) {
+  .legal-title {
+    font-size: 26px;
+  }
+  .legal-card-section {
+    padding: 18px 16px;
+  }
+}
+
 
 
 

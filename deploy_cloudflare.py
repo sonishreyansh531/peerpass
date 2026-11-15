@@ -25,6 +25,8 @@ CF_PROJECT_NAME = os.environ.get("CLOUDFLARE_PROJECT_NAME", "peerpass")
 
 PRODUCTION_FILES = [
     "index.html",
+    "terms.html",
+    "privacy.html",
     "styles.css",
     "auth.css",
     "error-guard.js",

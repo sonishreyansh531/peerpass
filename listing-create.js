@@ -698,6 +698,11 @@
               <span>Publish</span>
               <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14"/><path d="m12 5 7 7-7 7"/></svg>
             </button>
+
+            <!-- Static Terms Notice (No Checkbox) -->
+            <p style="margin: 12px 0 0; text-align: center; font-size: 11px; color: var(--muted); line-height: 1.45;">
+              By posting this item for sale or rent/borrow, you confirm that you own it and that it complies with PeerPass <a href="/terms" target="_blank" rel="noopener noreferrer" style="color: var(--ink); text-decoration: underline; font-weight: 700;">Terms of Service</a>.
+            </p>
           </form>
         </div>
       </div>
@@ -996,6 +1001,11 @@
               <span>List Now</span>
               <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14"/><path d="m12 5 7 7-7 7"/></svg>
             </button>
+
+            <!-- Static Terms Notice (No Checkbox) -->
+            <p style="margin: 12px 0 0; text-align: center; font-size: 11px; color: var(--muted); line-height: 1.45;">
+              By posting this item for sale or rent/borrow, you confirm that you own it and that it complies with PeerPass <a href="/terms" target="_blank" rel="noopener noreferrer" style="color: var(--ink); text-decoration: underline; font-weight: 700;">Terms of Service</a>.
+            </p>
           </form>
         </div>
       </div>
@@ -1287,6 +1297,11 @@
               <span>Publish</span>
               <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14"/><path d="m12 5 7 7-7 7"/></svg>
             </button>
+
+            <!-- Static Terms Notice (No Checkbox) -->
+            <p style="margin: 12px 0 0; text-align: center; font-size: 11px; color: var(--muted); line-height: 1.45;">
+              By posting this item for sale or rent/borrow, you confirm that you own it and that it complies with PeerPass <a href="/terms" target="_blank" rel="noopener noreferrer" style="color: var(--ink); text-decoration: underline; font-weight: 700;">Terms of Service</a>.
+            </p>
           </form>
         </div>
       </div>

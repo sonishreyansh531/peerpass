@@ -13,5 +13,9 @@
 /category/textbooks          /categories/textbooks.html       301
 /category/hostel             /categories/hostel.html          301
 
+# Legal pages
+/terms                          /terms.html                      200
+/privacy                        /privacy.html                    200
+
 # SPA fallback
 /*                           /index.html                      200

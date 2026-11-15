@@ -1497,6 +1497,9 @@
               <span style="display:inline-flex; align-items:center; vertical-align:middle; margin-right:4px;"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg></span>
               <strong>PeerPass Guarantee:</strong> Verified campus student item with safe in-person handover.
             </p>
+            <p style="margin: 6px 0 0; font-size: 11px; color: var(--muted); line-height: 1.45; border-top: 1px dashed var(--line); padding-top: 6px;">
+              Listed as-is between students for sale or rent/borrow. Inspect in person before making any payment or taking possession.
+            </p>
           </div>
 
           <!-- Action Buttons: Self-Listing Neutral Badge & Owner Controls -->

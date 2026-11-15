@@ -2240,6 +2240,12 @@
           </div>
         `}
 
+        <!-- SAFETY TIP BANNER -->
+        <div class="chat-safety-banner" style="background: rgba(251, 191, 36, 0.08); border-bottom: 1px solid rgba(251, 191, 36, 0.2); padding: 7px 12px; font-size: 11px; line-height: 1.4; color: #fbbf24; display: flex; align-items: center; gap: 8px;">
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" style="flex-shrink:0;"><circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="12"/><line x1="12" y1="16" x2="12.01" y2="16"/></svg>
+          <span><strong>Safety Tip:</strong> Share your phone/WhatsApp number at your own discretion. Always inspect the item in person on campus before paying or borrowing via UPI or cash.</span>
+        </div>
+
         <!-- SCROLLABLE MESSAGES STREAM -->
         <div class="chat-messages-stream" id="chatMessagesStream">
           ${msgs.length === 0 ? `
